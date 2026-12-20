@@ -9,9 +9,9 @@ TradeClaw signal audit: Demo Gold Signals (synthetic)
                                As posted   As a follower
   Win rate (target first)            70%             70%
   Avg result, before costs        +0.41R          +0.03R
-  Avg result, after costs         +0.30R          −0.06R
-  1%-risk account                   +44%             −7%
-  Worst drawdown                     −5%            −10%
+  Avg result, after costs         +0.38R           0.00R
+  1%-risk account                   +59%              0%
+  Worst drawdown                     −5%             −6%
   Scored calls                       126             124
 
 Red flags
@@ -20,12 +20,12 @@ Red flags
   - 12 calls were edited after posting (Telegram keeps only the edited text)
   - 19 message ids are missing from the export, which usually means deleted posts
   - the channel posted 64 "target hit" updates and 17 "stop hit" updates, against 45 measured losses
-  - as posted the calls look +0.30R per call better than a follower could get
+  - as posted the calls look +0.37R per call better than a follower could get
 
-Following these calls lost 0.06R per call after costs, over 124 scored calls (win rate 70%).
+Following these calls roughly broke even after costs (0.00R per call), over 124 scored calls (win rate 70%).
 ```
 
-That output is the built-in synthetic demo (`--demo`): an invented channel on generated prices, so you can see the report without a file or a network connection. The point it makes is the one real channels hide: **the same calls look profitable as posted and lose money for the people copying them**, because the posted entry is a price nobody following could still get.
+That output is the built-in synthetic demo (`--demo`): an invented channel on generated prices, so you can see the report without a file or a network connection. The point it makes is the one real channels hide: **the same calls look profitable as posted and earn nothing for the people copying them**, because the posted entry is a price nobody following could still get.
 
 ## Run it
 
@@ -79,7 +79,7 @@ Times without an offset are UTC; pass `--tz +08:00` if yours are Malaysia/Singap
 | **Edited calls** | Telegram keeps only the edited text under the original time, so a call edited after the fact is scored with its edited levels. Each one is flagged. |
 | **Deleted posts** | Channel message ids are sequential; ids missing from the export are usually deleted posts. |
 | **Claims vs results** | "TP hit" and "SL hit" posts counted against the measured outcome. |
-| **Costs** | Typical retail round trip, as a share of the position: crypto 0.12%, gold 0.03%, FX 0.015%, indices 0.02%, stocks 0.05%. Every number is also shown before costs. Change it with `--cost`. |
+| **Costs** | Typical retail round trip, as a share of the position: crypto 0.12%, gold 0.01%, FX 0.015%, indices 0.01%, stocks 0.05%. Every number is also shown before costs. Change it with `--cost`. |
 
 R is the result divided by the distance from entry to stop, so a call that risks 10 pips and makes 20 is +2R. A trade ends at the stop or the first target, whichever price touches first. When both are inside the same candle the order is unknown, so the stop is assumed and the trade is flagged; finer candles settle it. Gaps through a stop exit at the worse price; gaps through a target are not credited. Trades open after 7 days (`--hold`) are closed at the last price.
 

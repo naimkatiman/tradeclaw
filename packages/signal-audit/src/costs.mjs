@@ -8,16 +8,17 @@
  * also shows the result before costs. Override with --cost.
  *
  * Reference points (round trip): EURUSD ~1.0 pip spread + $7/lot commission
- * ~ 0.015%; XAUUSD ~$0.30 spread + commission ~ 0.02-0.03% at $2,600;
- * Binance USD-M taker 0.05% per side = 0.10%, plus slippage.
+ * ~ 0.015%; XAUUSD ~$0.30 spread + $0.07/oz commission ~ 0.01% at $4,000;
+ * NAS100 ~1.5 point spread ~ 0.01%; Binance USD-M taker 0.05% per side
+ * = 0.10%, plus slippage.
  * TradeClaw's own ledger uses a more conservative model (0.40% crypto,
  * 0.10% metals, 0.04% FX): see packages/strategies/src/backtest-options.ts.
  */
 export const DEFAULT_ROUND_TRIP_COST_PCT = {
   crypto: 0.12,
   fx: 0.015,
-  metals: 0.03,
-  index: 0.02,
+  metals: 0.01,
+  index: 0.01,
   stock: 0.05,
 };
 

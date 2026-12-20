@@ -43,8 +43,8 @@ It replays every call on real prices and shows the gap channels hide: what the c
 ```text
 $ node packages/signal-audit/bin/audit.mjs --demo     # synthetic channel, generated prices
                                As posted   As a follower
-  Avg result, after costs         +0.30R          −0.06R
-  1%-risk account                   +44%             −7%
+  Avg result, after costs         +0.38R           0.00R
+  1%-risk account                   +59%              0%
 ```
 
 Formats it reads, what it measures and its limits: [packages/signal-audit](packages/signal-audit/README.md).
