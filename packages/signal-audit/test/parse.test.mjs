@@ -118,3 +118,40 @@ test('Telegram export: rejects non-export JSON', () => {
   assert.equal(calls.length, 0);
   assert.match(skipped[0].reason, /Telegram export/);
 });
+
+test('parseSignalText reads Cornix-style and numbered lists', () => {
+  const cornix = `⚡⚡ #BTC/USDT ⚡⚡
+Exchange: Binance Futures
+Signal Type: Regular (Long)
+Leverage: Cross (20X)
+
+Entry Targets:
+1) 64200
+2) 63800
+
+Take-Profit Targets:
+1) 65000
+2) 66000
+3) 67500
+
+Stop Targets:
+1) 62900`;
+  const got = parseSignalText(cornix);
+  assert.equal(got.side, 'Long');
+  assert.deepEqual(got.entryRange, [64200, 63800]);
+  assert.deepEqual(got.tps, [65000, 66000, 67500]);
+  assert.equal(got.sl, 62900);
+
+  const keycaps = 'XAUUSD SELL 2650\nTP 1️⃣ 2645\nTP 2️⃣ 2640\nSL 2656';
+  const k = parseSignalText(keycaps);
+  assert.deepEqual(k.tps, [2645, 2640]);
+  assert.equal(k.sl, 2656);
+  assert.equal(k.entry, 2650);
+});
+
+test('parseSignalText skips percentages, leverage and times', () => {
+  const got = parseSignalText('ETHUSDT LONG 10x at 14:05\nEntry 3150\nTP 3200 (+1.6%)\nSL 3110');
+  assert.equal(got.entry, 3150);
+  assert.deepEqual(got.tps, [3200]);
+  assert.equal(got.sl, 3110);
+});
