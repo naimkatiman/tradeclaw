@@ -7,8 +7,17 @@ import { DEFAULT_ROUND_TRIP_COST_PCT } from './costs.mjs';
  */
 
 const pct = (x, d = 0) => (x == null ? '–' : `${(x * 100).toFixed(d)}%`);
-const sgnPct = (x, d = 0) => (x == null ? '–' : `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(d)}%`);
-const r2 = (x) => (x == null ? '–' : `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(2)}R`);
+const sign = (x, shown) => (Number(shown) === 0 ? '' : x >= 0 ? '+' : '−');
+const sgnPct = (x, d = 0) => {
+  if (x == null) return '–';
+  const shown = Math.abs(x * 100).toFixed(d);
+  return `${sign(x, shown)}${shown}%`;
+};
+const r2 = (x) => {
+  if (x == null) return '–';
+  const shown = Math.abs(x).toFixed(2);
+  return `${sign(x, shown)}${shown}R`;
+};
 const day = (t) => (t == null ? '–' : new Date(t).toISOString().slice(0, 10));
 const when = (t) => (t == null ? '–' : new Date(t).toISOString().slice(0, 16).replace('T', ' '));
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -36,8 +45,10 @@ export function redFlags(audit, channel = {}) {
 export function verdict(audit) {
   const f = audit.scorecard.follower;
   if (!f.withR) return 'Not enough calls with a stop loss and price data to score.';
+  const tail = `over ${f.withR} scored calls (win rate ${pct(f.winRate)})`;
+  if (Math.abs(f.avgNetR) < 0.02) return `Following these calls roughly broke even after costs (${r2(f.avgNetR)} per call), ${tail}.`;
   const word = f.avgNetR >= 0 ? 'made' : 'lost';
-  return `Following these calls ${word} ${Math.abs(f.avgNetR).toFixed(2)}R per call after costs, over ${f.withR} scored calls (win rate ${pct(f.winRate)}).`;
+  return `Following these calls ${word} ${Math.abs(f.avgNetR).toFixed(2)}R per call after costs, ${tail}.`;
 }
 
 export function renderText(audit, { title = 'Signal audit', channel = {}, skipped = [], files = [] } = {}) {

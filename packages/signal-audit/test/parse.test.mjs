@@ -155,3 +155,14 @@ test('parseSignalText skips percentages, leverage and times', () => {
   assert.deepEqual(got.tps, [3200]);
   assert.equal(got.sl, 3110);
 });
+
+test('parseSignalText: ladder-of-targets gold format seen on public channels', () => {
+  const call = parseSignalText('XAUUSD SELL NOW 4182\n\nTP 4179\nTP 4176\nTP 4173\nTP 4170\nTP 4167\nTP 4164\nTP 4161\n\nSL 4194');
+  assert.equal(call.entry, 4182);
+  assert.equal(call.sl, 4194);
+  assert.equal(call.tps.length, 7);
+  // Result posts are claims, never calls.
+  for (const t of ['#XAUUSD BUY\n\nTP1 HIT 30+ PIPS PROFIT DONE', '#XAUUSD BUY\n\nAll TARGET COMPLETE 210+ PIPS DONE']) {
+    assert.equal(parseSignalText(t), null, t);
+  }
+});

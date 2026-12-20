@@ -13,7 +13,7 @@ import { looksLikeMarket } from './symbols.mjs';
  */
 
 const RE_SIDE = /\b(BUY|SELL|LONG|SHORT|BELI|JUAL)\b(?:\s+(LIMIT|STOP))?/i;
-const RE_CLAIM_WIN = /\b(?:TP\s*\d?|TARGET\s*\d?|TAKE[\s-]*PROFIT)\s*(?:\d\s*)?(?:hit|reached|smashed|done|secured|achieved)\b|\bprofit\s+(?:secured|booked)\b|\ball\s+(?:targets|tps?)\s+(?:hit|done|reached)\b/i;
+const RE_CLAIM_WIN = /\b(?:TP\s*\d?|TARGET\s*\d?|TAKE[\s-]*PROFIT)\s*(?:\d\s*)?(?:hit|reached|smashed|done|secured|achieved)\b|\bprofit\s+(?:secured|booked)\b|\ball\s+(?:targets?|tps?)\s+(?:hit|done|reached|complete[d]?|smashed)\b|\b(?:pips?|points?)\s+(?:profit\s+)?(?:done|secured|booked)\b/i;
 const RE_CLAIM_LOSS = /\b(?:SL|STOP[\s-]*LOSS)\s*(?:hit|reached|triggered)\b|\bstopped\s+out\b/i;
 
 /**
@@ -50,7 +50,7 @@ function numbersIn(seg) {
   for (const m of seg.matchAll(/\d[\d.,]*\d|\d/g)) {
     const after = seg.slice(m.index + m[0].length, m.index + m[0].length + 6);
     const before = seg.slice(Math.max(0, m.index - 1), m.index);
-    if (/^\s?%|^[xX]\b|^:\d|^\s*pips?\b/i.test(after) || (before === ':' && /^\d{2}$/.test(m[0]))) continue;
+    if (/^\s?%|^[xX]\b|^:\d|^\+?\s*(?:pips?|points?|pts)\b/i.test(after) || (before === ':' && /^\d{2}$/.test(m[0]))) continue;
     const v = parsePrice(m[0]);
     if (v != null) out.push(v);
   }
