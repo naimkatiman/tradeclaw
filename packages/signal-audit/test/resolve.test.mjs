@@ -116,9 +116,10 @@ test('mergeResolutions keeps fine bars, then coarse after them', () => {
   assert.deepEqual(mergeResolutions(fine, coarse).map((k) => k.t), [0, MIN, 15 * MIN]);
 });
 
-test('input fingerprint ignores order, changes with levels', () => {
+test('input fingerprint ignores order, changes with levels', async () => {
   const a = call({ id: 'a' });
   const b = call({ id: 'b', time: T0 + 5 * MIN });
-  assert.equal(hashCalls([a, b]), hashCalls([b, a]));
-  assert.notEqual(hashCalls([a, b]), hashCalls([a, { ...b, sl: 98 }]));
+  assert.equal(await hashCalls([a, b]), await hashCalls([b, a]));
+  assert.notEqual(await hashCalls([a, b]), await hashCalls([a, { ...b, sl: 98 }]));
+  assert.match(await hashCalls([a]), /^[0-9a-f]{64}$/);
 });
