@@ -196,7 +196,7 @@ ${demo ? '<p class="demo">Synthetic demo: invented calls on generated prices. It
 <tr><td>Account risking ${audit.options.riskPerTradePct}% per call</td><td>${sgnPct(s.posted.equityEnd - 1)}</td><td>${sgnPct(s.follower.equityEnd - 1)}</td></tr>
 <tr><td>Worst drawdown</td><td>${sgnPct(-s.posted.maxDrawdown)}</td><td>${sgnPct(-s.follower.maxDrawdown)}</td></tr>
 <tr><td>Calls scored (with a stop and price data)</td><td>${s.posted.withR}</td><td>${s.follower.withR}</td></tr></table>
-<p class="mut small">"As posted" fills every call at its stated entry at the moment it was posted: the result the channel implies. "As a follower" fills at the market price ${audit.options.fillDelaySec}s after the post, the price you could actually get. R is the result divided by the distance from entry to stop.</p>
+<p class="mut small">${audit.options.manage === 'ladder' ? 'Managed as a ladder: split across all targets, stop to entry after the first. ' : ''}"As posted" fills every call at its stated entry at the moment it was posted: the result the channel implies. "As a follower" fills at the market price ${audit.options.fillDelaySec}s after the post, the price you could actually get. R is the result divided by the distance from entry to stop.</p>
 ${curveSvg([{ points: s.posted.curve, cls: 'p' }, { points: s.follower.curve, cls: 'f' }])}
 <p class="mut small">Dashed: as posted. Solid: as a follower. Calls are taken in order, one at a time; overlapping trades and leverage are not modelled.</p>
 ${flags.length ? `<h2>Red flags</h2><ul>${flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
@@ -204,7 +204,7 @@ ${flags.length ? `<h2>Red flags</h2><ul>${flags.map((f) => `<li>${esc(f)}</li>`)
 <h2>Every call</h2><div class="scroll"><table><tr><th>Posted (UTC)</th><th>Market</th><th>Side</th><th>Entry</th><th>Stop</th><th>Targets</th><th>As posted</th><th>As follower</th><th>Notes</th></tr>
 ${rows}</table></div>
 <h2>How this was measured</h2><ul class="small mut">
-<li>Exit at the stop or the first target, whichever price touched first. If both fall inside one candle the stop is assumed first and the trade is marked "same-bar". Gaps through a stop exit at the worse open; gaps through a target are not credited.</li>
+<li>${audit.options.manage === 'ladder' ? 'Ladder management: the position is split equally across every target; after the first target fills, the stop moves to the entry price. The stop, or the next target, whichever price touches first.' : 'Exit at the stop or the first target, whichever price touched first.'} If both fall inside one candle the stop is assumed first and the trade is marked "same-bar". Gaps through a stop exit at the worse open; gaps through a target are not credited.</li>
 <li>Trades still open after ${audit.options.maxHoldDays} days are closed at the last price. Pending limit/stop calls expire after ${audit.options.pendingExpiryHours}h.</li>
 <li>Costs: ${audit.options.costPct != null ? `${audit.options.costPct}% round trip on every call` : `typical retail round trip as a share of the position: ${Object.entries(DEFAULT_ROUND_TRIP_COST_PCT).map(([k, v]) => `${k} ${v}%`).join(', ')}`}. Swap and funding are not charged.</li>
 <li>Prices: ${feeds.map(esc).join('; ')}. Futures proxies (e.g. COMEX gold for XAUUSD) are shifted by the median gap between the channel's entries and the feed, which can hide part of any lateness.</li>

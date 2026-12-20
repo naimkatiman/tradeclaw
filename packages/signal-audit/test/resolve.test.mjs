@@ -123,3 +123,26 @@ test('input fingerprint ignores order, changes with levels', async () => {
   assert.notEqual(await hashCalls([a, b]), await hashCalls([a, { ...b, sl: 98 }]));
   assert.match(await hashCalls([a]), /^[0-9a-f]{64}$/);
 });
+
+test('ladder: split across targets, stop to breakeven after the first', () => {
+  const ladder = call({ entry: 100, sl: 99, tps: [101, 102, 103] });
+  // TP1 and TP2 fill, then price falls back to entry: last third exits at breakeven.
+  const k = bars([100, 100.1, 99.9, 100], [100, 101.1, 100.2, 101], [101, 102.1, 101, 102], [102, 102.2, 99.8, 99.9]);
+  const r = resolveCall(ladder, k, { ...opts, manage: 'ladder' });
+  assert.equal(r.posted.status, 'win');
+  assert.equal(r.posted.targetsHit, 2);
+  // (1 + 2 + 0) / 3 R
+  assert.ok(Math.abs(r.posted.grossR - 1) < 1e-9);
+  // Same bars, first-target management: full exit at TP1.
+  const t1 = resolveCall(ladder, k, opts);
+  assert.ok(Math.abs(t1.posted.grossR - 1) < 1e-9);
+  assert.equal(t1.posted.targetsHit, 1);
+});
+
+test('ladder: stop before any target loses the whole position', () => {
+  const ladder = call({ entry: 100, sl: 99, tps: [101, 102] });
+  const k = bars([100, 100.1, 99.9, 100], [100, 100.2, 98.9, 99]);
+  const r = resolveCall(ladder, k, { ...opts, manage: 'ladder' });
+  assert.equal(r.posted.status, 'loss');
+  assert.equal(r.posted.grossR, -1);
+});

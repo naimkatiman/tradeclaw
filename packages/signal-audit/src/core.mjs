@@ -17,6 +17,7 @@ const DAY = 86_400_000;
  * @property {number} [pendingExpiryMs]
  * @property {number} [costPct]
  * @property {number} [riskPerTradePct]
+ * @property {'tp1' | 'ladder'} [manage]
  * @property {(symbol: import('./symbols.mjs').SymbolInfo, start: number, end: number) => Promise<{ candles: import('./resolve.mjs').Candle[], feed: string, resolution: string, proxy: boolean }>} fetchCandles
  * @property {number} [concurrency]
  * @property {(done: number, total: number, note?: string) => void} [onProgress]
@@ -92,6 +93,7 @@ export async function runAuditCore(calls, opts) {
       pendingExpiryHours: pendingExpiryMs / 3_600_000,
       costPct: opts.costPct ?? null,
       riskPerTradePct: opts.riskPerTradePct ?? 1,
+      manage: opts.manage ?? 'tp1',
     },
     period: sorted.length ? { from: sorted[0].time, to: sorted[sorted.length - 1].time } : null,
     scorecard: card,

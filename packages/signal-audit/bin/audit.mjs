@@ -40,6 +40,8 @@ Options
   --hold 7           days before an open trade is closed at the last price (default 7)
   --cost 0.1         round-trip cost in % of the position, for every call (default by asset class)
   --risk 1           % of the account risked per call in the equity curve (default 1)
+  --manage tp1       tp1: exit everything at the first target (default)
+                     ladder: split across all targets, stop to entry after the first
   --since 2026-01-01 / --until 2026-06-30   only calls in this window
   --no-cache         do not read or write the candle cache (~/.cache/tradeclaw-audit)
   --json             print the audit JSON to stdout instead of the summary
@@ -69,6 +71,7 @@ async function main() {
       hold: { type: 'string' },
       cost: { type: 'string' },
       risk: { type: 'string' },
+      manage: { type: 'string', default: 'tp1' },
       since: { type: 'string' },
       until: { type: 'string' },
       'no-cache': { type: 'boolean', default: false },
@@ -131,12 +134,14 @@ async function main() {
     if (!Number.isFinite(n) || n < 0) throw new Error(`--${name} must be a number`);
     return n;
   };
+  if (!['tp1', 'ladder'].includes(values.manage)) throw new Error('--manage must be tp1 or ladder');
   const isTty = process.stderr.isTTY && !values.json;
   const audit = await runAudit(calls, {
     fillDelayMs: values.delay !== undefined ? num(values.delay, 'delay') * 1000 : undefined,
     maxHoldMs: values.hold !== undefined ? num(values.hold, 'hold') * 86_400_000 : undefined,
     costPct: num(values.cost, 'cost'),
     riskPerTradePct: num(values.risk, 'risk'),
+    manage: /** @type {'tp1' | 'ladder'} */ (values.manage),
     candleDir: values.candles ? await loadCandleDir(resolve(values.candles), tz) : undefined,
     cacheDir: values['no-cache'] ? null : undefined,
     fetchCandles,

@@ -81,7 +81,7 @@ Times without an offset are UTC; pass `--tz +08:00` if yours are Malaysia/Singap
 | **Claims vs results** | "TP hit" and "SL hit" posts counted against the measured outcome. |
 | **Costs** | Typical retail round trip, as a share of the position: crypto 0.12%, gold 0.01%, FX 0.015%, indices 0.01%, stocks 0.05%. Every number is also shown before costs. Change it with `--cost`. |
 
-R is the result divided by the distance from entry to stop, so a call that risks 10 pips and makes 20 is +2R. A trade ends at the stop or the first target, whichever price touches first. When both are inside the same candle the order is unknown, so the stop is assumed and the trade is flagged; finer candles settle it. Gaps through a stop exit at the worse price; gaps through a target are not credited. Trades open after 7 days (`--hold`) are closed at the last price.
+R is the result divided by the distance from entry to stop, so a call that risks 10 pips and makes 20 is +2R. A trade ends at the stop or the first target, whichever price touches first. Channels that post a ladder of targets (TP 4193 / 4196 / 4199 ...) can be scored the way they're meant to be traded with `--manage ladder`: the position is split across every target and the stop moves to entry after the first one fills. When both are inside the same candle the order is unknown, so the stop is assumed and the trade is flagged; finer candles settle it. Gaps through a stop exit at the worse price; gaps through a target are not credited. Trades open after 7 days (`--hold`) are closed at the last price.
 
 ### Honest limits
 

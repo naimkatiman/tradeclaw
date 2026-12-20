@@ -24,6 +24,7 @@ import { roundTripCostPct } from './costs.mjs';
  * @property {number} [pendingExpiryMs] default 24h
  * @property {number} [costPct]         round trip, % of notional (overrides class default)
  * @property {Partial<Record<string, number>>} [costByClass]
+ * @property {'tp1' | 'ladder'} [manage]  default tp1
  *
  * @typedef {object} Leg
  * @property {'win'|'loss'|'timeout'|'open'|'not-filled'|'stale'|'no-data'} status
@@ -64,7 +65,7 @@ export function resolveCall(call, candles, opts = {}) {
   const followIdx = candles.findIndex((k) => k.t >= call.time + fillDelayMs);
   const marketAtPost = followIdx >= 0 ? candles[followIdx].o : null;
 
-  const ctx = { call, candles, maxHoldMs, pendingExpiryMs, costPct };
+  const ctx = { call, candles, maxHoldMs, pendingExpiryMs, costPct, manage: opts.manage ?? 'tp1' };
 
   const pending = call.orderType !== 'market' && call.entry != null;
   const posted = call.entry == null
@@ -120,25 +121,38 @@ function fillPending(ctx, fromIdx, fromTime) {
 /**
  * Walk forward from bar `idx`, entered at `entryPrice`.
  * `includeEntryBar`: whether the entry bar's own range can hit SL/TP.
+ *
+ * Management:
+ *   - "tp1" (default): the whole position exits at the stop or the first
+ *     target.
+ *   - "ladder": the position is split equally across every target; after
+ *     the first target fills the stop moves to the entry price (breakeven).
+ *     This is how ladder calls ("TP 4193 / 4196 / 4199 ...") are meant to
+ *     be traded.
  */
 function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
-  const { call, candles, maxHoldMs, costPct } = ctx;
+  const { call, candles, maxHoldMs, costPct, manage } = ctx;
   const dir = call.side === 'BUY' ? 1 : -1;
   const sl = call.sl;
-  const tp = call.tps[0] ?? null;
+  const tps = manage === 'ladder' ? call.tps.filter((x) => (x - entryPrice) * dir > 0) : call.tps.slice(0, 1);
 
   const riskPct = sl != null ? (Math.abs(entryPrice - sl) / entryPrice) * 100 : null;
   if (sl != null && (entryPrice - sl) * dir <= 0) {
     // Price was already through the stop when this fill happened.
     return { ...noData(), status: 'stale', entryPrice, entryTime };
   }
-  if (tp != null && (tp - entryPrice) * dir <= 0) {
+  if (call.tps.length && (call.tps[0] - entryPrice) * dir <= 0 && manage !== 'ladder') {
     // Target already passed before the fill: nothing left to win.
     return { ...noData(), status: 'stale', entryPrice, entryTime };
   }
+  if (call.tps.length && !tps.length) return { ...noData(), status: 'stale', entryPrice, entryTime };
 
+  const weight = tps.length ? 1 / tps.length : 1;
+  let open = 1; // fraction of the position still open
+  let next = 0; // index of the next target
+  let stop = sl;
+  let pnlFrac = 0; // sum of weight * signed move / entry
   let worst = 0;
-  let exitPrice = null;
   let exitTime = null;
   let status = 'timeout';
   let ambiguous = false;
@@ -146,6 +160,10 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
   let lastTime = entryTime;
   const end = entryTime + maxHoldMs;
   let reachedEnd = false;
+  const close = (frac, px) => {
+    pnlFrac += (frac * (px - entryPrice) * dir) / entryPrice;
+    open -= frac;
+  };
 
   for (let i = idx; i < candles.length; i++) {
     const k = candles[i];
@@ -157,38 +175,47 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
     }
     const adverse = dir === 1 ? k.l : k.h;
     const favourable = dir === 1 ? k.h : k.l;
-    const hitSl = sl != null && (adverse - sl) * dir <= 0;
-    const hitTp = tp != null && (favourable - tp) * dir >= 0;
+    const hitStop = stop != null && (adverse - stop) * dir <= 0;
+    let targetsHere = 0;
+    while (next + targetsHere < tps.length && (favourable - tps[next + targetsHere]) * dir >= 0) targetsHere++;
     if (sl != null) worst = Math.min(worst, ((adverse - entryPrice) * dir) / Math.abs(entryPrice - sl));
 
-    if (hitSl) {
-      ambiguous = hitTp;
-      status = 'loss';
+    if (hitStop) {
+      // Stop and a target inside one bar: order unknown, stop assumed first.
+      if (targetsHere) ambiguous = true;
       // Gap through the stop: filled at the open, which is worse.
-      exitPrice = (k.o - sl) * dir < 0 ? k.o : sl;
+      close(open, (k.o - stop) * dir < 0 ? k.o : stop);
+      status = next > 0 ? 'win' : 'loss';
       exitTime = k.t;
       break;
     }
-    if (hitTp) {
-      status = 'win';
-      exitPrice = tp; // a gap through the target is not credited
-      exitTime = k.t;
-      break;
+    if (targetsHere) {
+      for (let j = 0; j < targetsHere; j++) close(weight, tps[next + j]); // gaps through targets are not credited
+      next += targetsHere;
+      if (manage === 'ladder') stop = entryPrice; // breakeven after the first target
+      if (next >= tps.length || open <= 1e-9) {
+        status = 'win';
+        exitTime = k.t;
+        open = 0;
+        break;
+      }
     }
     lastClose = k.c;
     lastTime = k.t + k.d;
   }
-  if (status === 'timeout') {
+  if (open > 1e-9) {
     // Candles ran out before the hold window ended: the trade is still open
     // (or the feed has a hole). Not scored.
     if (!reachedEnd && lastTime < end) {
       return { ...noData(), status: 'open', entryPrice, entryTime };
     }
-    exitPrice = lastClose;
+    close(open, lastClose);
+    status = next > 0 ? 'win' : 'timeout';
     exitTime = lastTime;
   }
 
-  const pnlPct = (((exitPrice - entryPrice) * dir) / entryPrice) * 100;
+  const pnlPct = pnlFrac * 100;
+  const exitPrice = entryPrice * (1 + pnlFrac * dir);
   const grossR = riskPct ? pnlPct / riskPct : null;
   const costR = riskPct ? costPct / riskPct : null;
   return {
@@ -204,5 +231,6 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
     netR: grossR != null && costR != null ? grossR - costR : null,
     ambiguous,
     maxAdverseR: sl != null ? Math.max(worst, -1) : null,
+    targetsHit: next,
   };
 }
