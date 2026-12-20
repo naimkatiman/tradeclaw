@@ -60,6 +60,7 @@ export default function AuditClient() {
   const [delay, setDelay] = useState('60');
   const [cost, setCost] = useState('');
   const [tz, setTz] = useState('0');
+  const [manage, setManage] = useState<'tp1' | 'ladder'>('tp1');
   const [drag, setDrag] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -85,13 +86,14 @@ export default function AuditClient() {
         fetchCandles,
         fillDelayMs: Math.max(0, Number(delay) || 0) * 1000,
         costPct: Number.isFinite(costPct) ? costPct : undefined,
+        manage,
         concurrency: 4,
         onProgress: (done: number, total: number) => setProgress({ done, total }),
       });
       setAudit(result);
       setStage('done');
     },
-    [cost, delay],
+    [cost, delay, manage],
   );
 
   const onFile = useCallback(
@@ -211,6 +213,13 @@ export default function AuditClient() {
             <label className="flex flex-col gap-1">
               <span>Round-trip cost, % (blank = typical)</span>
               <input id="audit-cost" inputMode="decimal" value={cost} placeholder="e.g. 0.03" onChange={(e) => setCost(e.target.value)} className="min-h-11 w-40 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-[16px] text-[var(--foreground)]" />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span>Trade management</span>
+              <select id="audit-manage" value={manage} onChange={(e) => setManage(e.target.value === 'ladder' ? 'ladder' : 'tp1')} className="min-h-11 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-[16px] text-[var(--foreground)]">
+                <option value="tp1">Exit at the first target</option>
+                <option value="ladder">Split across all targets, stop to entry after the first</option>
+              </select>
             </label>
             <label className="flex flex-col gap-1">
               <span>CSV time zone (hours from UTC)</span>
