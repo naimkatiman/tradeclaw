@@ -12,17 +12,21 @@ import { looksLikeMarket } from './symbols.mjs';
  * (in a channel, ids are sequential, so a gap usually means a deleted post).
  */
 
-const NUM = String.raw`(\d[\d.,]*\d|\d)`;
-const SEP = String.raw`\s*[:=@\-–]?\s*`;
-
 const RE_SIDE = /\b(BUY|SELL|LONG|SHORT|BELI|JUAL)\b(?:\s+(LIMIT|STOP))?/i;
-const RE_SL = new RegExp(String.raw`\b(?:SL|S\/L|STOP\s*LOSS|STOPLOSS|STOP)\b${SEP}${NUM}(\s*pips?)?`, 'i');
-const RE_TP = new RegExp(String.raw`\b(?:TP|T\/P|TAKE\s*PROFIT|TARGET|TGT)(?:\s*\d(?!\d))?\b${SEP}${NUM}(\s*pips?)?`, 'gi');
-const RE_TP_LIST = new RegExp(String.raw`\b(?:TARGETS|TPS)\b${SEP}((?:${NUM}[\s,/|&]*(?:and\s*)?)+)`, 'i');
-const RE_ENTRY = new RegExp(String.raw`(?:\b(?:ENTRY|ENTER|PRICE|ZONE|OPEN|NOW|AT|MASUK)\b|@)${SEP}${NUM}(?:\s*(?:-|–|\/|to|~)\s*${NUM})?`, 'i');
-const RE_RANGE = new RegExp(String.raw`${NUM}\s*(?:-|–|\/|~)\s*${NUM}`);
-const RE_CLAIM_WIN = /\b(?:TP\s*\d?|TARGET\s*\d?|TAKE\s*PROFIT)\s*(?:\d\s*)?(?:hit|reached|smashed|done|secured|achieved)\b|\bprofit\s+(?:secured|booked)\b/i;
-const RE_CLAIM_LOSS = /\b(?:SL|STOP\s*LOSS)\s*(?:hit|reached|triggered)\b|\bstopped\s+out\b/i;
+const RE_CLAIM_WIN = /\b(?:TP\s*\d?|TARGET\s*\d?|TAKE[\s-]*PROFIT)\s*(?:\d\s*)?(?:hit|reached|smashed|done|secured|achieved)\b|\bprofit\s+(?:secured|booked)\b|\ball\s+(?:targets|tps?)\s+(?:hit|done|reached)\b/i;
+const RE_CLAIM_LOSS = /\b(?:SL|STOP[\s-]*LOSS)\s*(?:hit|reached|triggered)\b|\bstopped\s+out\b/i;
+
+/**
+ * Labels that open a section of numbers. Order matters where one label
+ * contains another (STOP LOSS before STOP, ENTRY TARGETS before TARGETS).
+ * Each section runs from its label to the next label.
+ */
+const LABELS = [
+  ['sl', String.raw`STOP[\s-]*LOSS(?:ES)?|STOPLOSS|STOP\s+TARGETS?|S\/L|SL|STOP`],
+  ['entry', String.raw`ENTRY\s+(?:TARGETS?|ZONE|PRICES?|POINTS?|RANGE)|BUY\s+ZONE|SELL\s+ZONE|ENTRY|ENTER|PRICE|ZONE|OPEN|NOW|AT|MASUK|@`],
+  ['tp', String.raw`TAKE[\s-]*PROFIT(?:\s+TARGETS?)?|TARGETS?|TPS|TP\s*\d(?![\d.,])|TP|T\/P|TGT`],
+];
+const RE_LABEL = new RegExp(LABELS.map(([k, re]) => `(?<${k}>(?:^|(?<=[^A-Za-z0-9]))(?:${re})(?![A-Za-z]))`).join('|'), 'gim');
 
 /** Flatten Telegram's text field (string or array of strings / entity objects). */
 export function flattenText(text) {
@@ -31,8 +35,26 @@ export function flattenText(text) {
   return '';
 }
 
-function stripEmoji(s) {
-  return s.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, ' ');
+/** Emoji out; keycap digits (1️⃣) and line-start list markers ("1)", "2.") out. */
+function normalise(s) {
+  return s
+    .replace(/\d\uFE0F?\u20E3/g, ' ')
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, ' ')
+    .replace(/\u00A0/g, ' ')
+    .replace(/^[ \t]*(?:\(?\d{1,2}[).:\-]|[•\-*])[ \t]+/gm, ' ');
+}
+
+/** Prices in a piece of text, skipping percentages, leverage (20x) and times (14:05). */
+function numbersIn(seg) {
+  const out = [];
+  for (const m of seg.matchAll(/\d[\d.,]*\d|\d/g)) {
+    const after = seg.slice(m.index + m[0].length, m.index + m[0].length + 6);
+    const before = seg.slice(Math.max(0, m.index - 1), m.index);
+    if (/^\s?%|^[xX]\b|^:\d|^\s*pips?\b/i.test(after) || (before === ':' && /^\d{2}$/.test(m[0]))) continue;
+    const v = parsePrice(m[0]);
+    if (v != null) out.push(v);
+  }
+  return out;
 }
 
 /**
@@ -40,7 +62,7 @@ function stripEmoji(s) {
  * @param {string} rawText
  */
 export function parseSignalText(rawText) {
-  const text = stripEmoji(rawText).replace(/\u00A0/g, ' ');
+  const text = normalise(rawText);
   const side = text.match(RE_SIDE);
   if (!side) return null;
 
@@ -50,64 +72,55 @@ export function parseSignalText(rawText) {
     .find((w) => w && !/^(BUY|SELL|LONG|SHORT|BELI|JUAL|LIMIT|STOP|NOW|TP\d?|SL)$/i.test(w) && looksLikeMarket(w));
   if (!market) return null;
 
-  let rest = text;
+  // Cut the text into labelled sections.
+  const labels = [...text.matchAll(RE_LABEL)].map((m) => ({
+    kind: m.groups.sl ? 'sl' : m.groups.entry ? 'entry' : 'tp',
+    start: m.index,
+    end: m.index + m[0].length,
+  }));
+  const sections = labels.map((l, k) => {
+    const seg = text.slice(l.end, labels[k + 1]?.start ?? text.length);
+    return { kind: l.kind, seg, nums: numbersIn(seg), pips: /^\s*[:=\-–]?\s*\d[\d.,]*\s*pips?\b/i.test(seg) };
+  });
+
   let sl = null;
   let slInPips = false;
-  const slm = text.match(RE_SL);
-  if (slm) {
-    if (slm[2]) slInPips = true;
-    else sl = parsePrice(slm[1]);
-    rest = rest.replace(slm[0], ' ');
+  const slSec = sections.find((x) => x.kind === 'sl' && (x.nums.length || x.pips));
+  if (slSec) {
+    if (slSec.pips) slInPips = true;
+    else sl = slSec.nums[0];
   }
 
   const tps = [];
   let tpInPips = false;
-  for (const m of text.matchAll(RE_TP)) {
-    if (m[2]) { tpInPips = true; continue; }
-    const v = parsePrice(m[1]);
-    if (v != null) tps.push(v);
-    rest = rest.replace(m[0], ' ');
-  }
-  const list = rest.match(RE_TP_LIST);
-  if (list) {
-    for (const n of list[1].match(/\d[\d.,]*\d|\d/g) ?? []) {
-      const v = parsePrice(n);
-      if (v != null) tps.push(v);
-    }
-    rest = rest.replace(list[0], ' ');
+  for (const x of sections.filter((y) => y.kind === 'tp')) {
+    if (x.pips) { tpInPips = true; continue; }
+    tps.push(...x.nums);
   }
 
   // Claims of results ("TP1 hit", "SL hit") are not new calls.
   const isClaim = RE_CLAIM_WIN.test(text) || RE_CLAIM_LOSS.test(text);
-  if (isClaim && sl == null && tps.length === 0) return null;
+  if (isClaim && sl == null) return null;
+
+  const ref = sl ?? tps[0] ?? null;
+  const plausible = (v) => (ref == null ? v >= 0.0001 : near(v, ref));
 
   let entry = null;
   let entryRange = null;
-  const em = rest.match(RE_ENTRY);
-  if (em) {
-    const a = parsePrice(em[1]);
-    const b = em[2] ? parsePrice(em[2]) : null;
-    if (a != null && b != null && plausiblePair(a, b)) entryRange = [a, b];
-    else entry = a;
-  } else {
-    // First number after the side or market word, ignoring small integers
-    // that are really list indices or timeframes.
-    const anchor = Math.max(rest.search(RE_SIDE), 0);
-    const tail = rest.slice(anchor);
-    const range = tail.match(RE_RANGE);
-    const ref = sl ?? tps[0] ?? null;
-    if (range) {
-      const a = parsePrice(range[1]);
-      const b = parsePrice(range[2]);
-      if (a != null && b != null && plausiblePair(a, b) && (ref == null || near(a, ref))) entryRange = [a, b];
-    }
-    if (!entryRange) {
-      for (const n of tail.match(/\d[\d.,]*\d|\d/g) ?? []) {
-        const v = parsePrice(n);
-        if (v == null) continue;
-        if (ref != null ? near(v, ref) : v >= 0.0001) { entry = v; break; }
-      }
-    }
+  const entrySec = sections.find((x) => x.kind === 'entry' && x.nums.some(plausible));
+  /** @type {number[]} */
+  let entryNums = entrySec ? entrySec.nums.filter(plausible) : [];
+  if (!entryNums.length) {
+    // No entry label: numbers after the side or market word, before any label.
+    const anchor = Math.max(text.search(RE_SIDE), 0);
+    const firstLabel = labels.find((l) => l.start > anchor)?.start ?? text.length;
+    entryNums = numbersIn(text.slice(anchor, firstLabel)).filter(plausible);
+  }
+  if (entryNums.length >= 2 && plausiblePair(Math.min(...entryNums.slice(0, 3)), Math.max(...entryNums.slice(0, 3)))) {
+    const zone = entryNums.slice(0, 3);
+    entryRange = [zone[0], zone[zone.length - 1]];
+  } else if (entryNums.length) {
+    entry = entryNums[0];
   }
   if (entry == null && entryRange == null && sl == null && tps.length === 0) return null;
 
