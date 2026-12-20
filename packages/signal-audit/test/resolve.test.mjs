@@ -1,0 +1,124 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildCall, resolveCall, scorecard, estimateBasis, mergeResolutions, hashCalls } from '../src/index.mjs';
+
+const MIN = 60_000;
+const T0 = Date.UTC(2026, 2, 10, 14, 0);
+
+/** Candles from [o,h,l,c] tuples, one minute apart, starting at T0. */
+const bars = (...ks) => ks.map(([o, h, l, c], i) => ({ t: T0 + i * MIN, d: MIN, o, h, l, c }));
+
+const call = (over = {}) => buildCall({
+  id: 'c', time: T0 + 10_000, rawSymbol: 'XAUUSD', side: 'BUY', entry: 100, sl: 99, tps: [102],
+  source: { kind: 'csv', ref: 'test' }, ...over,
+}).call;
+
+const opts = { costPct: 0, maxHoldMs: 60 * MIN };
+
+test('target before stop is a win, R measured from the fill', () => {
+  const k = bars([100, 100.2, 99.9, 100.1], [100.1, 100.5, 100, 100.4], [100.4, 102.1, 100.3, 102]);
+  const r = resolveCall(call(), k, opts);
+  assert.equal(r.posted.status, 'win');
+  assert.equal(r.posted.grossR, 2);
+  assert.equal(r.follower.status, 'win');
+  assert.equal(r.follower.entryPrice, 100.4); // open of the first bar starting after post + 60s
+  assert.ok(Math.abs(r.follower.grossR - 1.6 / 1.4) < 1e-9);
+  assert.ok(r.lateR > 0);
+});
+
+test('stop and target in one bar: stop assumed first, flagged ambiguous', () => {
+  const k = bars([100, 100.1, 99.95, 100], [100, 102.5, 98.5, 101]);
+  const r = resolveCall(call(), k, opts);
+  assert.equal(r.posted.status, 'loss');
+  assert.equal(r.posted.ambiguous, true);
+  assert.equal(r.posted.grossR, -1);
+});
+
+test('gap through the stop exits at the worse open', () => {
+  const k = bars([100, 100.1, 99.95, 100], [100, 100.1, 99.9, 99.95], [98.5, 98.8, 98.2, 98.4]);
+  const r = resolveCall(call(), k, opts);
+  assert.equal(r.posted.status, 'loss');
+  assert.equal(r.posted.exitPrice, 98.5);
+  assert.equal(r.posted.grossR, -1.5);
+});
+
+test('costs are charged in R of the stop distance', () => {
+  const k = bars([100, 100.1, 99.95, 100], [100, 102.5, 100, 102]);
+  const r = resolveCall(call(), k, { ...opts, costPct: 0.1 });
+  // risk 1% of entry, cost 0.1% -> 0.1R
+  assert.ok(Math.abs(r.posted.costR - 0.1) < 1e-9);
+  assert.ok(Math.abs(r.posted.netR - 1.9) < 1e-9);
+});
+
+test('a follower filled past the stop is stale, not a fake loss', () => {
+  const k = bars([100, 100, 98.5, 98.6], [98.6, 98.7, 98.4, 98.5], [98.5, 98.6, 98.3, 98.4]);
+  const r = resolveCall(call(), k, opts);
+  assert.equal(r.follower.status, 'stale');
+});
+
+test('pending limit waits for price, expires if never reached', () => {
+  const limit = call({ entry: 99.5, sl: 99, tps: [101], orderType: 'limit' });
+  const reached = bars([100, 100.1, 99.9, 100], [100, 100.1, 99.9, 100], [100, 100, 99.4, 99.6], [99.6, 101.2, 99.6, 101]);
+  const r = resolveCall(limit, reached, opts);
+  assert.equal(r.follower.status, 'win');
+  assert.equal(r.follower.entryPrice, 99.5);
+  const never = bars(...Array.from({ length: 6 }, () => [100.2, 100.4, 100, 100.3]));
+  const r2 = resolveCall(limit, never, { ...opts, pendingExpiryMs: 2 * MIN });
+  assert.equal(r2.follower.status, 'not-filled');
+});
+
+test('still open when candles end before the hold window', () => {
+  const k = bars([100, 100.2, 99.9, 100.1], [100.1, 100.3, 100, 100.2]);
+  const r = resolveCall(call(), k, opts);
+  assert.equal(r.posted.status, 'open');
+});
+
+test('timeout closes at the last close inside the hold window', () => {
+  const k = bars(...Array.from({ length: 5 }, () => [100, 100.3, 99.8, 100.2]));
+  const r = resolveCall(call(), k, { ...opts, maxHoldMs: 2 * MIN });
+  assert.equal(r.posted.status, 'timeout');
+  assert.ok(Math.abs(r.posted.grossR - 0.2) < 1e-9);
+});
+
+test('no stop: no R, still resolved by target', () => {
+  const k = bars([100, 100.1, 99.9, 100], [100, 102.2, 99, 102]);
+  const r = resolveCall(call({ sl: null }), k, opts);
+  assert.equal(r.posted.status, 'win');
+  assert.equal(r.posted.grossR, null);
+});
+
+test('no data near the post time', () => {
+  const r = resolveCall(call({ time: T0 - 24 * 3_600_000 }), bars([100, 100, 100, 100]), opts);
+  assert.equal(r.posted.status, 'no-data');
+});
+
+test('scorecard: posted vs follower, drawdown, late entries', () => {
+  const k = bars([100, 100.2, 99.9, 100.1], [100.4, 100.5, 100.3, 100.4], [100.4, 102.1, 100.3, 102]);
+  const rows = [call({ id: 'a' }), call({ id: 'b', sl: null })].map((c) => ({ call: c, result: resolveCall(c, k, opts) }));
+  const s = scorecard(rows);
+  assert.equal(s.calls, 2);
+  assert.equal(s.withStopPct, 0.5);
+  assert.equal(s.posted.withR, 1);
+  assert.equal(s.posted.wins, 2);
+  assert.ok(s.posted.avgNetR > s.follower.avgNetR);
+  assert.equal(s.late.measured, 1);
+});
+
+test('basis: median of nearby offsets, needs three samples', () => {
+  const s = [{ t: 0, offset: 10 }, { t: 1, offset: 12 }, { t: 2, offset: 50 }];
+  assert.equal(estimateBasis(s, 1), 12);
+  assert.equal(estimateBasis(s.slice(0, 2), 1), null);
+});
+
+test('mergeResolutions keeps fine bars, then coarse after them', () => {
+  const fine = [{ t: 0, d: MIN }, { t: MIN, d: MIN }];
+  const coarse = [{ t: 0, d: 15 * MIN }, { t: 15 * MIN, d: 15 * MIN }];
+  assert.deepEqual(mergeResolutions(fine, coarse).map((k) => k.t), [0, MIN, 15 * MIN]);
+});
+
+test('input fingerprint ignores order, changes with levels', () => {
+  const a = call({ id: 'a' });
+  const b = call({ id: 'b', time: T0 + 5 * MIN });
+  assert.equal(hashCalls([a, b]), hashCalls([b, a]));
+  assert.notEqual(hashCalls([a, b]), hashCalls([a, { ...b, sl: 98 }]));
+});

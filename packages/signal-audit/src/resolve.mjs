@@ -1,0 +1,208 @@
+import { roundTripCostPct } from './costs.mjs';
+
+/**
+ * Resolve one call against candles.
+ *
+ * Two fills are scored for every call:
+ *   - "posted":   filled at the stated entry at the time of posting. This is
+ *                 the result a channel implies when it reports its calls.
+ *   - "follower": filled at the market price one fill delay after posting
+ *                 (default 60s: time to read and place the order). Pending
+ *                 LIMIT / STOP calls wait for price to reach the entry.
+ *
+ * From the fill, bars are walked forward: the stop or the first target,
+ * whichever is touched first, ends the trade. When both are inside the same
+ * bar we cannot know the order, so the stop is assumed first and the trade
+ * is flagged `ambiguous`. A trade still open after `maxHoldMs` is closed at
+ * the last close (status "timeout"). Calls with no stop have no R.
+ *
+ * @typedef {{ t: number, d: number, o: number, h: number, l: number, c: number }} Candle
+ *
+ * @typedef {object} ResolveOptions
+ * @property {number} [fillDelayMs]     default 60_000
+ * @property {number} [maxHoldMs]       default 7 days
+ * @property {number} [pendingExpiryMs] default 24h
+ * @property {number} [costPct]         round trip, % of notional (overrides class default)
+ * @property {Partial<Record<string, number>>} [costByClass]
+ *
+ * @typedef {object} Leg
+ * @property {'win'|'loss'|'timeout'|'open'|'not-filled'|'stale'|'no-data'} status
+ * @property {number | null} entryPrice
+ * @property {number | null} entryTime
+ * @property {number | null} exitPrice
+ * @property {number | null} exitTime
+ * @property {number | null} pnlPct   gross, % of entry, signed for the trade direction
+ * @property {number | null} riskPct  |entry - stop| / entry, %
+ * @property {number | null} grossR
+ * @property {number | null} costR
+ * @property {number | null} netR
+ * @property {boolean} ambiguous
+ * @property {number | null} maxAdverseR  worst excursion before exit, in R
+ */
+
+const DAY = 86_400_000;
+
+/**
+ * @param {import('./calls.mjs').Call} call
+ * @param {Candle[]} candles sorted by t
+ * @param {ResolveOptions} [opts]
+ */
+export function resolveCall(call, candles, opts = {}) {
+  const fillDelayMs = opts.fillDelayMs ?? 60_000;
+  const maxHoldMs = opts.maxHoldMs ?? 7 * DAY;
+  const pendingExpiryMs = opts.pendingExpiryMs ?? DAY;
+  const costPct = roundTripCostPct(call.market.assetClass, opts);
+
+  const startIdx = candles.findIndex((k) => k.t + k.d > call.time);
+  if (startIdx < 0 || candles[startIdx].t > call.time + 6 * 3_600_000) {
+    const nd = noData();
+    return { posted: nd, follower: nd, marketAtPost: null, lateR: null, costPct };
+  }
+
+  // Market price a follower sees: open of the first bar starting at or after
+  // post + delay (never a price from before the post).
+  const followIdx = candles.findIndex((k) => k.t >= call.time + fillDelayMs);
+  const marketAtPost = followIdx >= 0 ? candles[followIdx].o : null;
+
+  const ctx = { call, candles, maxHoldMs, pendingExpiryMs, costPct };
+
+  const pending = call.orderType !== 'market' && call.entry != null;
+  const posted = call.entry == null
+    ? (followIdx >= 0 ? walk(ctx, followIdx, marketAtPost, candles[followIdx].t, true) : noData())
+    : pending
+      ? fillPending(ctx, startIdx, call.time)
+      // The channel's implied fill: stated entry, at the post time.
+      : walk(ctx, startIdx, call.entry, call.time, false);
+
+  let follower;
+  if (followIdx < 0) follower = noData();
+  else if (pending) follower = fillPending(ctx, followIdx, candles[followIdx].t);
+  else follower = walk(ctx, followIdx, /** @type {number} */ (marketAtPost), candles[followIdx].t, true);
+
+  // How much worse (in R of the stated plan) a follower's entry is than the
+  // stated entry. Positive = later / worse.
+  let lateR = null;
+  if (!pending && call.entry != null && call.sl != null && marketAtPost != null) {
+    const dir = call.side === 'BUY' ? 1 : -1;
+    const ref = call.entryRange
+      ? (dir === 1 ? call.entryRange[1] : call.entryRange[0]) // worst edge of the stated zone
+      : call.entry;
+    const inZone = call.entryRange && marketAtPost >= call.entryRange[0] && marketAtPost <= call.entryRange[1];
+    lateR = inZone ? 0 : ((marketAtPost - ref) * dir) / Math.abs(call.entry - call.sl);
+  }
+
+  return { posted, follower, marketAtPost, lateR, costPct };
+}
+
+function noData() {
+  return { status: 'no-data', entryPrice: null, entryTime: null, exitPrice: null, exitTime: null, pnlPct: null, riskPct: null, grossR: null, costR: null, netR: null, ambiguous: false, maxAdverseR: null };
+}
+
+/** Wait for price to trade through a pending entry, then walk from there. */
+function fillPending(ctx, fromIdx, fromTime) {
+  const { call, candles, pendingExpiryMs } = ctx;
+  const entry = /** @type {number} */ (call.entry);
+  const dir = call.side === 'BUY' ? 1 : -1;
+  // BUY LIMIT / SELL STOP fill when price comes DOWN to entry;
+  // SELL LIMIT / BUY STOP fill when price goes UP to entry.
+  const fillsOnDrop = (call.orderType === 'limit') === (dir === 1);
+  for (let i = fromIdx; i < candles.length && candles[i].t <= fromTime + pendingExpiryMs; i++) {
+    const k = candles[i];
+    if (fillsOnDrop ? k.l <= entry : k.h >= entry) {
+      // Gapped through the level: filled at the open, not at the level.
+      const px = fillsOnDrop ? Math.min(entry, k.o) : Math.max(entry, k.o);
+      return walk(ctx, i, px, Math.max(k.t, fromTime), true);
+    }
+  }
+  return { ...noData(), status: 'not-filled' };
+}
+
+/**
+ * Walk forward from bar `idx`, entered at `entryPrice`.
+ * `includeEntryBar`: whether the entry bar's own range can hit SL/TP.
+ */
+function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
+  const { call, candles, maxHoldMs, costPct } = ctx;
+  const dir = call.side === 'BUY' ? 1 : -1;
+  const sl = call.sl;
+  const tp = call.tps[0] ?? null;
+
+  const riskPct = sl != null ? (Math.abs(entryPrice - sl) / entryPrice) * 100 : null;
+  if (sl != null && (entryPrice - sl) * dir <= 0) {
+    // Price was already through the stop when this fill happened.
+    return { ...noData(), status: 'stale', entryPrice, entryTime };
+  }
+  if (tp != null && (tp - entryPrice) * dir <= 0) {
+    // Target already passed before the fill: nothing left to win.
+    return { ...noData(), status: 'stale', entryPrice, entryTime };
+  }
+
+  let worst = 0;
+  let exitPrice = null;
+  let exitTime = null;
+  let status = 'timeout';
+  let ambiguous = false;
+  let lastClose = entryPrice;
+  let lastTime = entryTime;
+  const end = entryTime + maxHoldMs;
+  let reachedEnd = false;
+
+  for (let i = idx; i < candles.length; i++) {
+    const k = candles[i];
+    if (k.t > end) { reachedEnd = true; break; }
+    if (!includeEntryBar && i === idx && k.t < entryTime) {
+      // Bar contains the post time; we can't see what happened before vs
+      // after the post inside it, so it is skipped for the posted fill.
+      continue;
+    }
+    const adverse = dir === 1 ? k.l : k.h;
+    const favourable = dir === 1 ? k.h : k.l;
+    const hitSl = sl != null && (adverse - sl) * dir <= 0;
+    const hitTp = tp != null && (favourable - tp) * dir >= 0;
+    if (sl != null) worst = Math.min(worst, ((adverse - entryPrice) * dir) / Math.abs(entryPrice - sl));
+
+    if (hitSl) {
+      ambiguous = hitTp;
+      status = 'loss';
+      // Gap through the stop: filled at the open, which is worse.
+      exitPrice = (k.o - sl) * dir < 0 ? k.o : sl;
+      exitTime = k.t;
+      break;
+    }
+    if (hitTp) {
+      status = 'win';
+      exitPrice = tp; // a gap through the target is not credited
+      exitTime = k.t;
+      break;
+    }
+    lastClose = k.c;
+    lastTime = k.t + k.d;
+  }
+  if (status === 'timeout') {
+    // Candles ran out before the hold window ended: the trade is still open
+    // (or the feed has a hole). Not scored.
+    if (!reachedEnd && lastTime < end) {
+      return { ...noData(), status: 'open', entryPrice, entryTime };
+    }
+    exitPrice = lastClose;
+    exitTime = lastTime;
+  }
+
+  const pnlPct = (((exitPrice - entryPrice) * dir) / entryPrice) * 100;
+  const grossR = riskPct ? pnlPct / riskPct : null;
+  const costR = riskPct ? costPct / riskPct : null;
+  return {
+    status,
+    entryPrice,
+    entryTime,
+    exitPrice,
+    exitTime,
+    pnlPct,
+    riskPct,
+    grossR,
+    costR,
+    netR: grossR != null && costR != null ? grossR - costR : null,
+    ambiguous,
+    maxAdverseR: sl != null ? Math.max(worst, -1) : null,
+  };
+}

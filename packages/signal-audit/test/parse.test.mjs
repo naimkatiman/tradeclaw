@@ -1,0 +1,120 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parsePrice, parseTime, resolveSymbol, parseCallsCsv, parseSignalText, parseTelegramExport } from '../src/index.mjs';
+
+test('parsePrice handles thousands and decimal commas', () => {
+  assert.equal(parsePrice('2,345.50'), 2345.5);
+  assert.equal(parsePrice('64,200'), 64200);
+  assert.equal(parsePrice('1,234,567'), 1234567);
+  assert.equal(parsePrice('1,0850'), 1.085);
+  assert.equal(parsePrice('1.0850'), 1.085);
+  assert.equal(parsePrice('abc'), null);
+  assert.equal(parsePrice('-5'), null);
+  assert.equal(parsePrice(''), null);
+});
+
+test('parseTime reads ISO, MT5 and epoch, with a default offset', () => {
+  assert.equal(parseTime('2026-03-10T14:05:00Z'), Date.UTC(2026, 2, 10, 14, 5));
+  assert.equal(parseTime('2026-03-10 14:05'), Date.UTC(2026, 2, 10, 14, 5));
+  assert.equal(parseTime('2026.03.10 22:05', 480), Date.UTC(2026, 2, 10, 14, 5));
+  assert.equal(parseTime('2026-03-10T22:05:00+08:00'), Date.UTC(2026, 2, 10, 14, 5));
+  assert.equal(parseTime('1773151500'), 1773151500000);
+  assert.equal(parseTime(1773151500000), 1773151500000);
+});
+
+test('resolveSymbol maps channel spellings to one market', () => {
+  for (const s of ['GOLD', '#XAUUSD', 'XAU/USD', 'XAUUSDm', 'xauusd']) assert.equal(resolveSymbol(s).symbol, 'XAUUSD');
+  for (const s of ['BTC', 'BTCUSDT', 'btcusdt.p', 'BTCUSDT-PERP', 'BTC/USDT', 'BTCUSD']) assert.equal(resolveSymbol(s).symbol, 'BTCUSDT');
+  assert.equal(resolveSymbol('EUR/USD').assetClass, 'fx');
+  assert.equal(resolveSymbol('GBPJPY+').yahoo, 'GBPJPY=X');
+  assert.equal(resolveSymbol('US30').assetClass, 'index');
+  assert.equal(resolveSymbol('XAUUSD').yahooIsProxy, true);
+  assert.equal(resolveSymbol('???'), null);
+});
+
+test('CSV: flexible headers, ranges, pending orders, bad levels', () => {
+  const csv = [
+    'Date;Pair;Direction;Entry;Entry_high;Stop Loss;TP1;TP2',
+    '2026-03-10 14:05;XAUUSD;BUY;2345;;2338;2350;2355',
+    '2026-03-10 15:00;EURUSD;SELL LIMIT;1.0900;;1.0930;1.0850;',
+    '2026-03-11 09:00;BTC;LONG;64200;63800;62900;65000;66000',
+    '2026-03-11 10:00;GOLD;BUY;2345;;2350;2340;',
+    '2026-03-11 11:00;???;BUY;1;;;;',
+  ].join('\n');
+  const { calls, skipped } = parseCallsCsv(csv);
+  assert.equal(calls.length, 4);
+  assert.equal(skipped.length, 1);
+  assert.equal(calls[0].side, 'BUY');
+  assert.deepEqual(calls[0].tps, [2350, 2355]);
+  assert.equal(calls[1].orderType, 'limit');
+  assert.deepEqual(calls[2].entryRange, [63800, 64200]);
+  assert.equal(calls[2].entry, 64000);
+  // Stop above entry on a BUY and a target below: both dropped with a warning.
+  assert.equal(calls[3].sl, null);
+  assert.deepEqual(calls[3].tps, []);
+  assert.ok(calls[3].warnings.some((w) => /wrong side/.test(w)));
+});
+
+test('CSV: reports missing columns', () => {
+  const { calls, skipped } = parseCallsCsv('foo,bar\n1,2');
+  assert.equal(calls.length, 0);
+  assert.match(skipped[0].reason, /missing column/);
+});
+
+test('parseSignalText reads common channel formats', () => {
+  const cases = [
+    ['XAUUSD BUY NOW @ 2345\nSL 2338\nTP1 2350\nTP2 2355\nTP3 2365', { side: 'BUY', entry: 2345, sl: 2338, tps: [2350, 2355, 2365] }],
+    ['🔥GOLD SELL 2361-2364🔥\n✅TP 2358\n✅TP 2355\n❌SL 2368', { side: 'SELL', entryRange: [2361, 2364], sl: 2368, tps: [2358, 2355] }],
+    ['BUY EURUSD 1.0850\nStop loss: 1.0820\nTake profit: 1.0900', { entry: 1.085, sl: 1.082, tps: [1.09] }],
+    ['#BTC Long Entry: 64200 - 63800 Targets: 65000, 66000 Stoploss: 62900', { entryRange: [64200, 63800], sl: 62900, tps: [65000, 66000] }],
+    ['GBPJPY SELL LIMIT 191.20 SL 191.80 TP 190.40', { orderType: 'limit', entry: 191.2 }],
+    ['Gold beli sekarang 2340 SL 2333 TP 2348', { side: 'beli', entry: 2340 }],
+    ['BTCUSDT.P SHORT\nEntry 67,250\nTP1: 66,500\nTP2: 65,800\nSL: 68,000', { entry: 67250, sl: 68000, tps: [66500, 65800] }],
+    ['XAUUSD SELL @ 2,401.50 SL 2,406.00 TP 2,395.00', { entry: 2401.5, sl: 2406, tps: [2395] }],
+  ];
+  for (const [text, want] of cases) {
+    const got = parseSignalText(text);
+    assert.ok(got, `parsed: ${text}`);
+    for (const [k, v] of Object.entries(want)) assert.deepEqual(got[k], v, `${k} in ${JSON.stringify(text)}`);
+  }
+});
+
+test('parseSignalText ignores chatter and result claims', () => {
+  for (const t of ['Good morning traders!', 'XAUUSD BUY TP1 HIT ✅ +50 pips', 'SL hit on gold, next one will be better', 'Join VIP, 90% win rate', 'We are long term bullish on BTC']) {
+    assert.equal(parseSignalText(t), null, t);
+  }
+});
+
+test('parseSignalText flags stops given in pips', () => {
+  const got = parseSignalText('XAUUSD BUY 2345 SL 30 pips TP 2360');
+  assert.equal(got.sl, null);
+  assert.equal(got.slInPips, true);
+});
+
+test('Telegram export: edits, missing ids, claims linked by reply', () => {
+  const json = {
+    name: 'Test Channel',
+    messages: [
+      { id: 10, type: 'message', date: '2026-03-10T14:05:00', date_unixtime: '1773151500', text: 'XAUUSD BUY @ 2345 SL 2338 TP 2350' },
+      { id: 11, type: 'message', date_unixtime: '1773155100', text: [{ type: 'bold', text: 'TP hit ' }, '✅'], reply_to_message_id: 10 },
+      { id: 14, type: 'message', date_unixtime: '1773158700', edited_unixtime: '1773162300', text: 'EURUSD SELL 1.0900 SL 1.0930 TP 1.0850' },
+      { id: 15, type: 'service', date_unixtime: '1773158800', action: 'pin_message' },
+      { id: 16, type: 'message', date_unixtime: '1773158900', text: 'Have a great weekend' },
+    ],
+  };
+  const { calls, channel } = parseTelegramExport(json);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].time, 1773151500000);
+  assert.equal(calls[0].claim, 'win');
+  assert.equal(calls[1].source.edited, true);
+  assert.equal(channel.missingIds, 2);
+  assert.equal(channel.editedCalls, 1);
+  assert.equal(channel.claimedWins, 1);
+  assert.equal(channel.name, 'Test Channel');
+});
+
+test('Telegram export: rejects non-export JSON', () => {
+  const { calls, skipped } = parseTelegramExport({ hello: 'world' });
+  assert.equal(calls.length, 0);
+  assert.match(skipped[0].reason, /Telegram export/);
+});

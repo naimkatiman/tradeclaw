@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { demoCandles, demoTelegramExport, parseTelegramExport, runAudit, renderHtml, renderText, renderBadge, buildCall } from '../src/index.mjs';
+import { binanceWindow, yahooWindow } from '../src/feeds.mjs';
+
+test('demo audit runs end to end and is deterministic', async () => {
+  const candles = demoCandles();
+  const parsed = parseTelegramExport(demoTelegramExport(candles));
+  const fetchCandles = async (_m, s, e) => ({ candles: candles.filter((k) => k.t >= s && k.t <= e), feed: 'synthetic', resolution: '1m', proxy: false });
+  const a = await runAudit(parsed.calls, { fetchCandles, cacheDir: null });
+  const b = await runAudit(parsed.calls, { fetchCandles, cacheDir: null });
+  assert.ok(a.scorecard.calls > 100);
+  assert.equal(a.inputHash, b.inputHash);
+  assert.equal(a.scorecard.follower.avgNetR, b.scorecard.follower.avgNetR);
+  // The synthetic channel quotes stale prices: posted must beat follower.
+  assert.ok(a.scorecard.posted.avgNetR > a.scorecard.follower.avgNetR);
+  const html = renderHtml(a, { title: 'Demo', channel: parsed.channel, demo: true });
+  assert.match(html, /Synthetic demo/);
+  assert.match(renderText(a, { channel: parsed.channel }), /Red flags/);
+  assert.match(renderBadge(a), /^<svg/);
+});
+
+test('report escapes channel names and symbols', async () => {
+  const c = buildCall({ id: 'x', time: Date.UTC(2026, 0, 6), rawSymbol: 'BTC', side: 'BUY', entry: 100, sl: 99, tps: [102], source: { kind: 'csv', ref: 't' } }).call;
+  const a = await runAudit([c], { fetchCandles: async () => ({ candles: [], feed: 'x', resolution: '-', proxy: false }), cacheDir: null });
+  const html = renderHtml(a, { title: '<script>alert(1)</script>' });
+  assert.doesNotMatch(html, /<script>alert/);
+});
+
+test('proxy feeds are shifted by the estimated basis', async () => {
+  const MIN = 60_000;
+  const start = Date.UTC(2026, 0, 6, 10);
+  // Feed trades 20 below the channel's quotes (futures vs spot style gap).
+  const candles = Array.from({ length: 600 }, (_, i) => ({ t: start + i * MIN, d: MIN, o: 2600 + i * 0.01, h: 2600.5 + i * 0.01, l: 2599.5 + i * 0.01, c: 2600 + i * 0.01 }));
+  const mk = (i, id) => buildCall({ id, time: start + i * MIN + 1000, rawSymbol: 'XAUUSD', side: 'BUY', entry: 2620 + i * 0.01, sl: 2615 + i * 0.01, tps: [2640], source: { kind: 'csv', ref: id } }).call;
+  const calls = [mk(10, 'a'), mk(20, 'b'), mk(30, 'c')];
+  const a = await runAudit(calls, { fetchCandles: async () => ({ candles, feed: 'Yahoo GC=F', resolution: '1m', proxy: true }), cacheDir: null, maxHoldMs: 60 * MIN });
+  for (const row of a.rows) {
+    assert.ok(Math.abs(row.feed.basis - 20) < 0.05, `basis ${row.feed.basis}`);
+    assert.ok(Math.abs(row.result.lateR) < 0.05);
+  }
+});
+
+test('binance feed pages through klines and switches to 15m after 6h', async () => {
+  const urls = [];
+  const fetchImpl = async (url) => {
+    urls.push(url);
+    const u = new URL(url);
+    const interval = u.searchParams.get('interval');
+    const from = Number(u.searchParams.get('startTime'));
+    const end = Number(u.searchParams.get('endTime'));
+    const step = interval === '1m' ? 60_000 : 900_000;
+    const rows = [];
+    for (let t = from; t < end && rows.length < 1000; t += step) rows.push([t, '1', '2', '0.5', '1.5', '10', t + step - 1]);
+    return new Response(JSON.stringify(rows), { status: 200 });
+  };
+  const start = Date.UTC(2026, 0, 6);
+  const k = await binanceWindow('BTCUSDT', start, start + 24 * 3_600_000, { fetchImpl, cacheDir: null });
+  assert.equal(k[0].d, 60_000);
+  assert.equal(k.filter((x) => x.d === 60_000).length, 360);
+  assert.equal(k[k.length - 1].d, 900_000);
+  assert.ok(urls.every((u) => u.startsWith('https://api.binance.com/api/v3/klines?')));
+});
+
+test('yahoo feed picks bar size by age and drops empty bars', async () => {
+  const urls = [];
+  const fetchImpl = async (url) => {
+    urls.push(url);
+    return new Response(JSON.stringify({ chart: { result: [{ timestamp: [1, 2, 3], indicators: { quote: [{ open: [1, null, 3], high: [1, 2, 3], low: [1, 2, 3], close: [1, 2, 3] }] } }] } }), { status: 200 });
+  };
+  const now = Date.UTC(2026, 5, 1);
+  const recent = await yahooWindow('EURUSD=X', now - 3 * 86_400_000, now - 86_400_000, { fetchImpl, cacheDir: null }, now);
+  assert.equal(recent.resolution, '1m');
+  assert.equal(recent.candles.length, 2);
+  const old = await yahooWindow('GC=F', now - 200 * 86_400_000, now - 190 * 86_400_000, { fetchImpl, cacheDir: null }, now);
+  assert.equal(old.resolution, '1h');
+  assert.ok(urls.some((u) => u.includes('GC%3DF') && u.includes('interval=1h')));
+});

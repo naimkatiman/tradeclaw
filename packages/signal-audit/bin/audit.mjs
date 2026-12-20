@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+/**
+ * tradeclaw-audit: score any trading signal channel after costs.
+ *
+ *   tradeclaw-audit result.json        Telegram Desktop export (JSON)
+ *   tradeclaw-audit calls.csv          time,symbol,side,entry,sl,tp
+ *   tradeclaw-audit --demo             synthetic channel, no network
+ */
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { basename, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import {
+  demoCandles,
+  demoTelegramExport,
+  loadCandleDir,
+  parseCallsCsv,
+  parseTelegramExport,
+  renderBadge,
+  renderHtml,
+  renderText,
+  runAudit,
+} from '../src/index.mjs';
+
+const HELP = `tradeclaw-audit: how would following these signals have gone, after costs?
+
+Usage
+  tradeclaw-audit <file> [options]
+  tradeclaw-audit --demo
+
+Input
+  result.json   Telegram Desktop > channel > ... > Export chat history > Format: JSON
+  calls.csv     columns: time, symbol, side, entry, sl, tp (tp2, tp3 optional)
+                side may be BUY, SELL, LONG, SHORT, or "BUY LIMIT" / "SELL STOP"
+
+Options
+  --out DIR          where to write report.html, audit.json, badge.svg (default ./tradeclaw-audit)
+  --candles DIR      your own candles, one CSV per symbol (XAUUSD.csv), e.g. exported from MT5
+  --tz +08:00        time zone of CSV times without an offset (default UTC)
+  --delay 60         seconds between a post and a follower's fill (default 60)
+  --hold 7           days before an open trade is closed at the last price (default 7)
+  --cost 0.1         round-trip cost in % of the position, for every call (default by asset class)
+  --risk 1           % of the account risked per call in the equity curve (default 1)
+  --since 2026-01-01 / --until 2026-06-30   only calls in this window
+  --no-cache         do not read or write the candle cache (~/.cache/tradeclaw-audit)
+  --json             print the audit JSON to stdout instead of the summary
+  --show-unparsed    list messages that look like calls but were not read as one
+  --demo             run on a synthetic channel with generated prices (no network)
+  -h, --help
+
+Prices come from Binance (crypto) and Yahoo Finance (FX, gold, indices, stocks),
+free and without keys. Nothing you load leaves your machine except the symbol
+and time window needed to download candles.`;
+
+function parseTz(s) {
+  if (!s) return 0;
+  const m = String(s).match(/^([+-])(\d{1,2}):?(\d{2})?$/);
+  if (!m) throw new Error(`--tz must look like +08:00, got ${s}`);
+  return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0));
+}
+
+async function main() {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      out: { type: 'string', default: 'tradeclaw-audit' },
+      candles: { type: 'string' },
+      tz: { type: 'string' },
+      delay: { type: 'string' },
+      hold: { type: 'string' },
+      cost: { type: 'string' },
+      risk: { type: 'string' },
+      since: { type: 'string' },
+      until: { type: 'string' },
+      'no-cache': { type: 'boolean', default: false },
+      json: { type: 'boolean', default: false },
+      'show-unparsed': { type: 'boolean', default: false },
+      demo: { type: 'boolean', default: false },
+      help: { type: 'boolean', short: 'h', default: false },
+    },
+  });
+  if (values.help || (!values.demo && positionals.length === 0)) {
+    console.log(HELP);
+    return values.help ? 0 : 1;
+  }
+
+  const tz = parseTz(values.tz);
+  let parsed;
+  let title;
+  let fetchCandles;
+  if (values.demo) {
+    const candles = demoCandles();
+    parsed = parseTelegramExport(demoTelegramExport(candles));
+    title = 'Demo Gold Signals (synthetic)';
+    fetchCandles = async (_m, s, e) => ({ candles: candles.filter((k) => k.t >= s && k.t <= e), feed: 'synthetic', resolution: '1m', proxy: false });
+  } else {
+    const file = resolve(positionals[0]);
+    const text = await readFile(file, 'utf8');
+    if (/\.json$/i.test(file) || text.trimStart().startsWith('{')) {
+      parsed = parseTelegramExport(JSON.parse(text));
+      title = parsed.channel.name || basename(file);
+    } else {
+      parsed = { ...parseCallsCsv(text, { tzOffsetMinutes: tz }), channel: {} };
+      title = basename(file);
+    }
+  }
+
+  if (values['show-unparsed']) {
+    const list = parsed.channel?.unparsedExamples ?? [];
+    if (!list.length) console.log('Every message that looked like a call was read.');
+    for (const u of list) console.log(`--- ${u.ref}\n${u.text}`);
+    if (list.length) console.log('\nIf these are calls, open an issue with a few examples (remove anything private):\nhttps://github.com/naimkatiman/tradeclaw/issues/new?template=signal-format.yml');
+    return 0;
+  }
+
+  let calls = parsed.calls;
+  const since = values.since ? Date.parse(values.since) : null;
+  const until = values.until ? Date.parse(values.until) + 86_400_000 : null;
+  if (since) calls = calls.filter((c) => c.time >= since);
+  if (until) calls = calls.filter((c) => c.time < until);
+
+  if (!calls.length) {
+    console.error('No trading calls found.');
+    for (const s of parsed.skipped.slice(0, 5)) console.error(`  ${s.ref}: ${s.reason}`);
+    console.error('A call needs a side (BUY/SELL), a market (XAUUSD, BTC, EURUSD...) and at least an entry, stop or target.');
+    return 1;
+  }
+
+  const num = (v, name) => {
+    if (v === undefined) return undefined;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) throw new Error(`--${name} must be a number`);
+    return n;
+  };
+  const isTty = process.stderr.isTTY && !values.json;
+  const audit = await runAudit(calls, {
+    fillDelayMs: values.delay !== undefined ? num(values.delay, 'delay') * 1000 : undefined,
+    maxHoldMs: values.hold !== undefined ? num(values.hold, 'hold') * 86_400_000 : undefined,
+    costPct: num(values.cost, 'cost'),
+    riskPerTradePct: num(values.risk, 'risk'),
+    candleDir: values.candles ? await loadCandleDir(resolve(values.candles), tz) : undefined,
+    cacheDir: values['no-cache'] ? null : undefined,
+    fetchCandles,
+    onProgress: isTty ? (d, t, sym) => process.stderr.write(`\r  downloading prices ${d}/${t} ${sym ?? ''}      `) : undefined,
+  });
+  if (isTty) process.stderr.write('\r'.padEnd(60) + '\r');
+
+  if (values.json) {
+    console.log(JSON.stringify({ title, channel: parsed.channel, skipped: parsed.skipped, ...audit }, null, 2));
+    return 0;
+  }
+
+  const out = resolve(values.out);
+  await mkdir(out, { recursive: true });
+  const meta = { title, channel: parsed.channel, skipped: parsed.skipped, demo: values.demo };
+  const files = [join(out, 'report.html'), join(out, 'audit.json'), join(out, 'badge.svg')];
+  await writeFile(files[0], renderHtml(audit, meta));
+  await writeFile(files[1], JSON.stringify({ title, channel: parsed.channel, skipped: parsed.skipped, ...audit }, null, 2));
+  await writeFile(files[2], renderBadge(audit));
+  console.log(renderText(audit, { ...meta, files: files.map((f) => f.replace(process.cwd() + '/', '')) }));
+  return 0;
+}
+
+main().then((code) => process.exit(code ?? 0)).catch((err) => {
+  console.error(`tradeclaw-audit: ${err instanceof Error ? err.message : err}`);
+  process.exit(1);
+});

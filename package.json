@@ -40,6 +40,8 @@
     "research:end-of-month-treasury": "npx tsx scripts/research/end-of-month-treasury-replication.ts",
     "research:trading-term-premium": "npx tsx scripts/research/trading-term-premium-replication.ts",
     "test": "jest",
+    "test:signal-audit": "node --test \"packages/signal-audit/test/*.test.mjs\"",
+    "signal-audit": "node packages/signal-audit/bin/audit.mjs",
     "test:e2e": "npm run test:e2e --workspace=apps/web"
   },
   "repository": {

@@ -44,6 +44,7 @@ jobs:
       - run: npm test
         env:
           NEXT_TELEMETRY_DISABLED: 1
+      - run: npm run test:signal-audit
 
   build:
     name: Build
