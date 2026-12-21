@@ -22,7 +22,17 @@ const day = (t) => (t == null ? '–' : new Date(t).toISOString().slice(0, 10));
 const when = (t) => (t == null ? '–' : new Date(t).toISOString().slice(0, 16).replace('T', ' '));
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/** Red flags, most damaging first. */
+/**
+ * @typedef {{ name?: string | null, messages?: number, missingIds?: number, claimedWins?: number, claimedLosses?: number, unparsed?: number, [k: string]: unknown }} ChannelInfo
+ * @typedef {{ title?: string, channel?: ChannelInfo, skipped?: Array<{ ref: string, reason: string }>, demo?: boolean, files?: string[] }} RenderMeta
+ */
+
+/**
+ * Red flags, most damaging first.
+ * @param {any} audit
+ * @param {ChannelInfo} [channel]
+ * @returns {string[]}
+ */
 export function redFlags(audit, channel = {}) {
   const s = audit.scorecard;
   const flags = [];
@@ -42,6 +52,7 @@ export function redFlags(audit, channel = {}) {
   return flags;
 }
 
+/** @param {any} audit */
 export function verdict(audit) {
   const f = audit.scorecard.follower;
   if (!f.withR) return 'Not enough calls with a stop loss and price data to score.';
@@ -51,6 +62,10 @@ export function verdict(audit) {
   return `Following these calls ${word} ${Math.abs(f.avgNetR).toFixed(2)}R per call after costs, ${tail}.`;
 }
 
+/**
+ * @param {any} audit
+ * @param {RenderMeta} [meta]
+ */
 export function renderText(audit, { title = 'Signal audit', channel = {}, skipped = [], files = [] } = {}) {
   const s = audit.scorecard;
   const L = [];
@@ -89,7 +104,10 @@ export function renderText(audit, { title = 'Signal audit', channel = {}, skippe
   return L.join('\n');
 }
 
-/** Shields-style SVG badge for a README or channel bio. */
+/**
+ * Shields-style SVG badge for a README or channel bio.
+ * @param {any} audit
+ */
 export function renderBadge(audit) {
   const f = audit.scorecard.follower;
   const left = 'audited after costs';
@@ -126,6 +144,10 @@ ${curves.map((c) => `<path d="${path(c)}" class="${c.cls}"/>`).join('')}
 </svg>`;
 }
 
+/**
+ * @param {any} audit
+ * @param {RenderMeta} [meta]
+ */
 export function renderHtml(audit, { title = 'Signal audit', channel = {}, skipped = [], demo = false } = {}) {
   const s = audit.scorecard;
   const flags = redFlags(audit, channel);

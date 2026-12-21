@@ -26,7 +26,7 @@ const DAY = 86_400_000;
 /**
  * Score a list of calls end to end.
  * @param {import('./calls.mjs').Call[]} calls
- * @param {AuditOptions} [opts]
+ * @param {AuditOptions} opts
  */
 export async function runAuditCore(calls, opts) {
   const maxHoldMs = opts.maxHoldMs ?? 7 * DAY;
@@ -108,7 +108,7 @@ export async function hashCalls(calls) {
     .sort((a, b) => a.time - b.time || a.id.localeCompare(b.id))
     .map((c) => [c.time, c.market.symbol, c.side, c.entry, c.sl, c.tps, c.orderType]);
   const bytes = new TextEncoder().encode(JSON.stringify(canon));
-  const subtle = globalThis.crypto?.subtle ?? (await import(/* webpackIgnore: true */ 'node:crypto')).webcrypto.subtle;
+  const subtle = globalThis.crypto?.subtle ?? (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ 'node:crypto')).webcrypto.subtle;
   const digest = await subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
