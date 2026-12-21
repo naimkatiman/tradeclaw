@@ -16,7 +16,7 @@
 
 import { execute, query } from '../db-pool';
 import {
-  cancelOrder,
+  cancelPlacedOrder,
   currentMode,
   getAccount,
   getMarkPrice,
@@ -127,7 +127,7 @@ async function moveStopToBreakeven(ex: OpenExecution): Promise<boolean> {
   const oldSl = orders.find((o) => o.clientOrderId === ids.sl);
   if (oldSl) {
     try {
-      await cancelOrder(ex.symbol, oldSl.orderId);
+      await cancelPlacedOrder(ex.symbol, oldSl);
     } catch (err) {
       // -2011 unknown order = already gone, treat as success
       const msg = getMsg(err);

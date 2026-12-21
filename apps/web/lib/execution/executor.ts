@@ -15,7 +15,7 @@ import type { PoolClient } from 'pg';
 import { execute, query, withClient } from '../db-pool';
 import { BINANCE_SYMBOLS } from '../../app/lib/ohlcv';
 import {
-  cancelOrder,
+  cancelPlacedOrder,
   currentMode,
   getAccount,
   getExchangeInfo,
@@ -340,7 +340,7 @@ async function runExecutorTickLocked(
 
         if (tpOrder) {
           try {
-            await cancelOrder(binancePair, tpOrder.orderId);
+            await cancelPlacedOrder(binancePair, tpOrder);
           } catch (err) {
             await logError({ signalId: sig.id, stage: 'cancel', errorMsg: getMsg(err) });
           }

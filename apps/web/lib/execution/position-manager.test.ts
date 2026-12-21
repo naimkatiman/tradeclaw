@@ -4,7 +4,7 @@ jest.mock('./binance-futures', () => ({
   getMarkPrice: jest.fn(),
   getOpenOrders: jest.fn(() => Promise.resolve([])),
   getOrderByClientId: jest.fn(() => Promise.resolve(null)),
-  cancelOrder: jest.fn(),
+  cancelPlacedOrder: jest.fn(),
   placeOrder: jest.fn(),
 }));
 
