@@ -344,6 +344,19 @@ Before a PR: `npm install`, then `npm run lint`, `npm test`, and for web changes
 
 This project follows the [all-contributors](https://allcontributors.org/) specification.
 
+## More free trading tools
+
+From the same author: each one starts with one command, with no API key or account.
+
+- [Mini Bloomberg](https://github.com/naimkatiman/mini-bloomberg): a 3D market terminal you run in one command, no keys
+- [TradingRail](https://github.com/naimkatiman/tradingrail): check a signal feed after spread, slippage and delay; CLI, CI gate and MCP server
+- [Holy Grail](https://github.com/naimkatiman/holygrail): replay published signals in your browser at the price you could act on
+<!-- Uncomment once mini-hedge-fund is public:
+- [Mini Hedge Fund](https://github.com/naimkatiman/mini-hedge-fund): paper-trade simple strategies against buy-and-hold on live prices
+-->
+
+All five on one page: [naimkatiman.github.io/trading](https://naimkatiman.github.io/trading/)
+
 ---
 
 <div align="center">
