@@ -1,0 +1,45 @@
+{
+  "name": "tradeclaw-signal-audit",
+  "version": "0.1.0",
+  "description": "Audit any trading signal channel after costs. Feed it a Telegram export or a CSV of calls; get win rate, late entries, missing stops, edited and deleted posts, and the result a follower would really get.",
+  "type": "module",
+  "bin": {
+    "tradeclaw-signal-audit": "./bin/audit.mjs"
+  },
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./browser": "./src/browser.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node bin/audit.mjs --demo"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "keywords": [
+    "trading-signals",
+    "telegram",
+    "signal-audit",
+    "forex",
+    "crypto",
+    "gold",
+    "xauusd",
+    "backtest",
+    "track-record",
+    "trading"
+  ],
+  "homepage": "https://github.com/naimkatiman/tradeclaw/tree/main/packages/signal-audit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/naimkatiman/tradeclaw.git",
+    "directory": "packages/signal-audit"
+  },
+  "license": "MIT"
+}

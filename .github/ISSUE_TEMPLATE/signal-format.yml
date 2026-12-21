@@ -1,0 +1,31 @@
+name: Signal format not recognised
+description: The signal audit skipped messages that are real calls
+title: "[Signal format] "
+labels: ["signal-audit", "good first issue"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. Each new format you send makes the audit work for every channel that writes calls that way.
+        Remove names, links and anything private before pasting.
+  - type: textarea
+    id: examples
+    attributes:
+      label: Example messages
+      description: Paste 2-5 calls exactly as the channel wrote them (from `--show-unparsed` or copied from Telegram).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: meaning
+    attributes:
+      label: What each one means
+      description: For one example, write the market, side, entry, stop and targets you'd expect the audit to read.
+      placeholder: "XAUUSD, BUY, entry 2345, stop 2338, targets 2350 / 2355"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: "0.1.0 or the commit you ran"

@@ -1,0 +1,113 @@
+# tradeclaw-signal-audit
+
+**Check a signal channel before you pay for it.** Feed it a Telegram channel export or a CSV of calls. It replays every call on real prices and tells you what a follower would actually have got, after costs.
+
+```text
+TradeClaw signal audit: Demo Gold Signals (synthetic)
+153 calls found in 284 messages, 2026-01-05 to 2026-03-19
+
+                               As posted   As a follower
+  Win rate (target first)            70%             70%
+  Avg result, before costs        +0.41R          +0.03R
+  Avg result, after costs         +0.38R           0.00R
+  1%-risk account                   +59%              0%
+  Worst drawdown                     −5%             −6%
+  Scored calls                       126             124
+
+Red flags
+  - 18% of calls had no stop loss
+  - a follower's entry was more than 0.25R worse than the posted entry on 61% of calls (median +0.35R)
+  - 12 calls were edited after posting (Telegram keeps only the edited text)
+  - 19 message ids are missing from the export, which usually means deleted posts
+  - the channel posted 64 "target hit" updates and 17 "stop hit" updates, against 45 measured losses
+  - as posted the calls look +0.37R per call better than a follower could get
+
+Following these calls roughly broke even after costs (0.00R per call), over 124 scored calls (win rate 70%).
+```
+
+That output is the built-in synthetic demo (`--demo`): an invented channel on generated prices, so you can see the report without a file or a network connection. The point it makes is the one real channels hide: **the same calls look profitable as posted and earn nothing for the people copying them**, because the posted entry is a price nobody following could still get.
+
+## Run it
+
+Node 18.17 or newer. From a clone of this repo:
+
+```bash
+node packages/signal-audit/bin/audit.mjs --demo
+node packages/signal-audit/bin/audit.mjs result.json        # Telegram export
+node packages/signal-audit/bin/audit.mjs calls.csv          # your own list
+```
+
+Each run writes `tradeclaw-audit/report.html` (open it in a browser), `audit.json` (every call, every number) and `badge.svg`.
+
+No API keys. No dependencies. Prices come from Binance (crypto) and Yahoo Finance (forex, gold, indices, stocks). Your file never leaves your machine; only a symbol and a time window go out, to download candles. Candles are cached in `~/.cache/tradeclaw-audit`, so a second run is instant.
+
+### Get a Telegram export
+
+Telegram Desktop → open the channel → ⋮ → **Export chat history** → untick photos and videos → **Format: Machine-readable JSON** → Export. Point the audit at the `result.json` it saves.
+
+The parser reads the formats channels actually use:
+
+```text
+XAUUSD BUY NOW @ 2345        🔥GOLD SELL 2361-2364🔥       #BTC Long Entry: 64200 - 63800
+SL 2338                      ✅TP 2358  ✅TP 2355          Targets: 65000, 66000
+TP1 2350  TP2 2355           ❌SL 2368                     Stoploss: 62900
+
+GBPJPY SELL LIMIT 191.20 SL 191.80 TP 190.40     Gold beli sekarang 2340 SL 2333 TP 2348
+```
+
+Chatter, promos and "TP1 hit ✅ +50 pips" updates are not counted as calls. The updates are counted separately and compared with the measured results.
+
+### Or write a CSV
+
+```csv
+time,symbol,side,entry,sl,tp,tp2
+2026-03-10 14:05,XAUUSD,BUY,2345,2338,2350,2355
+2026-03-10 15:00,EURUSD,SELL LIMIT,1.0900,1.0930,1.0850,
+2026-03-11 09:00,BTCUSDT,LONG,64200,62900,65000,66000
+```
+
+Times without an offset are UTC; pass `--tz +08:00` if yours are Malaysia/Singapore time. Header names are flexible (`date`, `pair`, `direction`, `stop_loss`, `take_profit`, `entry_high` for a zone...). Comma, semicolon or tab separated.
+
+## What it measures
+
+| | |
+|---|---|
+| **As posted** | Every call filled at its stated entry, at the moment it was posted. The result the channel implies. |
+| **As a follower** | Filled at the market price 60 seconds after the post (`--delay`). The result you could actually get. |
+| **Late entries** | How far the market had already moved past the stated entry, in R. |
+| **Missing stops** | Calls with no stop loss have no defined risk. Counted, not scored. |
+| **Edited calls** | Telegram keeps only the edited text under the original time, so a call edited after the fact is scored with its edited levels. Each one is flagged. |
+| **Deleted posts** | Channel message ids are sequential; ids missing from the export are usually deleted posts. |
+| **Claims vs results** | "TP hit" and "SL hit" posts counted against the measured outcome. |
+| **Costs** | Typical retail round trip, as a share of the position: crypto 0.12%, gold 0.01%, FX 0.015%, indices 0.01%, stocks 0.05%. Every number is also shown before costs. Change it with `--cost`. |
+
+R is the result divided by the distance from entry to stop, so a call that risks 10 pips and makes 20 is +2R. A trade ends at the stop or the first target, whichever price touches first. Channels that post a ladder of targets (TP 4193 / 4196 / 4199 ...) can be scored the way they're meant to be traded with `--manage ladder`: the position is split across every target and the stop moves to entry after the first one fills. When both are inside the same candle the order is unknown, so the stop is assumed and the trade is flagged; finer candles settle it. Gaps through a stop exit at the worse price; gaps through a target are not credited. Trades open after 7 days (`--hold`) are closed at the last price.
+
+### Honest limits
+
+- **Price feed vs your broker.** Gold, oil and indices on Yahoo are futures (COMEX gold for XAUUSD), which trade a few dollars away from the spot price channels quote. The audit estimates that gap from the channel's own entries (median over nearby calls) and shifts the candles. That can absorb part of a channel's lateness, so late-entry numbers on these markets are a floor. For exact results, export your broker's 1-minute candles from MT4/MT5 and pass `--candles DIR` (one `SYMBOL.csv` per market).
+- **Bar size.** Yahoo serves 1-minute bars for about the last 30 days, 5-minute for 60 days, hourly for about two years. Older calls resolve on coarser bars and more of them come out "same-bar".
+- **One trade at a time.** The equity line takes calls in order at a fixed risk each. It does not model overlapping positions, leverage, margin calls or swap.
+- **It audits calls, not people.** A bad score says these calls, followed this way, lost money. It does not prove intent.
+
+## Share the result
+
+`badge.svg` is a small image for a README, a review or a channel bio. Every report carries a SHA-256 fingerprint of the parsed calls, so anyone with the same export can re-run the audit and check they get the same calls and the same numbers.
+
+## Use it as a library
+
+```js
+import { parseTelegramExport, runAudit, renderHtml } from 'tradeclaw-signal-audit';
+
+const { calls, channel } = parseTelegramExport(JSON.parse(text));
+const audit = await runAudit(calls, { costPct: 0.03, fillDelayMs: 120_000 });
+console.log(audit.scorecard.follower.avgNetR);
+```
+
+`runAudit` accepts `fetchCandles` to plug in any price source.
+
+## Why this exists
+
+[TradeClaw](https://github.com/naimkatiman/tradeclaw) publishes its own signal ledger, and its own calls lose money after costs. That record is public. This tool holds anyone else's calls to the same standard.
+
+MIT licensed. Not financial advice.
