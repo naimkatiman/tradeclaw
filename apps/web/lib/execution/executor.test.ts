@@ -1,5 +1,5 @@
 jest.mock('./binance-futures', () => ({
-  cancelOrder: jest.fn(),
+  cancelPlacedOrder: jest.fn(),
   currentMode: jest.fn(() => 'testnet'),
   getAccount: jest.fn(),
   getExchangeInfo: jest.fn(),
@@ -53,14 +53,14 @@ jest.mock('../../app/lib/ohlcv', () => ({
   BINANCE_SYMBOLS: { BTCUSD: 'BTCUSDT' },
 }));
 
-import { cancelOrder, getAccount, getExchangeInfo, placeOrder } from './binance-futures';
+import { cancelPlacedOrder, getAccount, getExchangeInfo, placeOrder } from './binance-futures';
 import { execute, query, withClient } from '../db-pool';
 import { computeSize } from './sizing';
 import { notifyEntryFilled, notifyError } from './telegram';
 import { evaluateCostAdjustedEdge } from '../cost-adjusted-edge-gate';
 import { runExecutorTick } from './executor';
 
-const mockedCancelOrder = cancelOrder as jest.MockedFunction<typeof cancelOrder>;
+const mockedCancelOrder = cancelPlacedOrder as jest.MockedFunction<typeof cancelPlacedOrder>;
 const mockedGetAccount = getAccount as jest.MockedFunction<typeof getAccount>;
 const mockedGetExchangeInfo = getExchangeInfo as jest.MockedFunction<typeof getExchangeInfo>;
 const mockedPlaceOrder = placeOrder as jest.MockedFunction<typeof placeOrder>;
@@ -199,9 +199,9 @@ describe('runExecutorTick — SL placement failure after a filled entry', () => 
     const result = await runExecutorTick();
 
     // A filled MARKET entry cannot be cancelled — the old cancelOrder(entry) path is the bug.
-    expect(mockedCancelOrder).not.toHaveBeenCalledWith('BTCUSDT', 101);
+    expect(mockedCancelOrder).not.toHaveBeenCalledWith('BTCUSDT', expect.objectContaining({ orderId: 101 }));
     // The dangling TP leg is cancelled.
-    expect(mockedCancelOrder).toHaveBeenCalledWith('BTCUSDT', 103);
+    expect(mockedCancelOrder).toHaveBeenCalledWith('BTCUSDT', expect.objectContaining({ orderId: 103 }));
 
     // Emergency close: reduce-only MARKET on the opposite side for the FILLED qty.
     const closeIdx = findCloseCallIndex();

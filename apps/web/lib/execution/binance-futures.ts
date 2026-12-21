@@ -21,6 +21,14 @@
  *
  * EXECUTION_MODE=disabled short-circuits every WRITE method to a logged
  * dry-run. Reads still hit the network. This is the kill switch.
+ *
+ * Conditional orders (STOP_MARKET, TAKE_PROFIT_MARKET, STOP, TAKE_PROFIT,
+ * TRAILING_STOP_MARKET) live on the Algo Order API since 2025-12-09:
+ * POST /fapi/v1/order answers -4120 for them. placeOrder routes those types
+ * to POST /fapi/v1/algoOrder and returns the same OrderResponse shape with
+ * `algo: true` and `orderId` = algoId, so callers keep one code path.
+ * Use cancelPlacedOrder() to cancel a response from placeOrder/getOpenOrders.
+ * Change log: developers.binance.com/docs/derivatives/usds-margined-futures/change-log
  */
 
 import { createHmac } from 'node:crypto';
@@ -34,7 +42,21 @@ export type OrderType =
   | 'STOP_MARKET'
   | 'TAKE_PROFIT_MARKET'
   | 'STOP'
-  | 'TAKE_PROFIT';
+  | 'TAKE_PROFIT'
+  | 'TRAILING_STOP_MARKET';
+
+/** Order types Binance only accepts on the Algo Order API (algoType=CONDITIONAL). */
+export const CONDITIONAL_ORDER_TYPES: ReadonlySet<OrderType> = new Set<OrderType>([
+  'STOP_MARKET',
+  'TAKE_PROFIT_MARKET',
+  'STOP',
+  'TAKE_PROFIT',
+  'TRAILING_STOP_MARKET',
+]);
+
+export function isConditionalOrderType(type: string): boolean {
+  return CONDITIONAL_ORDER_TYPES.has(type as OrderType);
+}
 
 export type WorkingType = 'MARK_PRICE' | 'CONTRACT_PRICE';
 export type MarginType = 'ISOLATED' | 'CROSSED';
@@ -97,6 +119,54 @@ export interface OrderResponse {
   reduceOnly: boolean;
   closePosition: boolean;
   updateTime: number;
+  /** True when this is a conditional order on the Algo Order API (orderId = algoId). */
+  algo?: boolean;
+  /** Algo orders only: id of the regular order created once the trigger fired. */
+  actualOrderId?: number;
+}
+
+/** Raw Algo Order API record (new / query / open-orders share this shape). */
+interface AlgoOrderRecord {
+  algoId: number;
+  clientAlgoId: string;
+  algoType?: string;
+  orderType: string;
+  symbol: string;
+  side: string;
+  quantity?: string;
+  algoStatus: string;
+  triggerPrice?: string;
+  price?: string;
+  actualOrderId?: string | number;
+  actualPrice?: string;
+  actualQty?: string;
+  closePosition?: boolean;
+  reduceOnly?: boolean;
+  updateTime?: number;
+  createTime?: number;
+}
+
+/** Map an Algo Order API record onto the regular OrderResponse shape. */
+export function normalizeAlgoOrder(a: AlgoOrderRecord): OrderResponse {
+  const actual = a.actualOrderId === undefined || a.actualOrderId === '' ? undefined : Number(a.actualOrderId);
+  return {
+    orderId: Number(a.algoId),
+    clientOrderId: a.clientAlgoId,
+    symbol: a.symbol,
+    status: a.algoStatus,
+    type: a.orderType,
+    side: a.side,
+    origQty: a.quantity ?? '0',
+    executedQty: '0',
+    price: a.price ?? '0',
+    avgPrice: a.actualPrice ?? '0',
+    stopPrice: a.triggerPrice ?? '0',
+    reduceOnly: Boolean(a.reduceOnly),
+    closePosition: Boolean(a.closePosition),
+    updateTime: Number(a.updateTime ?? a.createTime ?? 0),
+    algo: true,
+    actualOrderId: Number.isFinite(actual) ? actual : undefined,
+  };
 }
 
 const RECV_WINDOW_MS = 5_000;
@@ -301,8 +371,29 @@ export async function getAccount(): Promise<BinanceAccount> {
   };
 }
 
+/**
+ * Open orders on the symbol: regular orders from /fapi/v1/openOrders plus
+ * untriggered conditional orders from /fapi/v1/openAlgoOrders (the regular
+ * endpoint no longer lists stops/take-profits). Algo rows carry `algo: true`.
+ */
 export async function getOpenOrders(symbol?: string): Promise<OrderResponse[]> {
-  return request('GET', '/fapi/v1/openOrders', symbol ? { symbol } : {}, true);
+  const params = symbol ? { symbol } : {};
+  const [regular, algo] = await Promise.all([
+    request<OrderResponse[]>('GET', '/fapi/v1/openOrders', params, true),
+    getOpenAlgoOrders(symbol),
+  ]);
+  return [...regular, ...algo];
+}
+
+export async function getOpenAlgoOrders(symbol?: string): Promise<OrderResponse[]> {
+  const raw = await request<AlgoOrderRecord[] | { orders?: AlgoOrderRecord[] }>(
+    'GET',
+    '/fapi/v1/openAlgoOrders',
+    symbol ? { symbol } : {},
+    true,
+  );
+  const rows = Array.isArray(raw) ? raw : (raw?.orders ?? []);
+  return rows.map(normalizeAlgoOrder);
 }
 
 export interface IncomeEntry {
@@ -346,7 +437,48 @@ export async function getOrderByClientId(
       true,
     );
   } catch (err) {
-    if (err instanceof BinanceApiError && err.code === -2013) return null;
+    if (!(err instanceof BinanceApiError && err.code === -2013)) throw err;
+  }
+  // Not a regular order: stops and take-profits live on the Algo Order API.
+  return getAlgoOrderByClientId(symbol, clientOrderId);
+}
+
+/**
+ * Fetch a conditional order by clientAlgoId. Once its trigger has fired,
+ * Binance creates a regular order (actualOrderId); we return THAT order's
+ * status (FILLED, PARTIALLY_FILLED…) so callers checking for a fill keep
+ * working. Untriggered or cancelled orders return the algoStatus
+ * (NEW, CANCELED, EXPIRED…). NULL when Binance has no such order.
+ */
+export async function getAlgoOrderByClientId(
+  symbol: string,
+  clientAlgoId: string,
+): Promise<OrderResponse | null> {
+  let algo: OrderResponse;
+  try {
+    algo = normalizeAlgoOrder(
+      await request<AlgoOrderRecord>('GET', '/fapi/v1/algoOrder', { clientAlgoId }, true),
+    );
+  } catch (err) {
+    if (err instanceof BinanceApiError && (err.code === -2013 || err.code === -2011)) return null;
+    throw err;
+  }
+  if (algo.actualOrderId === undefined) return algo;
+  try {
+    const actual = await request<OrderResponse>(
+      'GET',
+      '/fapi/v1/order',
+      { symbol, orderId: algo.actualOrderId },
+      true,
+    );
+    return {
+      ...algo,
+      status: actual.status,
+      executedQty: actual.executedQty,
+      avgPrice: actual.avgPrice,
+    };
+  } catch (err) {
+    if (err instanceof BinanceApiError && err.code === -2013) return algo;
     throw err;
   }
 }
@@ -384,6 +516,7 @@ export async function setMarginType(symbol: string, marginType: MarginType): Pro
 }
 
 export async function placeOrder(input: PlaceOrderInput): Promise<OrderResponse | null> {
+  if (isConditionalOrderType(input.type)) return placeAlgoOrder(input);
   const params: Record<string, string | number | boolean | undefined> = {
     symbol: input.symbol,
     side: input.side,
@@ -402,14 +535,62 @@ export async function placeOrder(input: PlaceOrderInput): Promise<OrderResponse 
   return request<OrderResponse>('POST', '/fapi/v1/order', params, true);
 }
 
+/**
+ * Conditional order on the Algo Order API. Callers normally go through
+ * placeOrder, which routes conditional types here.
+ */
+export async function placeAlgoOrder(input: PlaceOrderInput): Promise<OrderResponse | null> {
+  const params: Record<string, string | number | boolean | undefined> = {
+    algoType: 'CONDITIONAL',
+    symbol: input.symbol,
+    side: input.side,
+    type: input.type,
+    // Binance rejects quantity and reduceOnly alongside closePosition=true.
+    quantity: input.closePosition ? undefined : input.quantity,
+    price: input.price,
+    triggerPrice: input.stopPrice,
+    closePosition: input.closePosition,
+    reduceOnly: input.closePosition ? undefined : input.reduceOnly,
+    workingType: input.workingType,
+    timeInForce: input.timeInForce,
+    clientAlgoId: input.clientOrderId,
+    newOrderRespType: 'RESULT',
+  };
+  if (!ensureWriteAllowed('placeAlgoOrder', params)) return null;
+  const raw = await request<AlgoOrderRecord>('POST', '/fapi/v1/algoOrder', params, true);
+  return normalizeAlgoOrder(raw);
+}
+
 export async function cancelOrder(symbol: string, orderId: number): Promise<OrderResponse | null> {
   if (!ensureWriteAllowed('cancelOrder', { symbol, orderId })) return null;
   return request<OrderResponse>('DELETE', '/fapi/v1/order', { symbol, orderId }, true);
 }
 
+export async function cancelAlgoOrder(symbol: string, algoId: number): Promise<void> {
+  if (!ensureWriteAllowed('cancelAlgoOrder', { symbol, algoId })) return;
+  await request('DELETE', '/fapi/v1/algoOrder', { algoId }, true);
+}
+
+/**
+ * Cancel an order as returned by placeOrder / getOpenOrders, on whichever
+ * API holds it (regular or Algo Order).
+ */
+export async function cancelPlacedOrder(
+  symbol: string,
+  order: Pick<OrderResponse, 'orderId' | 'algo'>,
+): Promise<void> {
+  if (order.algo) {
+    await cancelAlgoOrder(symbol, order.orderId);
+  } else {
+    await cancelOrder(symbol, order.orderId);
+  }
+}
+
+/** Cancel every open order on the symbol, regular and conditional. */
 export async function cancelAllOrders(symbol: string): Promise<void> {
   if (!ensureWriteAllowed('cancelAllOrders', { symbol })) return;
   await request('DELETE', '/fapi/v1/allOpenOrders', { symbol }, true);
+  await request('DELETE', '/fapi/v1/algoOpenOrders', { symbol }, true);
 }
 
 // ─── Mode helpers ───────────────────────────────────────────────────────────
