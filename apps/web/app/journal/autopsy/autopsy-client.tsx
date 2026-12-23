@@ -33,17 +33,17 @@ interface TradeAutopsy {
 }
 
 const GRADE_COLORS: Record<string, string> = {
-  A: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25',
-  B: 'bg-blue-500/15 text-blue-400 border-blue-500/25',
-  C: 'bg-amber-500/15 text-amber-400 border-amber-500/25',
-  D: 'bg-orange-500/15 text-orange-400 border-orange-500/25',
-  F: 'bg-rose-500/15 text-rose-400 border-rose-500/25',
+  A: 'bg-emerald-500/15 text-[var(--color-up)] border-emerald-500/25',
+  B: 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]',
+  C: 'bg-amber-500/15 text-[var(--warn)] border-amber-500/25',
+  D: 'bg-orange-500/15 text-[var(--warn)] border-orange-500/25',
+  F: 'bg-rose-500/15 text-[var(--color-down)] border-rose-500/25',
 };
 
 const REPEATABILITY_COLORS: Record<string, string> = {
-  high: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-  medium: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-  low: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+  high: 'bg-emerald-500/10 text-[var(--color-up)] border-emerald-500/20',
+  medium: 'bg-amber-500/10 text-[var(--warn)] border-amber-500/20',
+  low: 'bg-rose-500/10 text-[var(--color-down)] border-rose-500/20',
 };
 
 export default function AutopsyClient() {
@@ -90,21 +90,21 @@ export default function AutopsyClient() {
 
   if (!tradeId) {
     return (
-      <div className="min-h-[100dvh] bg-[#050505] text-white flex items-center justify-center">
+      <div className="min-h-[100dvh] bg-[var(--background)] text-[var(--foreground)] flex items-center justify-center">
         <div className="text-center">
-          <p className="text-white/40 text-sm mb-4">No trade selected</p>
-          <Link href="/journal" className="text-emerald-400 text-sm hover:underline">Back to Journal</Link>
+          <p className="text-[var(--text-secondary)] text-sm mb-4">No trade selected</p>
+          <Link href="/journal" className="text-[var(--color-up)] text-sm hover:underline">Back to Journal</Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#050505] text-white pb-20">
+    <div className="min-h-[100dvh] bg-[var(--background)] text-[var(--foreground)] pb-20">
       {/* Nav */}
-      <nav className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#050505]/90 backdrop-blur-xl">
+      <nav className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--background)]">
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Link href="/journal" className="flex items-center gap-2 text-sm font-semibold text-white/70 hover:text-white transition-colors">
+          <Link href="/journal" className="flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors">
             <ArrowLeft className="w-4 h-4" />
             Trade Autopsy
           </Link>
@@ -113,33 +113,33 @@ export default function AutopsyClient() {
 
       <div className="max-w-3xl mx-auto px-4 py-6">
         {loading ? (
-          <div className="text-center py-16 text-white/40 text-sm">Loading...</div>
+          <div className="text-center py-16 text-[var(--text-secondary)] text-sm">Loading...</div>
         ) : !autopsy ? (
-          <div className="text-center py-20 border border-dashed border-white/[0.06] rounded-xl">
-            <Activity className="w-8 h-8 text-white/20 mx-auto mb-3" />
-            <p className="text-sm text-white/40 mb-1">No autopsy generated yet</p>
-            <p className="text-xs text-white/30 mb-6">Generate an AI analysis of this trade</p>
+          <div className="text-center py-20 border border-dashed border-[var(--border)] rounded-xl">
+            <Activity className="w-8 h-8 text-[var(--text-secondary)] mx-auto mb-3" />
+            <p className="text-sm text-[var(--text-secondary)] mb-1">No autopsy generated yet</p>
+            <p className="text-xs text-[var(--text-secondary)] mb-6">Generate an AI analysis of this trade</p>
             <button
               onClick={handleGenerate}
               disabled={generating}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 rounded-lg hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-emerald-500/15 text-[var(--color-up)] border border-emerald-500/25 rounded-lg hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${generating ? 'animate-spin' : ''}`} />
               {generating ? 'Analyzing...' : 'Generate Autopsy'}
             </button>
-            {error && <p className="text-rose-400 text-xs mt-3">{error}</p>}
+            {error && <p className="text-[var(--color-down)] text-xs mt-3">{error}</p>}
           </div>
         ) : (
           <div className="space-y-4">
             {/* Grade + Summary header */}
-            <div className="flex items-start gap-4 p-5 bg-white/[0.02] border border-white/[0.06] rounded-xl">
-              <div className={`flex-shrink-0 w-14 h-14 flex items-center justify-center rounded-xl border text-2xl font-bold ${GRADE_COLORS[autopsy.grade]}`}>
+            <div className="flex items-start gap-4 p-5 border border-[var(--border)] rounded-xl">
+              <div className={`flex-shrink-0 w-14 h-14 flex items-center justify-center rounded-xl border text-2xl font-semibold ${GRADE_COLORS[autopsy.grade]}`}>
                 {autopsy.grade}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm text-white/80 leading-relaxed">{autopsy.summary}</p>
+                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{autopsy.summary}</p>
                 <div className="flex items-center gap-3 mt-3">
-                  <span className={`inline-flex items-center gap-1 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded border ${REPEATABILITY_COLORS[autopsy.repeatability]}`}>
+                  <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border ${REPEATABILITY_COLORS[autopsy.repeatability]}`}>
                     <Award className="w-3 h-3" />
                     {autopsy.repeatability} repeatability
                   </span>
@@ -173,25 +173,25 @@ export default function AutopsyClient() {
                 rating={autopsy.sections.riskManagement.rating}
                 notes={autopsy.sections.riskManagement.notes}
               />
-              <div className="p-4 bg-white/[0.02] border border-white/[0.06] rounded-xl">
+              <div className="p-4 border border-[var(--border)] rounded-xl">
                 <div className="flex items-center gap-2 mb-2">
-                  <Brain className="w-4 h-4 text-purple-400" />
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-white/60">Psychology</h3>
+                  <Brain className="w-4 h-4 text-[var(--foreground)]" />
+                  <h3 className="text-xs font-semibold text-[var(--text-secondary)]">Psychology</h3>
                 </div>
-                <p className="text-sm text-white/70 leading-relaxed">{autopsy.sections.psychology.notes}</p>
+                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{autopsy.sections.psychology.notes}</p>
               </div>
             </div>
 
             {/* Key Lessons */}
-            <div className="p-4 bg-white/[0.02] border border-white/[0.06] rounded-xl">
+            <div className="p-4 border border-[var(--border)] rounded-xl">
               <div className="flex items-center gap-2 mb-3">
-                <Lightbulb className="w-4 h-4 text-amber-400" />
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-white/60">Key Lessons</h3>
+                <Lightbulb className="w-4 h-4 text-[var(--warn)]" />
+                <h3 className="text-xs font-semibold text-[var(--text-secondary)]">Key Lessons</h3>
               </div>
               <ul className="space-y-2">
                 {autopsy.keyLessons.map((lesson, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-white/70">
-                    <span className="text-emerald-400 font-mono text-xs mt-0.5">{i + 1}.</span>
+                  <li key={i} className="flex items-start gap-2 text-sm text-[var(--text-secondary)]">
+                    <span className="text-[var(--color-up)] font-mono text-xs mt-0.5">{i + 1}.</span>
                     {lesson}
                   </li>
                 ))}
@@ -203,7 +203,7 @@ export default function AutopsyClient() {
               <button
                 onClick={handleGenerate}
                 disabled={generating}
-                className="inline-flex items-center gap-1.5 text-xs text-white/30 hover:text-white/60 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-secondary)] transition-colors disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
                 Regenerate Analysis
@@ -220,24 +220,24 @@ function SectionCard({ icon, title, rating, notes }: { icon: React.ReactNode; ti
   const ratingColor = rating >= 4 ? 'bg-emerald-400' : rating >= 3 ? 'bg-amber-400' : 'bg-rose-400';
 
   return (
-    <div className="p-4 bg-white/[0.02] border border-white/[0.06] rounded-xl">
+    <div className="p-4 border border-[var(--border)] rounded-xl">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
-          <span className="text-emerald-400">{icon}</span>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-white/60">{title}</h3>
+          <span className="text-[var(--color-up)]">{icon}</span>
+          <h3 className="text-xs font-semibold text-[var(--text-secondary)]">{title}</h3>
         </div>
-        <span className="text-xs font-mono text-white/40">{rating}/5</span>
+        <span className="text-xs font-mono text-[var(--text-secondary)]">{rating}/5</span>
       </div>
       {/* Rating bar */}
       <div className="flex gap-1 mb-2">
         {Array.from({ length: 5 }).map((_, i) => (
           <div
             key={i}
-            className={`h-1.5 flex-1 rounded-full ${i < rating ? ratingColor : 'bg-white/[0.06]'}`}
+            className={`h-1.5 flex-1 rounded-full ${i < rating ? ratingColor : 'bg-[var(--surface-raised)]'}`}
           />
         ))}
       </div>
-      <p className="text-sm text-white/70 leading-relaxed">{notes}</p>
+      <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{notes}</p>
     </div>
   );
 }

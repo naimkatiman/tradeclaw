@@ -6,7 +6,6 @@ import type { ScreenerResult, ScreenerMeta } from '../api/screener/route';
 import { SYMBOLS } from '../lib/symbol-config';
 import { SparklineChart } from '../components/charts';
 import { PageNavBar } from '../../components/PageNavBar';
-import { BackgroundDecor } from '../../components/background/BackgroundDecor';
 import { useLocale } from '../components/locale-provider';
 import { formatMessage } from '../../lib/product-i18n/format';
 import {
@@ -53,9 +52,9 @@ function confColor(v: number): string {
 }
 
 function confTextColor(v: number): string {
-  if (isHighRuleScore(v)) return 'text-emerald-400';
-  if (v >= 60) return 'text-zinc-400';
-  return 'text-rose-400';
+  if (isHighRuleScore(v)) return 'text-[var(--color-up)]';
+  if (v >= 60) return 'text-[var(--text-secondary)]';
+  return 'text-[var(--color-down)]';
 }
 
 // ─── Sparkline (lightweight-charts) ──────────────────────────
@@ -64,7 +63,7 @@ function confTextColor(v: number): string {
 
 function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
   return (
-    <span aria-hidden="true" className={`ms-1 text-[10px] inline-block ${active ? 'text-emerald-400' : 'text-[var(--text-secondary)]'}`}>
+    <span aria-hidden="true" className={`ms-1 text-xs inline-block ${active ? 'text-[var(--color-up)]' : 'text-[var(--text-secondary)]'}`}>
       {active ? (dir === 'asc' ? '▲' : '▼') : '⬍'}
     </span>
   );
@@ -74,7 +73,7 @@ function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
 
 function MACDBar({ value }: { value: number }) {
   const abs = Math.min(Math.abs(value) * 2000, 100);
-  const color = value > 0 ? 'bg-emerald-400' : 'bg-red-400';
+  const color = value > 0 ? 'bg-emerald-400' : 'bg-rose-400';
   return (
     <div className="flex items-center gap-1">
       <div className="relative h-3 w-12 bg-[var(--glass-bg)] rounded-sm overflow-hidden flex items-center">
@@ -83,7 +82,7 @@ function MACDBar({ value }: { value: number }) {
           style={{ width: `${abs}%` }}
         />
       </div>
-      <bdi dir="ltr" className={`text-[10px] font-mono tabular-nums ${value > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+      <bdi dir="ltr" className={`text-xs font-mono tabular-nums ${value > 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
         {value >= 0 ? '+' : ''}{value.toFixed(4)}
       </bdi>
     </div>
@@ -122,7 +121,7 @@ function SortableHeader({
     <th
       scope="col"
       aria-sort={active ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={`px-4 py-3 text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal font-medium ${className}`}
+      className={`px-4 py-3 text-xs text-[var(--text-secondary)] font-medium ${className}`}
     >
       <button
         type="button"
@@ -161,12 +160,12 @@ function ConfidenceBar({
             style={{ width: `${value}%` }}
           />
         </div>
-        <bdi dir="ltr" className={`text-[11px] font-mono font-semibold tabular-nums w-12 text-end ${confTextColor(value)}`}>
+        <bdi dir="ltr" className={`text-xs font-mono font-semibold tabular-nums w-12 text-end ${confTextColor(value)}`}>
           {value}/100
         </bdi>
       </div>
       {showExplainer && (
-        <p className="text-[9px] text-[var(--text-secondary)] mt-1 font-mono">{explainer}</p>
+        <p className="text-xs text-[var(--text-secondary)] mt-1 font-mono">{explainer}</p>
       )}
     </div>
   );
@@ -183,14 +182,14 @@ function DirectionCaseBadge({
 }) {
   if (direction === 'BUY') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold shadow-[0_0_8px_rgba(16,185,129,0.2)]">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[var(--color-up)] text-xs font-semibold">
         <span aria-hidden="true">▲</span>
         <span>{copy.bullish}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-400 text-[10px] font-bold shadow-[0_0_8px_rgba(244,63,94,0.2)]">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-[var(--color-down)] text-xs font-semibold">
       <span aria-hidden="true">▼</span>
       <span>{copy.bearish}</span>
     </span>
@@ -202,9 +201,9 @@ function DirectionCaseBadge({
 function StatCard({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) {
   return (
     <div className="glass-card rounded-xl p-3 flex flex-col gap-1">
-      <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal">{label}</div>
-      <bdi dir="auto" className={`text-base font-bold font-mono tabular-nums ${color ?? 'text-[var(--foreground)]'}`}>{value}</bdi>
-      {sub && <bdi dir="auto" className="text-[10px] text-[var(--text-secondary)]">{sub}</bdi>}
+      <div className="text-xs text-[var(--text-secondary)] ">{label}</div>
+      <bdi dir="auto" className={`text-base font-semibold font-mono tabular-nums ${color ?? 'text-[var(--foreground)]'}`}>{value}</bdi>
+      {sub && <bdi dir="auto" className="text-xs text-[var(--text-secondary)]">{sub}</bdi>}
     </div>
   );
 }
@@ -221,8 +220,8 @@ function RangeSlider({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal">{label}</span>
-        <bdi dir="ltr" className="text-[10px] font-mono text-[var(--text-secondary)]">{valueMin}–{valueMax}</bdi>
+        <span className="text-xs text-[var(--text-secondary)] ">{label}</span>
+        <bdi dir="ltr" className="text-xs font-mono text-[var(--text-secondary)]">{valueMin}–{valueMax}</bdi>
       </div>
       <div className="flex items-center gap-2">
         <input
@@ -250,14 +249,14 @@ function FilterPill<T extends string>({
   value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; ariaLabel: string;
 }) {
   return (
-    <div role="group" aria-label={ariaLabel} className="flex flex-wrap gap-1 bg-white/[0.03] rounded-lg p-1 border border-[var(--border)]">
+    <div role="group" aria-label={ariaLabel} className="flex flex-wrap gap-1 rounded-lg p-1 border border-[var(--border)]">
       {options.map(o => (
         <button
           key={o.value}
           onClick={() => onChange(o.value)}
-          className={`px-2.5 py-1 rounded-md text-[10px] font-semibold transition-all duration-150 ${
+          className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all duration-150 ${
             value === o.value
-              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+              ? 'bg-emerald-500/15 text-[var(--color-up)] border border-emerald-500/20'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
           }`}
         >
@@ -304,8 +303,8 @@ function ScreenerCard({
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <div>
-            <bdi dir="ltr" className="text-sm font-mono font-bold text-[var(--foreground)]">{r.symbol}</bdi>
-            <bdi dir="auto" className="text-[10px] text-[var(--text-secondary)] ms-1.5">{r.name}</bdi>
+            <bdi dir="ltr" className="text-sm font-mono font-semibold text-[var(--foreground)]">{r.symbol}</bdi>
+            <bdi dir="auto" className="text-xs text-[var(--text-secondary)] ms-1.5">{r.name}</bdi>
           </div>
           <DirectionCaseBadge direction={r.direction} copy={copy.options} />
         </div>
@@ -314,7 +313,7 @@ function ScreenerCard({
           aria-label={watchlistLabel}
           title={watchlistLabel}
           className={`w-8 h-8 flex items-center justify-center rounded-lg transition-colors ${
-            watchlist.has(r.symbol) ? 'text-zinc-400 bg-zinc-500/10' : 'text-[var(--text-secondary)]'
+            watchlist.has(r.symbol) ? 'text-[var(--text-secondary)] bg-zinc-500/10' : 'text-[var(--text-secondary)]'
           }`}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill={watchlist.has(r.symbol) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
@@ -325,8 +324,8 @@ function ScreenerCard({
 
       {/* Row 2: Price + Timeframe */}
       <div className="flex items-center justify-between mb-3">
-        <bdi dir="ltr" className="text-lg font-mono font-bold text-[var(--foreground)] tabular-nums">{fmtPrice(r.price, language)}</bdi>
-        <bdi dir="ltr" className="text-[10px] font-mono text-[var(--text-secondary)] bg-[var(--glass-bg)] px-2 py-1 rounded">{r.timeframe}</bdi>
+        <bdi dir="ltr" className="text-lg font-mono font-semibold text-[var(--foreground)] tabular-nums">{fmtPrice(r.price, language)}</bdi>
+        <bdi dir="ltr" className="text-xs font-mono text-[var(--text-secondary)] bg-[var(--glass-bg)] px-2 py-1 rounded">{r.timeframe}</bdi>
       </div>
 
       {/* Row 3: Confidence bar */}
@@ -336,24 +335,24 @@ function ScreenerCard({
 
       {/* Row 4: Indicators grid */}
       <div className="grid grid-cols-3 gap-2 mb-3">
-        <div className="bg-white/[0.02] rounded-lg py-1.5 px-2 text-center">
-          <div className="text-[9px] text-[var(--text-secondary)] uppercase tracking-wider mb-0.5">RSI</div>
+        <div className="rounded-lg py-1.5 px-2 text-center">
+          <div className="text-xs text-[var(--text-secondary)] mb-0.5">RSI</div>
           <bdi dir="ltr" className={`text-xs font-mono tabular-nums font-semibold ${
-            r.rsi < 30 ? 'text-emerald-400' : r.rsi > 70 ? 'text-rose-400' : 'text-[var(--text-secondary)]'
+            r.rsi < 30 ? 'text-[var(--color-up)]' : r.rsi > 70 ? 'text-[var(--color-down)]' : 'text-[var(--text-secondary)]'
           }`}>{r.rsi.toFixed(1)}</bdi>
         </div>
-        <div className="bg-white/[0.02] rounded-lg py-1.5 px-2 text-center">
-          <div className="text-[9px] text-[var(--text-secondary)] uppercase tracking-wider mb-0.5">MACD</div>
-          <bdi dir="ltr" className={`text-xs font-mono tabular-nums font-semibold ${r.macdHistogram > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+        <div className="rounded-lg py-1.5 px-2 text-center">
+          <div className="text-xs text-[var(--text-secondary)] mb-0.5">MACD</div>
+          <bdi dir="ltr" className={`text-xs font-mono tabular-nums font-semibold ${r.macdHistogram > 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
             {r.macdHistogram >= 0 ? '+' : ''}{r.macdHistogram.toFixed(4)}
           </bdi>
         </div>
-        <div className="bg-white/[0.02] rounded-lg py-1.5 px-2 text-center">
-          <div className="text-[9px] text-[var(--text-secondary)] uppercase tracking-wider mb-0.5">EMA</div>
-          <span className={`text-[10px] font-medium ${
-            r.emaStatus === 'Golden Cross' ? 'text-emerald-400' :
-            r.emaStatus === 'Death Cross' ? 'text-rose-400' :
-            r.emaStatus === 'Above EMA20' ? 'text-sky-400' :
+        <div className="rounded-lg py-1.5 px-2 text-center">
+          <div className="text-xs text-[var(--text-secondary)] mb-0.5">EMA</div>
+          <span className={`text-xs font-medium ${
+            r.emaStatus === 'Golden Cross' ? 'text-[var(--color-up)]' :
+            r.emaStatus === 'Death Cross' ? 'text-[var(--color-down)]' :
+            r.emaStatus === 'Above EMA20' ? 'text-[var(--foreground)]' :
             'text-[var(--text-secondary)]'
           }`}><bdi dir="auto">{translateEmaStatus(r.emaStatus, copy.emaStatus)}</bdi></span>
         </div>
@@ -372,7 +371,7 @@ function ScreenerCard({
           href={`/track-record?symbol=${encodeURIComponent(r.symbol)}`}
           data-evidence-event="record_inspected"
           data-evidence-target={r.symbol}
-          className="flex-1 text-center px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold transition-colors hover:bg-emerald-500/20"
+          className="flex-1 text-center px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[var(--color-up)] text-xs font-semibold transition-colors hover:bg-emerald-500/20"
         >
           {copy.actions.view}
         </Link>
@@ -387,7 +386,7 @@ const SKELETON_WIDTHS = [60, 45, 72, 55, 68, 40, 58, 75];
 
 function SkeletonRow() {
   return (
-    <tr className="border-b border-white/[0.03]">
+    <tr className="border-b border-[var(--border)]">
       {SKELETON_WIDTHS.map((w, i) => (
         <td key={i} className="px-4 py-3">
           <div className="h-4 bg-[var(--glass-bg)] rounded animate-pulse" style={{ width: `${w}%` }} />
@@ -599,11 +598,10 @@ export default function ScreenerClient() {
 
   return (
     <div className="premium-product-shell relative isolate min-h-[100dvh] text-[var(--foreground)]">
-      <BackgroundDecor variant="dashboard" />
       <PageNavBar />
 
       <div className="relative max-w-7xl mx-auto px-4 py-6 pb-24 md:pb-8">
-        <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-950/50 px-4 py-3 text-sm text-emerald-300">
+        <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-950/50 px-4 py-3 text-sm text-[var(--color-up)]">
           <strong>{copy.provenance.title}</strong>
           <span aria-hidden="true"> — </span>
           <span>{copy.provenance.detail}</span>
@@ -612,11 +610,11 @@ export default function ScreenerClient() {
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-1">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-emerald-400 shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-[var(--color-up)] shrink-0">
               <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               <polyline points="16 7 22 7 22 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <h1 className="text-xl font-bold tracking-tight">{copy.title}</h1>
+            <h1 className="text-xl font-semibold tracking-tight">{copy.title}</h1>
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
             {formatMessage(copy.subtitle, { count: numberFormatter.format(SYMBOLS.length) })}
@@ -641,8 +639,8 @@ export default function ScreenerClient() {
             {/* Confidence Threshold */}
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal">{copy.filters.minRuleScore}</span>
-                <bdi dir="ltr" className="text-[10px] font-mono text-[var(--text-secondary)]">{filters.minConfidence}/100</bdi>
+                <span className="text-xs text-[var(--text-secondary)] ">{copy.filters.minRuleScore}</span>
+                <bdi dir="ltr" className="text-xs font-mono text-[var(--text-secondary)]">{filters.minConfidence}/100</bdi>
               </div>
               <input
                 type="range" min={0} max={100} value={filters.minConfidence}
@@ -654,7 +652,7 @@ export default function ScreenerClient() {
 
             {/* Timeframe */}
             <div className="flex flex-col gap-1.5">
-              <span className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal">{copy.filters.timeframe}</span>
+              <span className="text-xs text-[var(--text-secondary)] ">{copy.filters.timeframe}</span>
               <FilterPill<Timeframe>
                 value={filters.timeframe}
                 ariaLabel={copy.filters.timeframe}
@@ -669,7 +667,7 @@ export default function ScreenerClient() {
 
             {/* MACD Filter */}
             <div className="flex flex-col gap-1.5">
-              <span className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal">{copy.filters.macd}</span>
+              <span className="text-xs text-[var(--text-secondary)] ">{copy.filters.macd}</span>
               <FilterPill<MACDFilter>
                 value={filters.macdFilter}
                 ariaLabel={copy.filters.macd}
@@ -684,7 +682,7 @@ export default function ScreenerClient() {
 
             {/* EMA Filter */}
             <div className="flex flex-col gap-1.5">
-              <span className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal">{copy.filters.emaPosition}</span>
+              <span className="text-xs text-[var(--text-secondary)] ">{copy.filters.emaPosition}</span>
               <FilterPill<EMAFilter>
                 value={filters.emaFilter}
                 ariaLabel={copy.filters.emaPosition}
@@ -700,7 +698,7 @@ export default function ScreenerClient() {
 
             {/* Direction Filter */}
             <div className="flex flex-col gap-1.5">
-              <span className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal">{copy.filters.direction}</span>
+              <span className="text-xs text-[var(--text-secondary)] ">{copy.filters.direction}</span>
               <FilterPill<DirectionFilter>
                 value={filters.direction}
                 ariaLabel={copy.filters.direction}
@@ -719,17 +717,17 @@ export default function ScreenerClient() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setWatchlistOnly(w => !w)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[11px] font-medium border transition-all ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all ${
                   watchlistOnly
-                    ? 'bg-zinc-500/10 border-zinc-500/30 text-zinc-400'
-                    : 'bg-white/[0.03] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)]'
+                    ? 'bg-zinc-500/10 border-[var(--border)] text-[var(--text-secondary)]'
+                    : 'border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)]'
                 }`}
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill={watchlistOnly ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                 </svg>
                 {copy.actions.watchlistOnly}
-                {watchlist.size > 0 && <span className="px-1.5 py-0.5 rounded-full bg-zinc-500/20 text-zinc-400 text-[9px] font-bold">{numberFormatter.format(watchlist.size)}</span>}
+                {watchlist.size > 0 && <span className="px-1.5 py-0.5 rounded bg-zinc-500/20 text-[var(--text-secondary)] text-xs font-semibold">{numberFormatter.format(watchlist.size)}</span>}
               </button>
 
               <button
@@ -738,7 +736,7 @@ export default function ScreenerClient() {
                 title={sorted.length === 0
                   ? copy.actions.noResultsToExport
                   : formatMessage(copy.actions.exportRows, { count: numberFormatter.format(sorted.length) })}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl text-[11px] font-medium border bg-white/[0.03] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -752,7 +750,7 @@ export default function ScreenerClient() {
             <button
               onClick={scan}
               disabled={loading}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50 text-black text-sm font-bold transition-all duration-150 shadow-[0_0_20px_rgba(16,185,129,0.3)]"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--foreground)] hover:opacity-90 disabled:bg-emerald-500/50 text-[var(--background)] text-sm font-semibold transition-all duration-150"
             >
               {loading ? (
                 <>
@@ -786,7 +784,7 @@ export default function ScreenerClient() {
               label={copy.stats.matchingFilters}
               value={numberFormatter.format(meta.matching)}
               sub={formatMessage(copy.stats.ofAssets, { count: numberFormatter.format(meta.totalAssets) })}
-              color="text-emerald-400"
+              color="text-[var(--color-up)]"
             />
             <StatCard
               label={copy.stats.strongestSignal}
@@ -797,19 +795,19 @@ export default function ScreenerClient() {
                     score: numberFormatter.format(meta.strongest.confidence),
                   })
                 : copy.stats.noSignals}
-              color={meta.strongest?.direction === 'BUY' ? 'text-emerald-400' : meta.strongest?.direction === 'SELL' ? 'text-rose-400' : 'text-[var(--text-secondary)]'}
+              color={meta.strongest?.direction === 'BUY' ? 'text-[var(--color-up)]' : meta.strongest?.direction === 'SELL' ? 'text-[var(--color-down)]' : 'text-[var(--text-secondary)]'}
             />
             <div className="glass-card rounded-xl p-3 flex flex-col gap-1">
-              <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal">{copy.stats.bias}</div>
+              <div className="text-xs text-[var(--text-secondary)] ">{copy.stats.bias}</div>
               <div className="flex items-center gap-2 mt-0.5">
                 {meta.mostBullish && (
-                  <bdi dir="ltr" className="text-[10px] text-emerald-400 font-mono">▲ {meta.mostBullish}</bdi>
+                  <bdi dir="ltr" className="text-xs text-[var(--color-up)] font-mono">▲ {meta.mostBullish}</bdi>
                 )}
                 {meta.mostBearish && (
-                  <bdi dir="ltr" className="text-[10px] text-rose-400 font-mono">▼ {meta.mostBearish}</bdi>
+                  <bdi dir="ltr" className="text-xs text-[var(--color-down)] font-mono">▼ {meta.mostBearish}</bdi>
                 )}
                 {!meta.mostBullish && !meta.mostBearish && (
-                  <span className="text-[10px] text-[var(--text-secondary)]">—</span>
+                  <span className="text-xs text-[var(--text-secondary)]">—</span>
                 )}
               </div>
             </div>
@@ -824,13 +822,13 @@ export default function ScreenerClient() {
               <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
             <p className="text-[var(--text-secondary)] text-sm font-medium">{copy.initial.title}</p>
-            <p className="text-zinc-800 text-xs mt-1">{formatMessage(copy.initial.detail, { count: numberFormatter.format(SYMBOLS.length) })}</p>
+            <p className="text-[var(--text-secondary)] text-xs mt-1">{formatMessage(copy.initial.detail, { count: numberFormatter.format(SYMBOLS.length) })}</p>
           </div>
         ) : (
           <>
             {/* Mobile sort dropdown */}
             <div className="md:hidden mb-3 flex items-center gap-2">
-              <span className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal">{copy.sort.label}</span>
+              <span className="text-xs text-[var(--text-secondary)] ">{copy.sort.label}</span>
               <select
                 value={sortKey}
                 aria-label={copy.sort.label}
@@ -885,7 +883,7 @@ export default function ScreenerClient() {
                       </p>
                       <button
                         onClick={() => void scan()}
-                        className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition-colors"
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-[var(--color-up)] hover:bg-emerald-500/20 transition-colors"
                       >
                         {copy.actions.retryScan}
                       </button>
@@ -899,14 +897,14 @@ export default function ScreenerClient() {
                       <div className="flex flex-wrap justify-center gap-2">
                         <button
                           onClick={() => setFilters({ ...STARTER_FILTERS })}
-                          className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors"
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors"
                         >
                           {copy.empty.resetFilters}
                         </button>
-                        <Link href="/track-record" data-evidence-event="record_inspected" className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition-colors">
+                        <Link href="/track-record" data-evidence-event="record_inspected" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-[var(--color-up)] hover:bg-emerald-500/20 transition-colors">
                           Track record
                         </Link>
-                        <Link href="/methodology" data-evidence-event="methodology_viewed" className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors">
+                        <Link href="/methodology" data-evidence-event="methodology_viewed" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors">
                           Methodology
                         </Link>
                       </div>
@@ -940,14 +938,14 @@ export default function ScreenerClient() {
                   </th>
                   <SortableHeader label={copy.columns.symbol} value="symbol" activeValue={sortKey} direction={sortDir} onSort={handleSort} />
                   <SortableHeader label={copy.columns.price} value="price" activeValue={sortKey} direction={sortDir} onSort={handleSort} align="end" />
-                  <th scope="col" className="px-4 py-3 text-center text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal font-medium">{copy.columns.signal}</th>
+                  <th scope="col" className="px-4 py-3 text-center text-xs text-[var(--text-secondary)] font-medium">{copy.columns.signal}</th>
                   <SortableHeader label={copy.columns.ruleScore} value="confidence" activeValue={sortKey} direction={sortDir} onSort={handleSort} className="min-w-[120px]" />
                   <SortableHeader label="RSI" value="rsi" activeValue={sortKey} direction={sortDir} onSort={handleSort} align="end" />
                   <SortableHeader label="MACD" value="macdHistogram" activeValue={sortKey} direction={sortDir} onSort={handleSort} />
-                  <th scope="col" className="px-4 py-3 text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal font-medium">{copy.columns.emaStatus}</th>
-                  <th scope="col" className="px-4 py-3 text-center text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal font-medium">{copy.columns.chart}</th>
-                  <th scope="col" className="px-4 py-3 text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal font-medium">{copy.columns.timeframe}</th>
-                  <th scope="col" className="px-4 py-3 text-[10px] text-[var(--text-secondary)] uppercase tracking-wider rtl:normal-case rtl:tracking-normal font-medium">{copy.columns.actions}</th>
+                  <th scope="col" className="px-4 py-3 text-xs text-[var(--text-secondary)] font-medium">{copy.columns.emaStatus}</th>
+                  <th scope="col" className="px-4 py-3 text-center text-xs text-[var(--text-secondary)] font-medium">{copy.columns.chart}</th>
+                  <th scope="col" className="px-4 py-3 text-xs text-[var(--text-secondary)] font-medium">{copy.columns.timeframe}</th>
+                  <th scope="col" className="px-4 py-3 text-xs text-[var(--text-secondary)] font-medium">{copy.columns.actions}</th>
                 </tr>
               </thead>
               <tbody>
@@ -957,7 +955,7 @@ export default function ScreenerClient() {
                 {!loading && sorted.map(r => (
                   <tr
                     key={`${r.symbol}-${r.signalId}`}
-                    className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors"
+                    className="border-b border-[var(--border)] hover:bg-[var(--surface-raised)] transition-colors"
                   >
                     {/* Watchlist star */}
                     <td className="px-4 py-3">
@@ -965,7 +963,7 @@ export default function ScreenerClient() {
                         onClick={() => toggleWatchlist(r.symbol)}
                         aria-label={getWatchlistLabel(r.symbol)}
                         className={`w-6 h-6 flex items-center justify-center rounded transition-colors ${
-                          watchlist.has(r.symbol) ? 'text-zinc-400' : 'text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
+                          watchlist.has(r.symbol) ? 'text-[var(--text-secondary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
                         }`}
                         title={getWatchlistLabel(r.symbol)}
                       >
@@ -978,8 +976,8 @@ export default function ScreenerClient() {
                     {/* Symbol */}
                     <td className="px-4 py-3">
                       <div className="flex flex-col">
-                        <bdi dir="ltr" className="text-sm font-mono font-bold text-[var(--foreground)]">{r.symbol}</bdi>
-                        <bdi dir="auto" className="text-[10px] text-[var(--text-secondary)]">{r.name}</bdi>
+                        <bdi dir="ltr" className="text-sm font-mono font-semibold text-[var(--foreground)]">{r.symbol}</bdi>
+                        <bdi dir="auto" className="text-xs text-[var(--text-secondary)]">{r.name}</bdi>
                       </div>
                     </td>
 
@@ -1001,7 +999,7 @@ export default function ScreenerClient() {
                     {/* RSI */}
                     <td className="px-4 py-3 text-end">
                       <bdi dir="ltr" className={`text-xs font-mono tabular-nums ${
-                        r.rsi < 30 ? 'text-emerald-400' : r.rsi > 70 ? 'text-rose-400' : 'text-[var(--text-secondary)]'
+                        r.rsi < 30 ? 'text-[var(--color-up)]' : r.rsi > 70 ? 'text-[var(--color-down)]' : 'text-[var(--text-secondary)]'
                       }`}>
                         {r.rsi.toFixed(1)}
                       </bdi>
@@ -1014,10 +1012,10 @@ export default function ScreenerClient() {
 
                     {/* EMA Status */}
                     <td className="px-4 py-3">
-                      <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${
-                        r.emaStatus === 'Golden Cross' ? 'text-emerald-400 bg-emerald-500/10' :
-                        r.emaStatus === 'Death Cross' ? 'text-rose-400 bg-rose-500/10' :
-                        r.emaStatus === 'Above EMA20' ? 'text-sky-400 bg-sky-500/10' :
+                      <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
+                        r.emaStatus === 'Golden Cross' ? 'text-[var(--color-up)] bg-emerald-500/10' :
+                        r.emaStatus === 'Death Cross' ? 'text-[var(--color-down)] bg-rose-500/10' :
+                        r.emaStatus === 'Above EMA20' ? 'text-[var(--foreground)] bg-[var(--surface-raised)]' :
                         'text-[var(--text-secondary)] bg-[var(--glass-bg)]'
                       }`}>
                         <bdi dir="auto">{translateEmaStatus(r.emaStatus, copy.emaStatus)}</bdi>
@@ -1033,7 +1031,7 @@ export default function ScreenerClient() {
 
                     {/* Timeframe */}
                     <td className="px-4 py-3">
-                      <bdi dir="ltr" className="text-[10px] font-mono text-[var(--text-secondary)] bg-[var(--glass-bg)] px-1.5 py-0.5 rounded">
+                      <bdi dir="ltr" className="text-xs font-mono text-[var(--text-secondary)] bg-[var(--glass-bg)] px-1.5 py-0.5 rounded">
                         {r.timeframe}
                       </bdi>
                     </td>
@@ -1045,7 +1043,7 @@ export default function ScreenerClient() {
                           href={`/track-record?symbol=${encodeURIComponent(r.symbol)}`}
                           data-evidence-event="record_inspected"
                           data-evidence-target={r.symbol}
-                          className="px-2 py-1 rounded-lg bg-[var(--glass-bg)] border border-[var(--border)] text-[10px] text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:border-[var(--border)] transition-colors whitespace-nowrap"
+                          className="px-2 py-1 rounded-lg bg-[var(--glass-bg)] border border-[var(--border)] text-xs text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:border-[var(--border)] transition-colors whitespace-nowrap"
                         >
                           {copy.actions.view}
                         </Link>
@@ -1053,9 +1051,9 @@ export default function ScreenerClient() {
                           onClick={() => toggleWatchlist(r.symbol)}
                           aria-label={getWatchlistLabel(r.symbol)}
                           title={getWatchlistLabel(r.symbol)}
-                          className={`px-2 py-1 rounded-lg border text-[10px] transition-colors whitespace-nowrap ${
+                          className={`px-2 py-1 rounded-lg border text-xs transition-colors whitespace-nowrap ${
                             watchlist.has(r.symbol)
-                              ? 'bg-zinc-500/10 border-zinc-500/20 text-zinc-400'
+                              ? 'bg-zinc-500/10 border-[var(--border)] text-[var(--text-secondary)]'
                               : 'bg-[var(--glass-bg)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:border-[var(--border)]'
                           }`}
                         >
@@ -1080,7 +1078,7 @@ export default function ScreenerClient() {
                           <p className="text-xs text-[var(--text-secondary)] mb-3">{copy.empty.scanFailedDetail}</p>
                           <button
                             onClick={() => void scan()}
-                            className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition-colors"
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-[var(--color-up)] hover:bg-emerald-500/20 transition-colors"
                           >
                             {copy.actions.retryScan}
                           </button>
@@ -1092,14 +1090,14 @@ export default function ScreenerClient() {
                           <div className="flex justify-center gap-2">
                             <button
                               onClick={() => setFilters({ ...STARTER_FILTERS })}
-                              className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors"
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors"
                             >
                               {copy.empty.resetFilters}
                             </button>
-                            <Link href="/track-record" data-evidence-event="record_inspected" className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 transition-colors">
+                            <Link href="/track-record" data-evidence-event="record_inspected" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-[var(--color-up)] hover:bg-emerald-500/20 transition-colors">
                               Track record
                             </Link>
-                            <Link href="/methodology" data-evidence-event="methodology_viewed" className="px-3 py-1.5 rounded-lg text-[10px] font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors">
+                            <Link href="/methodology" data-evidence-event="methodology_viewed" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors">
                               Methodology
                             </Link>
                           </div>
@@ -1116,7 +1114,7 @@ export default function ScreenerClient() {
 
         {/* Footer hint */}
         {hasScanned && !loading && (
-          <p className="mt-4 text-[10px] text-zinc-800 text-center">
+          <p className="mt-4 text-xs text-[var(--text-secondary)] text-center">
             {meta && (
               <>
                 {formatMessage(copy.footer.scannedAt, {

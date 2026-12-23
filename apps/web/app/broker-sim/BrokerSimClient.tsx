@@ -149,10 +149,10 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="p-1.5 rounded-md transition-colors hover:bg-white/10"
+      className="p-1.5 rounded-md transition-colors hover:bg-[var(--surface-raised)]"
       title="Copy"
     >
-      {copied ? <CheckCircle2 size={14} className="text-emerald-500" /> : <Copy size={14} style={{ color: 'var(--text-secondary)' }} />}
+      {copied ? <CheckCircle2 size={14} className="text-[var(--color-up)]" /> : <Copy size={14} style={{ color: 'var(--text-secondary)' }} />}
     </button>
   );
 }
@@ -179,9 +179,9 @@ function ConnectionLog({ phase, broker }: { phase: ConnectionPhase; broker: stri
         logs.map((log, i) => (
           <div key={i} className="leading-relaxed">
             {log.includes('✓') ? (
-              <span className="text-emerald-400">{log}</span>
+              <span className="text-[var(--color-up)]">{log}</span>
             ) : log.includes('✗') ? (
-              <span className="text-red-400">{log}</span>
+              <span className="text-[var(--color-down)]">{log}</span>
             ) : (
               log
             )}
@@ -266,9 +266,9 @@ for (const signal of signals) {
           </Link>
           <div className="flex items-center gap-3 mb-2">
             <div className="p-2 rounded-lg" style={{ background: 'var(--accent-muted)' }}>
-              <Plug size={20} className="text-emerald-500" />
+              <Plug size={20} className="text-[var(--color-up)]" />
             </div>
-            <h1 className="text-2xl md:text-3xl font-bold">Broker Simulator</h1>
+            <h1 className="text-2xl md:text-3xl font-semibold">Broker Simulator</h1>
           </div>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
             Paper-test a real broker connection flow. See what a live MetaTrader, IBKR, Alpaca, or Binance integration looks like — with mock APIs and copy-paste connection strings.
@@ -306,7 +306,7 @@ for (const signal of signals) {
           <div className="space-y-4">
             <div className="rounded-xl p-5" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
               <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-                <Terminal size={16} className="text-emerald-500" />
+                <Terminal size={16} className="text-[var(--color-up)]" />
                 Connection Settings
               </h3>
               <div className="space-y-3">
@@ -354,7 +354,7 @@ for (const signal of signals) {
                 {phase === 'idle' || phase === 'error' ? (
                   <button
                     onClick={simulate}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-white transition-all hover:scale-105"
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-[var(--foreground)] transition-all"
                     style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
                   >
                     <Plug size={16} /> Connect
@@ -424,7 +424,7 @@ for (const signal of signals) {
                       <span className="text-xs" style={{ color: done ? 'var(--foreground)' : 'var(--text-secondary)' }}>
                         {PHASE_LABELS[p]}
                       </span>
-                      {active && <Loader2 size={12} className="animate-spin text-zinc-400" />}
+                      {active && <Loader2 size={12} className="animate-spin text-[var(--text-secondary)]" />}
                     </div>
                   );
                 })}
@@ -435,8 +435,8 @@ for (const signal of signals) {
             {account && (
               <div className="rounded-xl p-5 transition-all duration-500" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
                 <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-                  <Shield size={16} className="text-emerald-500" />
-                  Account Info <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500">PAPER</span>
+                  <Shield size={16} className="text-[var(--color-up)]" />
+                  Account Info <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-500/10 text-[var(--color-up)]">PAPER</span>
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
                   {[
@@ -448,7 +448,7 @@ for (const signal of signals) {
                     { label: 'Open Positions', value: account.openPositions.toString() },
                   ].map(item => (
                     <div key={item.label} className="rounded-lg p-3" style={{ background: 'var(--glass-bg)' }}>
-                      <p className="text-[10px] uppercase tracking-wider mb-0.5" style={{ color: 'var(--text-secondary)' }}>{item.label}</p>
+                      <p className="text-xs mb-0.5" style={{ color: 'var(--text-secondary)' }}>{item.label}</p>
                       <p className="text-sm font-mono font-semibold">{item.value}</p>
                     </div>
                   ))}
@@ -458,7 +458,7 @@ for (const signal of signals) {
 
             {/* What this would look like in production */}
             <div className="rounded-xl p-5" style={{ background: 'rgba(168,85,247,0.06)', border: '1px solid rgba(168,85,247,0.15)' }}>
-              <h3 className="text-sm font-semibold mb-2 text-purple-400">What a Real Adapter Would Still Need</h3>
+              <h3 className="text-sm font-semibold mb-2 text-[var(--foreground)]">What a Real Adapter Would Still Need</h3>
               <ul className="text-xs space-y-1.5" style={{ color: 'var(--text-secondary)' }}>
                 <li>Authenticate to a separately implemented {broker.name} adapter</li>
                 <li>Require the reproducible cost-adjusted evidence gate to pass</li>
@@ -470,7 +470,7 @@ for (const signal of signals) {
                 href="https://github.com/naimkatiman/tradeclaw/discussions"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-purple-400 mt-3 hover:text-purple-300 transition-colors"
+                className="inline-flex items-center gap-1 text-xs text-[var(--foreground)] mt-3 hover:text-[var(--foreground)] transition-colors"
               >
                 Vote for live broker integrations <ArrowRight size={12} />
               </a>
@@ -501,7 +501,7 @@ for (const signal of signals) {
             className="inline-flex items-center gap-2 text-sm transition-colors"
             style={{ color: 'var(--text-secondary)' }}
           >
-            <Star size={16} className="text-zinc-400" /> Star TradeClaw on GitHub to vote for live broker integrations
+            <Star size={16} className="text-[var(--text-secondary)]" /> Star TradeClaw on GitHub to vote for live broker integrations
           </a>
         </div>
       </div>

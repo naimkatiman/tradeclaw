@@ -153,7 +153,7 @@ export default function AuditClient() {
             type="button"
             disabled={busy}
             onClick={() => fileRef.current?.click()}
-            className="min-h-11 rounded-md bg-[var(--foreground)] px-5 text-[15px] font-semibold text-[var(--background)] disabled:opacity-50"
+            className="min-h-11 rounded-md bg-[var(--foreground)] px-5 text-sm font-semibold text-[var(--background)] disabled:opacity-50"
           >
             Choose result.json or a CSV
           </button>
@@ -161,11 +161,11 @@ export default function AuditClient() {
             type="button"
             disabled={busy}
             onClick={() => void onDemo()}
-            className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-[15px] text-[var(--foreground)] disabled:opacity-50"
+            className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-sm text-[var(--foreground)] disabled:opacity-50"
           >
             Try a synthetic demo
           </button>
-          <span className="text-[14px] text-[var(--text-secondary)]">or drop the file here</span>
+          <span className="text-sm text-[var(--text-secondary)]">or drop the file here</span>
           <input
             ref={fileRef}
             type="file"
@@ -178,11 +178,11 @@ export default function AuditClient() {
             }}
           />
         </div>
-        <p className="mt-4 max-w-prose text-[13px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="mt-4 max-w-prose text-xs leading-relaxed text-[var(--text-secondary)]">
           Your file is read in this browser and never uploaded. Only each call&apos;s market and time window are sent to
           tradeclaw.win, to fetch prices from Binance (crypto) and Yahoo Finance (forex, gold, indices, stocks).
         </p>
-        <details className="mt-4 text-[14px] text-[var(--text-secondary)]">
+        <details className="mt-4 text-sm text-[var(--text-secondary)]">
           <summary className="cursor-pointer">How to export a Telegram channel, and options</summary>
           <ol className="mt-3 list-decimal space-y-1 pl-5">
             <li>Open the channel in Telegram Desktop (the phone app can&apos;t export).</li>
@@ -197,35 +197,35 @@ export default function AuditClient() {
           <div className="mt-4 flex flex-wrap gap-4">
             <label className="flex flex-col gap-1">
               <span>Follower delay (seconds)</span>
-              <input id="audit-delay" inputMode="numeric" value={delay} onChange={(e) => setDelay(e.target.value)} className="min-h-11 w-32 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-[16px] text-[var(--foreground)]" />
+              <input id="audit-delay" inputMode="numeric" value={delay} onChange={(e) => setDelay(e.target.value)} className="min-h-11 w-32 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-base text-[var(--foreground)]" />
             </label>
             <label className="flex flex-col gap-1">
               <span>Round-trip cost, % (blank = typical)</span>
-              <input id="audit-cost" inputMode="decimal" value={cost} placeholder="e.g. 0.03" onChange={(e) => setCost(e.target.value)} className="min-h-11 w-40 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-[16px] text-[var(--foreground)]" />
+              <input id="audit-cost" inputMode="decimal" value={cost} placeholder="e.g. 0.03" onChange={(e) => setCost(e.target.value)} className="min-h-11 w-40 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-base text-[var(--foreground)]" />
             </label>
             <label className="flex flex-col gap-1">
               <span>Trade management</span>
-              <select id="audit-manage" value={manage} onChange={(e) => setManage(e.target.value === 'ladder' ? 'ladder' : 'tp1')} className="min-h-11 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-[16px] text-[var(--foreground)]">
+              <select id="audit-manage" value={manage} onChange={(e) => setManage(e.target.value === 'ladder' ? 'ladder' : 'tp1')} className="min-h-11 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-base text-[var(--foreground)]">
                 <option value="tp1">Exit at the first target</option>
                 <option value="ladder">Split across all targets, stop to entry after the first</option>
               </select>
             </label>
             <label className="flex flex-col gap-1">
               <span>CSV time zone (hours from UTC)</span>
-              <input id="audit-tz" inputMode="decimal" value={tz} onChange={(e) => setTz(e.target.value)} className="min-h-11 w-32 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-[16px] text-[var(--foreground)]" />
+              <input id="audit-tz" inputMode="decimal" value={tz} onChange={(e) => setTz(e.target.value)} className="min-h-11 w-32 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-base text-[var(--foreground)]" />
             </label>
           </div>
         </details>
       </section>
 
       {stage === 'fetching' && (
-        <p className="mt-6 font-mono text-[14px] tabular-nums text-[var(--text-secondary)]" aria-live="polite">
+        <p className="mt-6 font-mono text-sm tabular-nums text-[var(--text-secondary)]" aria-live="polite">
           Downloading prices: {progress.done} of {progress.total} calls
           {waiting ? '. Waiting for the request limit to reset. This can take a few minutes, and no call is skipped.' : ''}
         </p>
       )}
       {stage === 'error' && (
-        <p className="mt-6 text-[15px] text-[var(--down,#fb7185)]" role="alert">
+        <p className="mt-6 text-sm text-[var(--down,#fb7185)]" role="alert">
           {error}
         </p>
       )}
@@ -233,23 +233,23 @@ export default function AuditClient() {
       {audit && s && (
         <section className="mt-10" aria-live="polite">
           {isDemo && (
-            <p className="mb-4 rounded-md border border-dashed border-[var(--border-strong)] px-4 py-2 text-[14px] text-[var(--text-secondary)]">
+            <p className="mb-4 rounded-md border border-dashed border-[var(--border-strong)] px-4 py-2 text-sm text-[var(--text-secondary)]">
               Synthetic demo: invented calls on generated prices. It shows what a report looks like, not any real channel.
             </p>
           )}
-          <h2 className="text-[clamp(1.4rem,3vw,2rem)] font-bold leading-tight text-[var(--foreground)]">{verdict(audit)}</h2>
-          <p className="mt-2 text-[14px] text-[var(--text-secondary)]">
+          <h2 className="text-[clamp(1.4rem,3vw,2rem)] font-semibold leading-tight text-[var(--foreground)]">{verdict(audit)}</h2>
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">
             {title} · {s.calls} calls
             {parsed?.calls && parsed.calls.length > MAX_CALLS ? ` (newest ${MAX_CALLS} of ${parsed.calls.length})` : ''}
           </p>
           {audit.feedErrors.length > 0 && (
-            <p className="mt-4 text-[15px] font-semibold text-[var(--foreground)]">
+            <p className="mt-4 text-sm font-semibold text-[var(--foreground)]">
               Incomplete: there was no price data for {audit.feedErrors.length} of {s.calls} calls, so they are not in this
               score. For example {audit.feedErrors[0].symbol}: {audit.feedErrors[0].error}
             </p>
           )}
           <div className="mt-6 overflow-x-auto">
-            <table className="w-full min-w-[32rem] border-collapse font-mono text-[14px] tabular-nums">
+            <table className="w-full min-w-[32rem] border-collapse font-mono text-sm tabular-nums">
               <thead>
                 <tr className="text-left text-[var(--text-secondary)]">
                   <th className="py-2 font-normal" />
@@ -277,8 +277,8 @@ export default function AuditClient() {
           </div>
           {flags.length > 0 && (
             <>
-              <h3 className="mt-8 text-[17px] font-semibold text-[var(--foreground)]">Red flags</h3>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] text-[var(--text-secondary)]">
+              <h3 className="mt-8 text-base font-semibold text-[var(--foreground)]">Red flags</h3>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--text-secondary)]">
                 {flags.map((f) => (
                   <li key={f}>{f}</li>
                 ))}
@@ -286,13 +286,13 @@ export default function AuditClient() {
             </>
           )}
           <div className="mt-8 flex flex-wrap gap-3">
-            <button type="button" onClick={() => download('report.html', html, 'text/html')} className="min-h-11 rounded-md bg-[var(--foreground)] px-5 text-[15px] font-semibold text-[var(--background)]">
+            <button type="button" onClick={() => download('report.html', html, 'text/html')} className="min-h-11 rounded-md bg-[var(--foreground)] px-5 text-sm font-semibold text-[var(--background)]">
               Download full report
             </button>
-            <button type="button" onClick={() => download('audit.json', JSON.stringify({ title, channel: meta.channel, ...audit }, null, 2), 'application/json')} className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-[15px] text-[var(--foreground)]">
+            <button type="button" onClick={() => download('audit.json', JSON.stringify({ title, channel: meta.channel, ...audit }, null, 2), 'application/json')} className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-sm text-[var(--foreground)]">
               audit.json
             </button>
-            <button type="button" onClick={() => download('badge.svg', renderBadge(audit), 'image/svg+xml')} className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-[15px] text-[var(--foreground)]">
+            <button type="button" onClick={() => download('badge.svg', renderBadge(audit), 'image/svg+xml')} className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-sm text-[var(--foreground)]">
               badge.svg
             </button>
           </div>
@@ -302,7 +302,7 @@ export default function AuditClient() {
             srcDoc={html}
             className="mt-8 h-[70vh] w-full rounded-[var(--radius-card)] border border-[var(--border)]"
           />
-          <p className="mt-4 text-[13px] text-[var(--text-secondary)]">
+          <p className="mt-4 text-xs text-[var(--text-secondary)]">
             Same engine as the open-source command line tool. How it measures and its limits:{' '}
             <a className="underline underline-offset-4" href="https://github.com/naimkatiman/tradeclaw/tree/main/packages/signal-audit">
               packages/signal-audit

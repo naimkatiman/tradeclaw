@@ -13,11 +13,11 @@ export default function NotFound() {
       <div className="mx-auto w-full max-w-2xl">
         <div className="animate-fade-up flex items-center gap-3">
           <TradeClawLogo className="h-8 w-8 shrink-0" id="tc-404" />
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
+          <p className="font-mono text-xs text-[var(--text-secondary)]">
             HTTP 404 · measured honestly
           </p>
         </div>
-        <h1 className="font-display mt-6 text-[clamp(2.5rem,7vw,4.5rem)] font-bold uppercase leading-[0.95] tracking-tight text-[var(--foreground)]">
+        <h1 className="mt-6 text-[clamp(2.5rem,7vw,4.5rem)] font-semibold leading-[0.95] tracking-tight text-[var(--foreground)]">
           <span className="animate-fade-up fade-delay-1 block">No edge found.</span>
           <span className="animate-fade-up fade-delay-2 block text-[var(--text-secondary)]">
             No page, either.
@@ -30,7 +30,7 @@ export default function NotFound() {
         <div className="animate-fade-up fade-delay-4 mt-8 flex flex-wrap items-center gap-3">
           <Link
             href="/"
-            className="rounded-[var(--radius-pill)] bg-emerald-500 px-6 py-3 text-sm font-semibold text-black transition-all duration-200 hover:bg-emerald-400 hover:scale-[1.02] active:scale-[0.98]"
+            className="rounded-[var(--radius-pill)] bg-[var(--foreground)] px-6 py-3 text-sm font-semibold text-[var(--background)] transition-all duration-200 hover:opacity-90 "
           >
             Back to the evidence
           </Link>

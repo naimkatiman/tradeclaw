@@ -214,19 +214,19 @@ export function DataClient() {
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] pb-20 md:pb-8">
       {/* Header */}
-      <div className="border-b border-white/5 bg-[var(--bg-primary)]">
+      <div className="border-b border-[var(--border)] bg-[var(--bg-primary)]">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-400">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--color-up)]">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
             </div>
             <div>
-              <h1 className="text-xl font-semibold text-white">Data Management</h1>
-              <p className="text-sm text-neutral-400">Export and import your TradeClaw data</p>
+              <h1 className="text-xl font-semibold text-[var(--foreground)]">Data Management</h1>
+              <p className="text-sm text-[var(--text-secondary)]">Export and import your TradeClaw data</p>
             </div>
           </div>
         </div>
@@ -236,16 +236,16 @@ export function DataClient() {
         <div className="grid gap-6 md:grid-cols-2">
 
           {/* ─── Export Card ─────────────────────────────────────── */}
-          <div className="rounded-xl border border-white/5 bg-white/[0.02] p-6">
+          <div className="rounded-xl border border-[var(--border)] p-6">
             <div className="mb-4 flex items-center gap-2">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-400">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--color-up)]">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="17 8 12 3 7 8" />
                 <line x1="12" y1="3" x2="12" y2="15" />
               </svg>
-              <h2 className="text-lg font-semibold text-white">Export Data</h2>
+              <h2 className="text-lg font-semibold text-[var(--foreground)]">Export Data</h2>
             </div>
-            <p className="mb-5 text-sm text-neutral-400">
+            <p className="mb-5 text-sm text-[var(--text-secondary)]">
               Download all your data as a portable JSON file. Select which sections to include.
             </p>
 
@@ -254,18 +254,18 @@ export function DataClient() {
               {DATA_SECTIONS.map(section => (
                 <label
                   key={section.key}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2.5 transition-colors hover:bg-white/[0.04]"
+                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-[var(--border)] px-3 py-2.5 transition-colors hover:bg-[var(--surface-raised)]"
                 >
                   <input
                     type="checkbox"
                     checked={exportSections.has(section.key)}
                     onChange={() => toggleSection(section.key)}
-                    className="h-4 w-4 rounded border-neutral-600 bg-neutral-800 text-emerald-500 focus:ring-emerald-500/30"
+                    className="h-4 w-4 rounded border-[var(--border)] bg-[var(--surface-raised)] text-[var(--color-up)] focus:ring-emerald-500/30"
                   />
-                  <section.Icon className="h-4 w-4 text-zinc-400" />
-                  <span className="text-sm text-neutral-200">{section.label}</span>
+                  <section.Icon className="h-4 w-4 text-[var(--text-secondary)]" />
+                  <span className="text-sm text-[var(--foreground)]">{section.label}</span>
                   {section.storageKey && (
-                    <span className="ml-auto rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-500">
+                    <span className="ml-auto rounded bg-[var(--surface-raised)] px-2 py-0.5 text-xs text-[var(--text-secondary)]">
                       client
                     </span>
                   )}
@@ -276,7 +276,7 @@ export function DataClient() {
             <button
               onClick={handleExport}
               disabled={exporting || exportSections.size === 0}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--foreground)] px-4 py-2.5 text-sm font-medium text-[var(--background)] transition-colors hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {exporting ? (
                 <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -293,23 +293,23 @@ export function DataClient() {
             </button>
 
             {exportMsg && (
-              <p className={`mt-3 text-center text-sm ${exportMsg.includes('success') ? 'text-emerald-400' : 'text-rose-400'}`}>
+              <p className={`mt-3 text-center text-sm ${exportMsg.includes('success') ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
                 {exportMsg}
               </p>
             )}
           </div>
 
           {/* ─── Import Card ─────────────────────────────────────── */}
-          <div className="rounded-xl border border-white/5 bg-white/[0.02] p-6">
+          <div className="rounded-xl border border-[var(--border)] p-6">
             <div className="mb-4 flex items-center gap-2">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--foreground)]">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="17 8 12 3 7 8" />
                 <line x1="12" y1="3" x2="12" y2="15" />
               </svg>
-              <h2 className="text-lg font-semibold text-white">Import Data</h2>
+              <h2 className="text-lg font-semibold text-[var(--foreground)]">Import Data</h2>
             </div>
-            <p className="mb-5 text-sm text-neutral-400">
+            <p className="mb-5 text-sm text-[var(--text-secondary)]">
               Restore data from a TradeClaw export file. Preview before importing.
             </p>
 
@@ -323,15 +323,15 @@ export function DataClient() {
                 className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 transition-colors ${
                   dragOver
                     ? 'border-emerald-500 bg-emerald-500/5'
-                    : 'border-neutral-700 hover:border-neutral-600 hover:bg-white/[0.02]'
+                    : 'border-[var(--border)] hover:border-[var(--border)] hover:bg-[var(--surface-raised)]'
                 }`}
               >
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="mb-3 text-neutral-500">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="mb-3 text-[var(--text-secondary)]">
                   <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
                   <polyline points="14 2 14 8 20 8" />
                 </svg>
-                <p className="text-sm text-neutral-400">Drop a <code className="text-emerald-400">.json</code> export file here</p>
-                <p className="mt-1 text-xs text-neutral-600">or click to browse</p>
+                <p className="text-sm text-[var(--text-secondary)]">Drop a <code className="text-[var(--color-up)]">.json</code> export file here</p>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">or click to browse</p>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -348,33 +348,33 @@ export function DataClient() {
               <div className="space-y-4">
                 <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4">
                   <div className="mb-2 flex items-center gap-2">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-400">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--color-up)]">
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
-                    <span className="text-sm font-medium text-emerald-400">Import Complete</span>
-                    <span className="ml-auto rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
+                    <span className="text-sm font-medium text-[var(--color-up)]">Import Complete</span>
+                    <span className="ml-auto rounded bg-[var(--surface-raised)] px-2 py-0.5 text-xs text-[var(--text-secondary)]">
                       {importResult.mode}
                     </span>
                   </div>
                   <div className="space-y-1.5">
                     {Object.entries(importResult.imported).map(([key, val]) => (
                       <div key={key} className="flex items-center justify-between text-xs">
-                        <span className="text-neutral-400">{formatKey(key)}</span>
-                        <span className="font-mono text-neutral-200" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        <span className="text-[var(--text-secondary)]">{formatKey(key)}</span>
+                        <span className="font-mono text-[var(--foreground)]" style={{ fontVariantNumeric: 'tabular-nums' }}>
                           {val}
                         </span>
                       </div>
                     ))}
                   </div>
                   {Object.values(importResult.skipped).some(v => v > 0) && (
-                    <div className="mt-3 border-t border-white/5 pt-3">
-                      <p className="mb-1.5 text-[10px] font-medium uppercase tracking-wider text-neutral-500">Skipped (existing)</p>
+                    <div className="mt-3 border-t border-[var(--border)] pt-3">
+                      <p className="mb-1.5 text-xs font-medium text-[var(--text-secondary)]">Skipped (existing)</p>
                       {Object.entries(importResult.skipped)
                         .filter(([, v]) => v > 0)
                         .map(([key, val]) => (
                           <div key={key} className="flex items-center justify-between text-xs">
-                            <span className="text-neutral-500">{key}</span>
-                            <span className="font-mono text-neutral-500" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                            <span className="text-[var(--text-secondary)]">{key}</span>
+                            <span className="font-mono text-[var(--text-secondary)]" style={{ fontVariantNumeric: 'tabular-nums' }}>
                               {val}
                             </span>
                           </div>
@@ -384,7 +384,7 @@ export function DataClient() {
                 </div>
                 <button
                   onClick={resetImport}
-                  className="w-full rounded-lg border border-white/10 px-4 py-2 text-sm text-neutral-300 transition-colors hover:bg-white/5"
+                  className="w-full rounded-lg border border-[var(--border)] px-4 py-2 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)]"
                 >
                   Import Another File
                 </button>
@@ -392,12 +392,12 @@ export function DataClient() {
             ) : (
               /* Preview */
               <div className="space-y-4">
-                <div className="flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-neutral-500">
+                <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--text-secondary)]">
                     <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
                   </svg>
-                  <span className="flex-1 truncate text-sm text-neutral-300">{importFileName}</span>
-                  <button onClick={resetImport} className="text-neutral-500 hover:text-neutral-300">
+                  <span className="flex-1 truncate text-sm text-[var(--text-secondary)]">{importFileName}</span>
+                  <button onClick={resetImport} className="text-[var(--text-secondary)] hover:text-[var(--text-secondary)]">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="18" y1="6" x2="6" y2="18" />
                       <line x1="6" y1="6" x2="18" y2="18" />
@@ -407,16 +407,16 @@ export function DataClient() {
 
                 {previewing ? (
                   <div className="flex items-center justify-center py-8">
-                    <svg className="h-5 w-5 animate-spin text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg className="h-5 w-5 animate-spin text-[var(--color-up)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M21 12a9 9 0 1 1-6.219-8.56" />
                     </svg>
-                    <span className="ml-2 text-sm text-neutral-400">Analyzing file…</span>
+                    <span className="ml-2 text-sm text-[var(--text-secondary)]">Analyzing file…</span>
                   </div>
                 ) : preview && preview.valid ? (
                   <>
                     {/* File meta */}
                     {importFile && (
-                      <div className="rounded-lg border border-white/5 bg-white/[0.02] p-3 text-xs text-neutral-500">
+                      <div className="rounded-lg border border-[var(--border)] p-3 text-xs text-[var(--text-secondary)]">
                         <span>v{importFile.version}</span>
                         <span className="mx-2">·</span>
                         <span>{new Date(importFile.exportedAt).toLocaleString()}</span>
@@ -432,15 +432,15 @@ export function DataClient() {
                     {/* Counts */}
                     <div className="space-y-1.5">
                       {Object.entries(preview.counts).map(([key, val]) => (
-                        <div key={key} className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 text-sm">
-                          <span className="text-neutral-400">{formatKey(key)}</span>
+                        <div key={key} className="flex items-center justify-between rounded-lg border border-[var(--border)] px-3 py-2 text-sm">
+                          <span className="text-[var(--text-secondary)]">{formatKey(key)}</span>
                           <div className="flex items-center gap-2">
                             {preview.conflicts[key as keyof typeof preview.conflicts] > 0 && (
-                              <span className="rounded-full bg-zinc-500/10 px-2 py-0.5 text-[10px] text-zinc-400">
+                              <span className="rounded bg-zinc-500/10 px-2 py-0.5 text-xs text-[var(--text-secondary)]">
                                 {preview.conflicts[key as keyof typeof preview.conflicts]} conflict{preview.conflicts[key as keyof typeof preview.conflicts] !== 1 ? 's' : ''}
                               </span>
                             )}
-                            <span className="font-mono text-neutral-200" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                            <span className="font-mono text-[var(--foreground)]" style={{ fontVariantNumeric: 'tabular-nums' }}>
                               {val}
                             </span>
                           </div>
@@ -454,23 +454,23 @@ export function DataClient() {
                         onClick={() => setImportMode('merge')}
                         className={`flex-1 rounded-lg border px-3 py-2 text-sm transition-colors ${
                           importMode === 'merge'
-                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                            : 'border-white/5 text-neutral-500 hover:text-neutral-300'
+                            ? 'border-emerald-500/30 bg-emerald-500/10 text-[var(--color-up)]'
+                            : 'border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
                         }`}
                       >
                         <span className="font-medium">Merge</span>
-                        <p className="mt-0.5 text-[10px] opacity-60">Add new, skip existing</p>
+                        <p className="mt-0.5 text-xs opacity-60">Add new, skip existing</p>
                       </button>
                       <button
                         onClick={() => setImportMode('replace')}
                         className={`flex-1 rounded-lg border px-3 py-2 text-sm transition-colors ${
                           importMode === 'replace'
-                            ? 'border-rose-500/30 bg-rose-500/10 text-rose-400'
-                            : 'border-white/5 text-neutral-500 hover:text-neutral-300'
+                            ? 'border-rose-500/30 bg-rose-500/10 text-[var(--color-down)]'
+                            : 'border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
                         }`}
                       >
                         <span className="font-medium">Replace</span>
-                        <p className="mt-0.5 text-[10px] opacity-60">Overwrite everything</p>
+                        <p className="mt-0.5 text-xs opacity-60">Overwrite everything</p>
                       </button>
                     </div>
 
@@ -478,7 +478,7 @@ export function DataClient() {
                     <button
                       onClick={handleImport}
                       disabled={importing}
-                      className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white transition-colors disabled:opacity-50 ${
+                      className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-[var(--foreground)] transition-colors disabled:opacity-50 ${
                         importMode === 'replace'
                           ? 'bg-rose-600 hover:bg-rose-500'
                           : 'bg-emerald-600 hover:bg-emerald-500'
@@ -498,30 +498,30 @@ export function DataClient() {
 
             {importError && (
               <div className="mt-3 rounded-lg border border-rose-500/20 bg-rose-500/5 p-3">
-                <p className="text-sm text-rose-400">{importError}</p>
+                <p className="text-sm text-[var(--color-down)]">{importError}</p>
               </div>
             )}
           </div>
         </div>
 
         {/* Info banner */}
-        <div className="mt-6 rounded-xl border border-white/5 bg-white/[0.02] p-4">
-          <h3 className="mb-2 text-sm font-medium text-neutral-300">About Data Portability</h3>
-          <ul className="space-y-1.5 text-xs text-neutral-500">
+        <div className="mt-6 rounded-xl border border-[var(--border)] p-4">
+          <h3 className="mb-2 text-sm font-medium text-[var(--text-secondary)]">About Data Portability</h3>
+          <ul className="space-y-1.5 text-xs text-[var(--text-secondary)]">
             <li className="flex items-start gap-2">
-              <span className="mt-0.5 text-emerald-500">•</span>
+              <span className="mt-0.5 text-[var(--color-up)]">•</span>
               <span>Export creates a single JSON file with all your data — strategies, alerts, watchlists, paper trading history, and more.</span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="mt-0.5 text-emerald-500">•</span>
-              <span>Webhook signing secrets are <strong className="text-neutral-400">redacted</strong> in exports for security. Re-configure them after import.</span>
+              <span className="mt-0.5 text-[var(--color-up)]">•</span>
+              <span>Webhook signing secrets are <strong className="text-[var(--text-secondary)]">redacted</strong> in exports for security. Re-configure them after import.</span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="mt-0.5 text-emerald-500">•</span>
-              <span><strong className="text-neutral-400">Merge</strong> adds new items and skips duplicates. <strong className="text-neutral-400">Replace</strong> overwrites everything.</span>
+              <span className="mt-0.5 text-[var(--color-up)]">•</span>
+              <span><strong className="text-[var(--text-secondary)]">Merge</strong> adds new items and skips duplicates. <strong className="text-[var(--text-secondary)]">Replace</strong> overwrites everything.</span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="mt-0.5 text-emerald-500">•</span>
+              <span className="mt-0.5 text-[var(--color-up)]">•</span>
               <span>Use this to migrate between instances or back up before resetting.</span>
             </li>
           </ul>
@@ -529,7 +529,7 @@ export function DataClient() {
 
         {/* Back link */}
         <div className="mt-4 text-center">
-          <Link href="/settings" className="text-sm text-neutral-500 hover:text-neutral-300 transition-colors">
+          <Link href="/settings" className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-secondary)] transition-colors">
             ← Back to Settings
           </Link>
         </div>

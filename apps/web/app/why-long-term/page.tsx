@@ -215,23 +215,23 @@ const SECTIONS: Section[] = [
 ];
 
 const externalLinkClass =
-  'text-[13px] text-[var(--text-secondary)] underline decoration-[var(--border)] underline-offset-4 transition-colors duration-200 hover:text-[var(--foreground)]';
+  'text-xs text-[var(--text-secondary)] underline decoration-[var(--border)] underline-offset-4 transition-colors duration-200 hover:text-[var(--foreground)]';
 
 function EvidenceEntry({ entry }: { entry: Evidence }) {
   return (
     <article className="py-7 first:pt-0 last:pb-0">
-      <p className="max-w-prose text-[15px] leading-relaxed text-[var(--foreground)]">
+      <p className="max-w-prose text-sm leading-relaxed text-[var(--foreground)]">
         <span className="mr-1.5 font-mono text-2xl font-semibold tabular-nums leading-none text-[var(--foreground)] sm:text-3xl">
           {entry.figure}
         </span>
         {entry.finding}
       </p>
-      <p className="mt-3 text-[13px] font-medium text-[var(--foreground)]">{entry.who}</p>
+      <p className="mt-3 text-xs font-medium text-[var(--foreground)]">{entry.who}</p>
       <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
         {entry.measured}
       </p>
       {entry.caveat && (
-        <p className="mt-2 max-w-prose text-[13px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="mt-2 max-w-prose text-xs leading-relaxed text-[var(--text-secondary)]">
           <span className="font-medium text-[var(--foreground)]">Caveat.</span> {entry.caveat}
         </p>
       )}
@@ -248,7 +248,7 @@ function EvidenceEntry({ entry }: { entry: Evidence }) {
               {source.label}
             </a>
           ) : (
-            <span key={source.label} className="text-[13px] text-[var(--text-secondary)]">
+            <span key={source.label} className="text-xs text-[var(--text-secondary)]">
               {source.label}
             </span>
           ),
@@ -266,15 +266,15 @@ export default function WhyLongTermPage() {
         <div className="mx-auto max-w-5xl px-4 pb-24">
           {/* Opening: tie to our own measured finding, then hand off to the record. */}
           <header>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
+            <p className="font-mono text-xs text-[var(--text-secondary)]">
               The external record
             </p>
-            <h1 className="font-display mt-4 text-[clamp(2.25rem,5vw,3.75rem)] font-bold uppercase leading-[0.95] tracking-tight">
+            <h1 className="mt-4 text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[0.95] tracking-tight">
               The more you trade,
               <br />
               <span className="text-[var(--color-down)]">the higher the cost hurdle.</span>
             </h1>
-            <p className="mt-6 max-w-prose text-[15px] leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-6 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
               We recorded signal outcomes against provider OHLCV, applied published per-asset
               fee/slippage assumptions, and found negative modeled net expectancy in the counted
               sample. This is a signal study, not evidence of realized customer losses. That is{' '}
@@ -295,7 +295,7 @@ export default function WhyLongTermPage() {
           <div className="mt-16 space-y-14">
             {SECTIONS.map((section) => (
               <section key={section.heading} className="reveal">
-                <h2 className="font-display text-[clamp(1.375rem,2.6vw,1.875rem)] font-semibold uppercase leading-tight tracking-tight">
+                <h2 className="text-[clamp(1.375rem,2.6vw,1.875rem)] font-semibold leading-tight tracking-tight">
                   {section.heading}
                 </h2>
                 <p className="mt-2 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -312,16 +312,16 @@ export default function WhyLongTermPage() {
 
           {/* Close: anti-timing-not-pro-asset framing + unfavorable disclosure. */}
           <section className="reveal mt-20 border-t border-[var(--border)] pt-10">
-            <h2 className="font-display text-[clamp(1.375rem,2.6vw,1.875rem)] font-semibold uppercase leading-tight tracking-tight">
+            <h2 className="text-[clamp(1.375rem,2.6vw,1.875rem)] font-semibold leading-tight tracking-tight">
               What this proves, and what it does not
             </h2>
-            <p className="mt-5 max-w-prose text-[15px] leading-relaxed text-[var(--foreground)]">
+            <p className="mt-5 max-w-prose text-sm leading-relaxed text-[var(--foreground)]">
               Read together, these studies associate frequent short-term trading and higher turnover
               costs with underperformance across the populations they examine; they do not prove that
               every person loses. Our counted signal sample is also negative after its published modeled
               costs. Lower turnover reduces one controllable cost, but does not guarantee a positive return.
             </p>
-            <p className="mt-4 max-w-prose text-[15px] leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-4 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
               This is not a case for buying and holding any particular asset. Long horizons do not
               rescue a bad asset. Our own benchmark note records that the crypto basket we track lost
               roughly half its value in the window from June 2024 onward: holding it longer would have
@@ -329,7 +329,7 @@ export default function WhyLongTermPage() {
               not about picking winners.
             </p>
 
-            <div className="mt-8 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-[12px] leading-relaxed text-amber-700 dark:text-amber-200/90">
+            <div className="mt-8 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-xs leading-relaxed text-amber-700 dark:text-[var(--warn)]">
               <strong className="font-semibold">Not financial advice, not a profit claim.</strong>{' '}
               This is a summary of published research and regulatory findings, provided so you can
               check the sources yourself. What you do with your money is your decision.

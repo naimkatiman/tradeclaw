@@ -99,7 +99,7 @@ export function DailyCheckScreen({
       data-condition={result.condition}
       className="mx-auto w-full max-w-lg px-4 pb-16 pt-20 text-[var(--foreground)]"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+      <p className="text-xs font-semibold text-[var(--text-secondary)]">
         Today&apos;s check
       </p>
       <p className="mt-3 text-sm text-[var(--text-secondary)]" data-testid="daily-condition">

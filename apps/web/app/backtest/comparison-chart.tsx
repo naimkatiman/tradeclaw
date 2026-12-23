@@ -57,7 +57,7 @@ export function ComparisonChart({ results, presetNames }: ComparisonChartProps) 
 
   return (
     <div>
-      <canvas ref={canvasRef} className="w-full h-64 bg-black/20 rounded-xl" />
+      <canvas ref={canvasRef} className="w-full h-64 bg-[var(--surface-inset)] rounded-xl" />
       <div className="flex gap-4 mt-2 text-xs flex-wrap">
         {results.map((r, i) => (
           <div key={r.strategyId} className="flex items-center gap-1">
@@ -65,7 +65,7 @@ export function ComparisonChart({ results, presetNames }: ComparisonChartProps) 
               className="inline-block w-3 h-3 rounded-sm"
               style={{ background: COLORS[i % COLORS.length] }}
             />
-            <span className="text-zinc-300">{presetNames[r.strategyId] ?? r.strategyId}</span>
+            <span className="text-[var(--text-secondary)]">{presetNames[r.strategyId] ?? r.strategyId}</span>
           </div>
         ))}
       </div>

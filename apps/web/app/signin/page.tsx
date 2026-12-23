@@ -154,10 +154,10 @@ function SigninInner() {
     <main className="min-h-screen bg-[var(--background)] pt-28 pb-24 px-4">
       <div className="mx-auto max-w-md">
         <div className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400">
+          <p className="text-xs font-semibold text-[var(--color-up)]">
             Sign in
           </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-[var(--foreground)]">
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--foreground)]">
             Sign in to TradeClaw
           </h1>
           <p className="mt-3 text-sm text-[var(--text-secondary)]">
@@ -166,13 +166,13 @@ function SigninInner() {
         </div>
 
         {oauthErrorMessage && (
-          <p className="mt-6 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-center text-sm text-red-300">
+          <p className="mt-6 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-center text-sm text-[var(--color-down)]">
             {oauthErrorMessage}
           </p>
         )}
 
         {telegramErr && (
-          <p className="mt-6 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-center text-sm text-red-300">
+          <p className="mt-6 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-center text-sm text-[var(--color-down)]">
             {telegramErr}
           </p>
         )}
@@ -195,7 +195,7 @@ function SigninInner() {
             </a>
             <a
               href={githubHref}
-              className="flex items-center justify-center gap-2.5 rounded-lg border border-white/15 bg-[#24292f] py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#2f363d]"
+              className="flex items-center justify-center gap-2.5 rounded-lg border border-[var(--border)] bg-[#24292f] py-2.5 text-sm font-semibold text-[var(--foreground)] transition-all hover:bg-[#2f363d]"
             >
               <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
                 <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
@@ -209,17 +209,17 @@ function SigninInner() {
                   className="flex justify-center"
                 />
                 {telegramBusy && (
-                  <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40">
-                    <span className="text-xs text-white">Signing in…</span>
+                  <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-[var(--surface-inset)]">
+                    <span className="text-xs text-[var(--foreground)]">Signing in…</span>
                   </div>
                 )}
               </div>
             )}
-            <div className="my-4 flex items-center gap-3 text-[10px] uppercase tracking-wider text-zinc-500">
-              <span className="flex-1 h-px bg-white/10" /> or <span className="flex-1 h-px bg-white/10" />
+            <div className="my-4 flex items-center gap-3 text-xs text-[var(--text-secondary)]">
+              <span className="flex-1 h-px bg-[var(--surface-raised)]" /> or <span className="flex-1 h-px bg-[var(--surface-raised)]" />
             </div>
             {magicSent ? (
-              <div className="text-sm text-emerald-300 text-center">Check your inbox — link sent.</div>
+              <div className="text-sm text-[var(--color-up)] text-center">Check your inbox — link sent.</div>
             ) : (
               <form onSubmit={sendMagicLink} className="space-y-2">
                 <input
@@ -228,21 +228,21 @@ function SigninInner() {
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full px-3 py-2.5 rounded-lg bg-white/5 border border-white/10 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50"
+                  className="w-full px-3 py-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50"
                 />
                 <button
                   type="submit"
                   disabled={magicBusy}
-                  className="w-full py-2.5 rounded-lg bg-white/8 border border-white/15 text-sm font-semibold text-zinc-100 hover:bg-white/12 disabled:opacity-50"
+                  className="w-full py-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-raised)] disabled:opacity-50"
                 >
                   {magicBusy ? 'Sending…' : 'Email me a sign-in link'}
                 </button>
-                {magicErr && <div className="text-xs text-rose-400">{magicErr}</div>}
+                {magicErr && <div className="text-xs text-[var(--color-down)]">{magicErr}</div>}
               </form>
             )}
             <p className="text-center text-xs text-[var(--text-secondary)]">
               By continuing you agree to our{' '}
-              <Link href="/terms" className="text-emerald-400 hover:underline">
+              <Link href="/terms" className="text-[var(--color-up)] hover:underline">
                 terms
               </Link>
               .

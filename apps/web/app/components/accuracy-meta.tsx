@@ -49,21 +49,21 @@ export function AccuracyMeta({ symbol, timeframe }: AccuracyMetaProps) {
 
   const rateColor =
     data.winRate >= 60
-      ? 'text-emerald-400'
+      ? 'text-[var(--color-up)]'
       : data.winRate >= 50
-        ? 'text-yellow-400'
-        : 'text-red-400';
+        ? 'text-[var(--warn)]'
+        : 'text-[var(--color-down)]';
 
   return (
-    <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-zinc-500">
+    <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-secondary)]">
       <bdi dir="auto" className={rateColor}>
         {formatMessage(copy.winRate, { rate: data.winRate.toFixed(0) })}
       </bdi>
-      <span aria-hidden="true" className="text-zinc-700">|</span>
+      <span aria-hidden="true" className="text-[var(--text-secondary)]">|</span>
       <bdi dir="ltr">n={data.sampleSize}</bdi>
-      <span aria-hidden="true" className="text-zinc-700">|</span>
+      <span aria-hidden="true" className="text-[var(--text-secondary)]">|</span>
       <bdi dir="ltr">{data.windowLabel}</bdi>
-      <span aria-hidden="true" className="text-zinc-700">|</span>
+      <span aria-hidden="true" className="text-[var(--text-secondary)]">|</span>
       <bdi dir="auto">
         {formatMessage(copy.latest, { age: formatAge(data.newestSampleTs, copy) })}
       </bdi>

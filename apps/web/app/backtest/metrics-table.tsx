@@ -32,9 +32,9 @@ export function MetricsTable({ results, presetNames }: MetricsTableProps) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm text-zinc-200">
+      <table className="w-full text-sm text-[var(--foreground)]">
         <thead>
-          <tr className="border-b border-white/10">
+          <tr className="border-b border-[var(--border)]">
             <th className="text-left p-2">Preset</th>
             {columns.map((c) => (
               <th key={c.key} className="text-right p-2">
@@ -45,7 +45,7 @@ export function MetricsTable({ results, presetNames }: MetricsTableProps) {
         </thead>
         <tbody>
           {results.map((r) => (
-            <tr key={r.strategyId} className="border-b border-white/5">
+            <tr key={r.strategyId} className="border-b border-[var(--border)]">
               <td className="p-2 font-medium">{presetNames[r.strategyId] ?? r.strategyId}</td>
               {columns.map((c) => {
                 const v = r[c.key] as number;
@@ -53,7 +53,7 @@ export function MetricsTable({ results, presetNames }: MetricsTableProps) {
                 return (
                   <td
                     key={c.key}
-                    className={`p-2 text-right ${isBest ? 'text-emerald-400 font-semibold' : ''}`}
+                    className={`p-2 text-right ${isBest ? 'text-[var(--color-up)] font-semibold' : ''}`}
                   >
                     {c.format(v)}
                   </td>

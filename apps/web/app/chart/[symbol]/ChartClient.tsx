@@ -33,24 +33,24 @@ export default function ChartClient({ symbol }: ChartClientProps) {
   }, []);
 
   return (
-    <div className="min-h-[100dvh] bg-[#050505] text-white flex flex-col">
+    <div className="min-h-[100dvh] bg-[var(--background)] text-[var(--foreground)] flex flex-col">
       {/* Nav */}
-      <nav className="sticky top-0 z-50 border-b border-white/5 bg-[#050505]/90 backdrop-blur-xl">
+      <nav className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--background)]">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link href="/" className="flex items-center gap-1.5 shrink-0">
               <TradeClawLogo className="h-4 w-4 shrink-0" id="chart" />
-              <span className="text-sm font-semibold">Trade<span className="text-emerald-400">Claw</span></span>
+              <span className="text-sm font-semibold">Trade<span className="text-[var(--color-up)]">Claw</span></span>
             </Link>
 
             {/* Symbol selector */}
             <select
               value={selectedSymbol}
               onChange={(e) => setSelectedSymbol(e.target.value)}
-              className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm font-mono text-white focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
+              className="bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-1.5 text-sm font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
             >
               {SYMBOLS.map((s) => (
-                <option key={s.symbol} value={s.symbol} className="bg-zinc-900">
+                <option key={s.symbol} value={s.symbol} className="bg-[var(--bg-card)]">
                   {s.symbol} — {s.name}
                 </option>
               ))}
@@ -58,10 +58,10 @@ export default function ChartClient({ symbol }: ChartClientProps) {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-xs text-zinc-500 font-mono">
+            <span className="text-xs text-[var(--text-secondary)] font-mono">
               {symbolConfig.name}
             </span>
-            <Link href="/dashboard" className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors">
+            <Link href="/dashboard" className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-secondary)] transition-colors">
               Signals →
             </Link>
           </div>

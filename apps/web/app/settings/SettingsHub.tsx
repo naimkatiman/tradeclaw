@@ -30,7 +30,7 @@ function Card({
 }) {
   return (
     <div
-      className={`bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl p-6 transition-colors ${className}`}
+      className={`bg-[var(--background)] border border-[#1a1a1a] rounded-xl p-6 transition-colors ${className}`}
     >
       {children}
     </div>
@@ -46,16 +46,16 @@ function Spinner() {
 function PageShell({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="min-h-screen bg-[#050505] text-white"
+      className="min-h-screen bg-[var(--background)] text-[var(--foreground)]"
       style={{ fontFamily: 'var(--font-geist-sans, sans-serif)' }}
     >
       <div className="border-b border-[#1a1a1a]">
         <div className="max-w-4xl mx-auto px-6 py-6">
           <div className="flex items-center gap-3 mb-1">
-            <SettingsIcon className="h-6 w-6 text-emerald-400" />
+            <SettingsIcon className="h-6 w-6 text-[var(--color-up)]" />
             <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
           </div>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-[var(--text-secondary)]">
             Profile, alert channels, and webhook delivery — all in one place.
           </p>
         </div>
@@ -85,7 +85,7 @@ function SignOutButton() {
         void signOut();
       }}
       disabled={busy}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#141414] border border-[#2a2a2a] text-zinc-400 rounded-lg hover:border-red-500/30 hover:text-red-400 transition-colors disabled:opacity-40"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#141414] border border-[#2a2a2a] text-[var(--text-secondary)] rounded-lg hover:border-rose-500/30 hover:text-[var(--color-down)] transition-colors disabled:opacity-40"
     >
       <LogOut className="h-3.5 w-3.5" />
       {busy ? 'Signing out…' : 'Sign out'}
@@ -106,7 +106,7 @@ function ProfileCard({ session }: { session: ClientSession }) {
             className="h-14 w-14 rounded-full border border-[#1a1a1a] object-cover flex-shrink-0"
           />
         ) : (
-          <div className="h-14 w-14 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-sm font-semibold text-emerald-300 flex-shrink-0">
+          <div className="h-14 w-14 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-sm font-semibold text-[var(--color-up)] flex-shrink-0">
             {initialsOf(session)}
           </div>
         )}
@@ -117,22 +117,22 @@ function ProfileCard({ session }: { session: ClientSession }) {
               {session.displayName ?? session.email}
             </h2>
             {session.isAdmin && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/10 text-[var(--color-up)] border border-emerald-500/30">
                 <ShieldCheck className="h-3 w-3" />
                 Admin
               </span>
             )}
           </div>
-          <p className="text-xs text-zinc-500 truncate">{session.email}</p>
+          <p className="text-xs text-[var(--text-secondary)] truncate">{session.email}</p>
           {session.authProvider && (
-            <p className="text-[11px] text-zinc-600 mt-1 uppercase tracking-wider">
+            <p className="text-xs text-[var(--text-secondary)] mt-1 ">
               Signed in via {session.authProvider}
             </p>
           )}
         </div>
       </div>
 
-      <p className="text-[11px] text-zinc-600 mt-4 leading-relaxed">
+      <p className="text-xs text-[var(--text-secondary)] mt-4 leading-relaxed">
         Profile name, email, and avatar come from your sign-in provider. To
         change them, update them with {session.authProvider ?? 'your provider'}{' '}
         and sign in again.
@@ -152,17 +152,17 @@ function HubLink({ href, icon, title, description }: HubLinkProps) {
   return (
     <Link
       href={href}
-      className="group block bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl p-5 hover:border-emerald-500/30 transition-colors"
+      className="group block bg-[var(--background)] border border-[#1a1a1a] rounded-xl p-5 hover:border-emerald-500/30 transition-colors"
     >
       <div className="flex items-center gap-4">
-        <div className="h-10 w-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
+        <div className="h-10 w-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-[var(--color-up)] flex-shrink-0">
           {icon}
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-medium text-white">{title}</h3>
-          <p className="text-xs text-zinc-500 mt-0.5">{description}</p>
+          <h3 className="text-sm font-medium text-[var(--foreground)]">{title}</h3>
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">{description}</p>
         </div>
-        <ChevronRight className="h-4 w-4 text-zinc-600 group-hover:text-emerald-400 transition-colors flex-shrink-0" />
+        <ChevronRight className="h-4 w-4 text-[var(--text-secondary)] group-hover:text-[var(--color-up)] transition-colors flex-shrink-0" />
       </div>
     </Link>
   );
@@ -172,22 +172,22 @@ function AnonymousState() {
   return (
     <Card className="text-center py-12">
       <div className="flex justify-center mb-3">
-        <LogIn className="h-8 w-8 text-zinc-600" />
+        <LogIn className="h-8 w-8 text-[var(--text-secondary)]" />
       </div>
-      <p className="text-zinc-300 text-sm">Sign in to manage your settings.</p>
-      <p className="text-zinc-600 text-xs mt-1">
+      <p className="text-[var(--text-secondary)] text-sm">Sign in to manage your settings.</p>
+      <p className="text-[var(--text-secondary)] text-xs mt-1">
         Profile, alert channels, and webhooks are tied to your account.
       </p>
       <div className="mt-5 flex justify-center gap-2">
         <Link
           href="/signin?next=/settings"
-          className="px-4 py-2 bg-emerald-500 text-black text-xs font-semibold rounded-lg hover:bg-emerald-400 transition-colors"
+          className="px-4 py-2 bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold rounded-lg hover:opacity-90 transition-colors"
         >
           Sign in
         </Link>
         <Link
           href="/"
-          className="px-4 py-2 bg-[#141414] border border-[#2a2a2a] text-zinc-300 text-xs rounded-lg hover:border-zinc-600 transition-colors"
+          className="px-4 py-2 bg-[#141414] border border-[#2a2a2a] text-[var(--text-secondary)] text-xs rounded-lg hover:border-[var(--border)] transition-colors"
         >
           Back home
         </Link>
@@ -216,7 +216,7 @@ export default function SettingsHub() {
           <ProfileCard session={session} />
 
           <div>
-            <h2 className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-3 px-1">
+            <h2 className="text-xs font-medium text-[var(--text-secondary)] mb-3 px-1">
               Notifications
             </h2>
             <div className="space-y-3">
@@ -236,13 +236,13 @@ export default function SettingsHub() {
           </div>
 
           <div>
-            <h2 className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-3 px-1">
+            <h2 className="text-xs font-medium text-[var(--text-secondary)] mb-3 px-1">
               Account
             </h2>
             <Card className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm text-zinc-300">Sign out of this session</p>
-                <p className="text-xs text-zinc-600 mt-0.5">
+                <p className="text-sm text-[var(--text-secondary)]">Sign out of this session</p>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                   Clears the session cookie on this browser. Other devices stay signed in.
                 </p>
               </div>

@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback, startTransition } from 'react';
 import dynamic from 'next/dynamic';
 import { calculateRSI, calculateMACD, calculateEMAs } from '../lib/ta-engine';
 import { PageNavBar } from '../../components/PageNavBar';
-import { BackgroundDecor } from '../../components/background/BackgroundDecor';
 import {
   runBacktest as runBacktestPreset,
   costModelFor,
@@ -22,8 +21,8 @@ import { trackEvent } from '../../lib/analytics';
 
 // Lazy-load heavy chart components with ssr: false for canvas
 const ChartSkeleton = () => (
-  <div className="animate-pulse bg-white/5 rounded-xl h-64 flex items-center justify-center">
-    <div className="text-xs text-zinc-500">Loading chart...</div>
+  <div className="animate-pulse bg-[var(--surface-raised)] rounded-xl h-64 flex items-center justify-center">
+    <div className="text-xs text-[var(--text-secondary)]">Loading chart...</div>
   </div>
 );
 
@@ -181,21 +180,21 @@ function MonthlyHeatmap({ monthlyReturns }: { monthlyReturns: MonthReturn[] }) {
 
   return (
     <div className="glass-card rounded-2xl p-4">
-      <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider mb-3">Monthly Returns</div>
+      <div className="text-xs text-[var(--text-secondary)] mb-3">Monthly Returns</div>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse" style={{ minWidth: 500 }}>
           <thead>
             <tr>
-              <th className="text-[9px] text-[var(--text-secondary)] text-right pr-2 pb-1 font-normal w-10">Year</th>
+              <th className="text-xs text-[var(--text-secondary)] text-right pr-2 pb-1 font-normal w-10">Year</th>
               {MONTH_ABBR.map(m => (
-                <th key={m} className="text-[9px] text-[var(--text-secondary)] text-center pb-1 font-normal" style={{ width: '7%' }}>{m}</th>
+                <th key={m} className="text-xs text-[var(--text-secondary)] text-center pb-1 font-normal" style={{ width: '7%' }}>{m}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {years.map(year => (
               <tr key={year}>
-                <td className="text-[9px] text-[var(--text-secondary)] text-right pr-2 font-mono">{year}</td>
+                <td className="text-xs text-[var(--text-secondary)] text-right pr-2 font-mono">{year}</td>
                 {Array.from({ length: 12 }, (_, mo) => {
                   const entry = monthlyReturns.find(r => r.year === year && r.month === mo + 1);
                   const val = entry?.returnPct ?? null;
@@ -241,13 +240,13 @@ function MonthlyHeatmap({ monthlyReturns }: { monthlyReturns: MonthReturn[] }) {
 
 function MetricCard({ label, value, sub, color = 'text-[var(--foreground)]', tooltip }: { label: string; value: string; sub?: string; color?: string; tooltip?: string }) {
   return (
-    <div className="bg-white/[0.03] rounded-xl p-3 border border-[var(--border)]">
-      <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider mb-1 inline-flex items-center gap-1">
+    <div className="rounded-xl p-3 border border-[var(--border)]">
+      <div className="text-xs text-[var(--text-secondary)] mb-1 inline-flex items-center gap-1">
         {label}
         {tooltip && <InfoHint text={tooltip} label={`What ${label} means`} />}
       </div>
-      <div className={`text-lg font-bold font-mono tabular-nums ${color}`}>{value}</div>
-      {sub && <div className="text-[10px] text-[var(--text-secondary)] mt-0.5 font-mono">{sub}</div>}
+      <div className={`text-lg font-semibold font-mono tabular-nums ${color}`}>{value}</div>
+      {sub && <div className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">{sub}</div>}
     </div>
   );
 }
@@ -256,16 +255,16 @@ function MetricCard({ label, value, sub, color = 'text-[var(--foreground)]', too
 
 function DataSourceBadge({ source }: { source: string }) {
   const labels: Record<string, { text: string; color: string }> = {
-    binance: { text: 'Binance', color: 'text-yellow-400 border-yellow-500/20 bg-yellow-500/10' },
-    swissquote: { text: 'Swissquote', color: 'text-cyan-400 border-cyan-500/20 bg-cyan-500/10' },
-    'market-data-hub': { text: 'Market data hub', color: 'text-cyan-400 border-cyan-500/20 bg-cyan-500/10' },
-    stooq: { text: 'Stooq', color: 'text-emerald-400 border-emerald-500/20 bg-emerald-500/10' },
-    tradingview: { text: 'TradingView', color: 'text-blue-400 border-blue-500/20 bg-blue-500/10' },
-    synthetic: { text: 'Synthetic', color: 'text-[var(--text-secondary)] border-zinc-500/20 bg-zinc-500/10' },
+    binance: { text: 'Binance', color: 'text-[var(--warn)] border-yellow-500/20 bg-yellow-500/10' },
+    swissquote: { text: 'Swissquote', color: 'text-[var(--foreground)] border-[var(--border-strong)] bg-[var(--surface-raised)]' },
+    'market-data-hub': { text: 'Market data hub', color: 'text-[var(--foreground)] border-[var(--border-strong)] bg-[var(--surface-raised)]' },
+    stooq: { text: 'Stooq', color: 'text-[var(--color-up)] border-emerald-500/20 bg-emerald-500/10' },
+    tradingview: { text: 'TradingView', color: 'text-[var(--foreground)] border-[var(--border-strong)] bg-[var(--surface-raised)]' },
+    synthetic: { text: 'Synthetic', color: 'text-[var(--text-secondary)] border-[var(--border)] bg-zinc-500/10' },
   };
-  const config = labels[source] || { text: 'Unknown source', color: 'text-zinc-400 border-zinc-500/20 bg-zinc-500/10' };
+  const config = labels[source] || { text: 'Unknown source', color: 'text-[var(--text-secondary)] border-[var(--border)] bg-zinc-500/10' };
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-semibold border ${config.color}`}>
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold border ${config.color}`}>
       <span className="w-1.5 h-1.5 rounded-full bg-current" />
       {config.text}
     </span>
@@ -470,27 +469,26 @@ export default function BacktestPage() {
       ? {
           title: 'Thin sample',
           detail: `Only ${singleResult.totalTrades} completed trades. Treat every metric as exploratory.`,
-          className: 'border-amber-500/25 bg-amber-500/[0.05] text-amber-300',
+          className: 'border-amber-500/25 bg-amber-500/[0.05] text-[var(--warn)]',
         }
       : usedDays < 180
         ? {
             title: 'Short observation window',
             detail: `${usedDays} days is too short for a durable conclusion, even with ${singleResult.totalTrades} completed trades.`,
-            className: 'border-amber-500/25 bg-amber-500/[0.05] text-amber-300',
+            className: 'border-amber-500/25 bg-amber-500/[0.05] text-[var(--warn)]',
           }
         : {
             title: 'Reviewable sample — not validation',
             detail: `${singleResult.totalTrades} completed trades over ${usedDays} days are enough to inspect mechanics, not to claim deployable edge.`,
-            className: 'border-emerald-500/20 bg-emerald-500/[0.035] text-emerald-300',
+            className: 'border-emerald-500/20 bg-emerald-500/[0.035] text-[var(--color-up)]',
           }
     : null;
 
   return (
     <main className="premium-product-shell relative isolate min-h-[100dvh] text-[var(--foreground)]">
-      <BackgroundDecor variant="dashboard" />
       <PageNavBar />
       <div className="relative max-w-6xl mx-auto px-4 py-6 pb-20 md:pb-6">
-        <div className="mb-4 rounded-lg border border-emerald-500/20 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-300">
+        <div className="mb-4 rounded-lg border border-emerald-500/20 bg-emerald-950/40 px-4 py-3 text-sm text-[var(--color-up)]">
           <strong>Modeled backtest</strong> — Runs only when provider-backed candles are available and applies the selected strategy&apos;s disclosed exit and cost assumptions. Results are not broker fills or portfolio returns.
         </div>
 
@@ -504,17 +502,17 @@ export default function BacktestPage() {
             <h1 className="text-sm font-semibold text-[var(--foreground)] tracking-tight">Backtest Lab</h1>
             {drilldown && <DataSourceBadge source={drilldown.dataSource} />}
           </div>
-          <p className="text-[11px] text-[var(--text-secondary)]">Replay strategy rules against available provider-backed candles with a modeled equity path and trade log.</p>
+          <p className="text-xs text-[var(--text-secondary)]">Replay strategy rules against available provider-backed candles with a modeled equity path and trade log.</p>
         </div>
 
         {loadedStrategyName && (
-          <div className="mb-4 px-4 py-2.5 rounded-xl bg-blue-500/8 border border-blue-500/15 flex items-center gap-2">
+          <div className="mb-4 px-4 py-2.5 rounded-xl bg-[var(--surface-raised)] border border-[var(--border-strong)] flex items-center gap-2">
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="flex-shrink-0">
               <rect x="1" y="3" width="4" height="4" rx="0.8" fill="rgba(96,165,250,0.4)"/>
               <rect x="7" y="3" width="4" height="4" rx="0.8" fill="rgba(96,165,250,0.2)"/>
               <path d="M3 5H9" stroke="rgba(96,165,250,0.4)" strokeWidth="0.8" strokeDasharray="1.5 1.5"/>
             </svg>
-            <span className="text-[11px] text-blue-400">Loaded symbol and timeframe from Strategy Builder: <span className="font-semibold">{loadedStrategyName}</span>. This run still uses the selected audited preset below.</span>
+            <span className="text-xs text-[var(--foreground)]">Loaded symbol and timeframe from Strategy Builder: <span className="font-semibold">{loadedStrategyName}</span>. This run still uses the selected audited preset below.</span>
           </div>
         )}
 
@@ -525,27 +523,27 @@ export default function BacktestPage() {
               <div className="text-xs font-semibold text-[var(--foreground)] tracking-tight mb-1">Configuration</div>
 
               <div>
-                <label htmlFor="backtest-symbol" className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider block mb-1">Symbol</label>
+                <label htmlFor="backtest-symbol" className="text-xs text-[var(--text-secondary)] block mb-1">Symbol</label>
                 <select
                   id="backtest-symbol"
                   value={params.symbol}
                   onChange={e => update('symbol', e.target.value)}
-                  className="w-full bg-[var(--glass-bg)] border border-white/8 rounded-lg px-2 py-1.5 text-xs text-[var(--foreground)] outline-none focus:border-emerald-500/30"
+                  className="w-full bg-[var(--glass-bg)] border border-[var(--border)] rounded-lg px-2 py-1.5 text-xs text-[var(--foreground)] outline-none focus:border-emerald-500/30"
                 >
                   {SYMBOLS.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
 
               <div>
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider block mb-1">Timeframe</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1">Timeframe</label>
                 <div className="grid grid-cols-4 gap-1">
                   {TIMEFRAMES.map(tf => (
                     <button
                       key={tf}
                       onClick={() => update('timeframe', tf)}
-                      className={`py-1.5 rounded-lg text-[10px] font-mono font-semibold transition-all duration-150 ${
+                      className={`py-1.5 rounded-lg text-xs font-mono font-semibold transition-all duration-150 ${
                         params.timeframe === tf
-                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                          ? 'bg-emerald-500/15 text-[var(--color-up)] border border-emerald-500/20'
                           : 'bg-[var(--glass-bg)] text-[var(--text-secondary)] border border-[var(--border)] hover:text-[var(--text-secondary)]'
                       }`}
                     >
@@ -556,15 +554,15 @@ export default function BacktestPage() {
               </div>
 
               <div>
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider block mb-1">Period</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1">Period</label>
                 <div className="grid grid-cols-4 gap-1">
                   {PERIODS.map(p => (
                     <button
                       key={p}
                       onClick={() => setPeriod(p)}
-                      className={`py-1.5 rounded-lg text-[10px] font-mono font-semibold transition-all duration-150 ${
+                      className={`py-1.5 rounded-lg text-xs font-mono font-semibold transition-all duration-150 ${
                         period === p
-                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                          ? 'bg-emerald-500/15 text-[var(--color-up)] border border-emerald-500/20'
                           : 'bg-[var(--glass-bg)] text-[var(--text-secondary)] border border-[var(--border)] hover:text-[var(--text-secondary)]'
                       }`}
                     >
@@ -573,10 +571,10 @@ export default function BacktestPage() {
                   ))}
                 </div>
                 {availableRange && (
-                  <div className="mt-1.5 text-[9px] text-[var(--text-secondary)] font-mono leading-tight">
+                  <div className="mt-1.5 text-xs text-[var(--text-secondary)] font-mono leading-tight">
                     <div>Available: {formatRange(availableRange.from, availableRange.to)}</div>
                     {usedRange && (
-                      <div className="text-emerald-400/70">
+                      <div className="text-[var(--color-up)]">
                         Using: {formatRange(usedRange.from, usedRange.to)} ({usedRange.bars} bars)
                       </div>
                     )}
@@ -585,7 +583,7 @@ export default function BacktestPage() {
               </div>
 
               <div>
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider block mb-1">Preset Strategies</label>
+                <label className="text-xs text-[var(--text-secondary)] block mb-1">Preset Strategies</label>
                 <div className="space-y-1">
                   {listPresets().map(p => (
                     <label key={p.id} className="flex min-h-8 items-center gap-2 cursor-pointer group">
@@ -595,20 +593,20 @@ export default function BacktestPage() {
                         onChange={() => togglePreset(p.id)}
                         className="h-6 w-6 shrink-0 accent-emerald-500 rounded"
                       />
-                      <span className="text-[10px] text-[var(--text-secondary)] group-hover:text-[var(--foreground)] transition-colors">{p.name}</span>
+                      <span className="text-xs text-[var(--text-secondary)] group-hover:text-[var(--foreground)] transition-colors">{p.name}</span>
                     </label>
                   ))}
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[var(--border)] bg-white/[0.02] px-3 py-2 text-[10px] leading-relaxed text-[var(--text-secondary)]">
+              <div className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                 Cost and exit assumptions are fixed to the repository&apos;s disclosed model for the selected asset class. This prevents UI controls from implying inputs the engine does not use.
               </div>
 
               <button
                 onClick={handleRun}
                 disabled={running}
-                className="w-full py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/20 transition-all duration-200 active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-[var(--color-up)] text-xs font-semibold hover:bg-emerald-500/20 transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {running ? (
                   <>
@@ -628,7 +626,7 @@ export default function BacktestPage() {
 
             {/* Quick nav */}
             <div className="glass-card rounded-2xl p-4 space-y-1">
-              <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider mb-2">Quick nav</div>
+              <div className="text-xs text-[var(--text-secondary)] mb-2">Quick nav</div>
               {[
                 { label: 'Candidate Feed', href: '/dashboard' },
                 { label: 'Screener', href: '/screener' },
@@ -666,13 +664,13 @@ export default function BacktestPage() {
 
             {error && !running && (
               <div className="glass-card rounded-2xl p-8 flex flex-col items-center justify-center text-center">
-                <div className="w-12 h-12 rounded-2xl bg-red-500/10 flex items-center justify-center mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-rose-500/10 flex items-center justify-center mb-3">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                     <circle cx="12" cy="12" r="9" stroke="#EF4444" strokeWidth="1.5"/>
                     <path d="M15 9L9 15M9 9L15 15" stroke="#EF4444" strokeWidth="1.5" strokeLinecap="round"/>
                   </svg>
                 </div>
-                <div className="text-sm text-red-400 font-medium mb-1">Backtest Failed</div>
+                <div className="text-sm text-[var(--color-down)] font-medium mb-1">Backtest Failed</div>
                 <div className="text-xs text-[var(--text-secondary)] max-w-md">{error}</div>
                 <button
                   onClick={handleRun}
@@ -687,7 +685,7 @@ export default function BacktestPage() {
               <div className="glass-card rounded-2xl p-12 flex flex-col items-center justify-center text-center">
                 <div className="w-8 h-8 border border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin mb-3" />
                 <div className="text-xs text-[var(--text-secondary)]">Fetching real OHLCV data for {params.symbol} {params.timeframe}...</div>
-                <div className="text-[10px] text-[var(--text-secondary)] mt-1">Connecting to Binance / Stooq</div>
+                <div className="text-xs text-[var(--text-secondary)] mt-1">Connecting to Binance / Stooq</div>
               </div>
             )}
 
@@ -700,27 +698,27 @@ export default function BacktestPage() {
                   </div>
                   <DataSourceBadge source={drilldown.dataSource} />
                 </div>
-                <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.07] pt-3 text-[10px] sm:grid-cols-5">
+                <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-3 text-xs sm:grid-cols-5">
                   <div>
-                    <dt className="uppercase tracking-wider text-[var(--text-secondary)]">Range</dt>
+                    <dt className="text-[var(--text-secondary)]">Range</dt>
                     <dd className="mt-1 font-mono text-[var(--foreground)]">{formatRange(usedRange.from, usedRange.to)}</dd>
                   </div>
                   <div>
-                    <dt className="uppercase tracking-wider text-[var(--text-secondary)]">Sample</dt>
+                    <dt className="text-[var(--text-secondary)]">Sample</dt>
                     <dd className="mt-1 font-mono text-[var(--foreground)]">{usedRange.bars} bars / {singleResult.totalTrades} trades</dd>
                   </div>
                   <div>
-                    <dt className="uppercase tracking-wider text-[var(--text-secondary)]">Preset</dt>
+                    <dt className="text-[var(--text-secondary)]">Preset</dt>
                     <dd className="mt-1 font-mono text-[var(--foreground)]">{presetNames[singleResult.strategyId] ?? singleResult.strategyId}</dd>
                   </div>
                   <div>
-                    <dt className="uppercase tracking-wider text-[var(--text-secondary)]">Modeled costs</dt>
+                    <dt className="text-[var(--text-secondary)]">Modeled costs</dt>
                     <dd className="mt-1 font-mono text-[var(--foreground)]">
                       {fixedRoundTripCost.toFixed(2)}% round trip{activeCosts.fundingPctPer8h > 0 ? ` + ${activeCosts.fundingPctPer8h.toFixed(2)}% / 8h` : ''}
                     </dd>
                   </div>
                   <div>
-                    <dt className="uppercase tracking-wider text-[var(--text-secondary)]">Exit geometry</dt>
+                    <dt className="text-[var(--text-secondary)]">Exit geometry</dt>
                     <dd className="mt-1 font-mono text-[var(--foreground)]">Fixed +2% / −1%</dd>
                   </div>
                 </dl>
@@ -731,13 +729,13 @@ export default function BacktestPage() {
               <>
                 {/* Comparison equity curve overlay */}
                 <div className="glass-card rounded-2xl p-4">
-                  <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider mb-3">Equity Curve Comparison</div>
+                  <div className="text-xs text-[var(--text-secondary)] mb-3">Equity Curve Comparison</div>
                   <ComparisonChart results={comparisonResults} presetNames={presetNames} />
                 </div>
 
                 {/* Comparison metrics table */}
                 <div className="glass-card rounded-2xl p-4">
-                  <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider mb-3">Strategy Comparison</div>
+                  <div className="text-xs text-[var(--text-secondary)] mb-3">Strategy Comparison</div>
                   <MetricsTable results={comparisonResults} presetNames={presetNames} />
                 </div>
               </>
@@ -751,32 +749,32 @@ export default function BacktestPage() {
                     label="Total Return"
                     value={`${singleResult.totalReturn >= 0 ? '+' : ''}${displayTotalReturn}%`}
                     sub={`$${singleResult.endBalance.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
-                    color={singleResult.totalReturn >= 0 ? 'text-emerald-400' : 'text-red-400'}
+                    color={singleResult.totalReturn >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}
                     tooltip={STAT_HINTS.backtestTotalReturn}
                   />
                   <MetricCard
                     label="Win Rate"
                     value={`${displayWinRate}%`}
                     sub={`${singleResult.totalTrades} trades`}
-                    color={singleResult.winRate >= 0.5 ? 'text-emerald-400' : 'text-red-400'}
+                    color={singleResult.winRate >= 0.5 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}
                     tooltip={STAT_HINTS.winRate24h}
                   />
                   <MetricCard
                     label="Profit Factor"
                     value={Number.isFinite(singleResult.profitFactor) ? `${singleResult.profitFactor.toFixed(2)}x` : '∞'}
-                    color={singleResult.profitFactor >= 1.5 ? 'text-emerald-400' : singleResult.profitFactor >= 1 ? 'text-zinc-400' : 'text-red-400'}
+                    color={singleResult.profitFactor >= 1.5 ? 'text-[var(--color-up)]' : singleResult.profitFactor >= 1 ? 'text-[var(--text-secondary)]' : 'text-[var(--color-down)]'}
                     tooltip={STAT_HINTS.backtestProfitFactor}
                   />
                   <MetricCard
                     label="Max Drawdown"
                     value={`${displayMaxDrawdown}%`}
-                    color={singleResult.maxDrawdown <= 0.1 ? 'text-emerald-400' : singleResult.maxDrawdown <= 0.2 ? 'text-zinc-400' : 'text-red-400'}
+                    color={singleResult.maxDrawdown <= 0.1 ? 'text-[var(--color-up)]' : singleResult.maxDrawdown <= 0.2 ? 'text-[var(--text-secondary)]' : 'text-[var(--color-down)]'}
                     tooltip={STAT_HINTS.maxDrawdown}
                   />
                   <MetricCard
                     label="Sharpe Ratio"
                     value={`${singleResult.sharpeRatio.toFixed(2)}`}
-                    color={singleResult.sharpeRatio >= 1.5 ? 'text-emerald-400' : singleResult.sharpeRatio >= 1 ? 'text-zinc-400' : 'text-red-400'}
+                    color={singleResult.sharpeRatio >= 1.5 ? 'text-[var(--color-up)]' : singleResult.sharpeRatio >= 1 ? 'text-[var(--text-secondary)]' : 'text-[var(--color-down)]'}
                     tooltip={STAT_HINTS.backtestSharpe}
                   />
                   <MetricCard
@@ -797,9 +795,9 @@ export default function BacktestPage() {
                       <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`flex-1 py-3 text-[10px] font-semibold tracking-wider uppercase transition-all duration-200 ${
+                        className={`flex-1 py-3 text-xs font-semibold transition-all duration-200 ${
                           activeTab === tab.id
-                            ? 'text-emerald-400 border-b border-emerald-500/40 bg-emerald-500/5'
+                            ? 'text-[var(--color-up)] border-b border-emerald-500/40 bg-emerald-500/5'
                             : 'text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
                         }`}
                       >
@@ -813,9 +811,9 @@ export default function BacktestPage() {
                       <div className="h-64">
                         <EquityCurveCanvas curve={singleResult.equityCurve} startBalance={singleResult.startBalance} />
                       </div>
-                      <div className="flex items-center justify-between mt-3 text-[10px] font-mono text-[var(--text-secondary)]">
+                      <div className="flex items-center justify-between mt-3 text-xs font-mono text-[var(--text-secondary)]">
                         <span>Start: ${singleResult.startBalance.toLocaleString()}</span>
-                        <span className={singleResult.endBalance >= singleResult.startBalance ? 'text-emerald-400' : 'text-red-400'}>
+                        <span className={singleResult.endBalance >= singleResult.startBalance ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}>
                           End: ${singleResult.endBalance.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                         </span>
                       </div>
@@ -824,12 +822,12 @@ export default function BacktestPage() {
 
                   {activeTab === 'price' && drilldown && (
                     <div className="p-5">
-                      <div className="flex items-center gap-4 mb-3 text-[9px] text-[var(--text-secondary)]">
+                      <div className="flex items-center gap-4 mb-3 text-xs text-[var(--text-secondary)]">
                         <span className="flex items-center gap-1.5">
                           <span className="inline-block w-2 h-2 rounded-full bg-emerald-400" /> Up-case entry
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <span className="inline-block w-2 h-2 rounded-full bg-red-400" /> Down-case entry
+                          <span className="inline-block w-2 h-2 rounded-full bg-rose-400" /> Down-case entry
                         </span>
                         <span className="ml-auto font-mono">{drilldown.signals.length} modeled entries on {drilldown.priceData.length} bars</span>
                       </div>
@@ -846,12 +844,12 @@ export default function BacktestPage() {
 
                   {activeTab === 'indicators' && drilldown && (
                     <div className="p-5">
-                      <div className="flex items-center gap-4 mb-3 text-[9px] text-[var(--text-secondary)]">
+                      <div className="flex items-center gap-4 mb-3 text-xs text-[var(--text-secondary)]">
                         <span className="flex items-center gap-1.5">
                           <span className="inline-block w-3 h-0.5 bg-violet-400 rounded" /> RSI
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <span className="inline-block w-3 h-0.5 bg-white/60 rounded" /> MACD
+                          <span className="inline-block w-3 h-0.5 bg-[var(--surface-raised)] rounded" /> MACD
                         </span>
                         <span className="flex items-center gap-1.5">
                           <span className="inline-block w-3 h-0.5 bg-yellow-400/80 rounded" /> Signal
@@ -870,11 +868,11 @@ export default function BacktestPage() {
 
                   {activeTab === 'trades' && (
                     <div>
-                      <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-white/[0.03]">
-                        <span className="text-[10px] text-[var(--text-secondary)]">{singleResult.trades.length} trades</span>
+                      <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-[var(--border)]">
+                        <span className="text-xs text-[var(--text-secondary)]">{singleResult.trades.length} trades</span>
                         <button
                           onClick={() => exportCSV(singleResult.trades, params.symbol)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--glass-bg)] border border-white/8 text-[10px] text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:bg-white/8 transition-all"
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--glass-bg)] border border-[var(--border)] text-xs text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--surface-raised)] transition-all"
                         >
                           <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                             <path d="M5 1V7M2 5L5 8L8 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -887,38 +885,38 @@ export default function BacktestPage() {
                         <table className="w-full text-xs">
                           <thead>
                             <tr className="border-b border-[var(--border)]">
-                              <th className="px-4 py-2.5 text-left text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">#</th>
-                              <th className="px-4 py-2.5 text-left text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">Dir</th>
-                              <th className="px-4 py-2.5 text-right text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">Entry</th>
-                              <th className="px-4 py-2.5 text-right text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">Exit</th>
-                              <th className="px-4 py-2.5 text-right text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">P&amp;L</th>
-                              <th className="px-4 py-2.5 text-right text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">%</th>
-                              <th className="px-4 py-2.5 text-right text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">Bars</th>
-                              <th className="px-4 py-2.5 text-center text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">Exit</th>
+                              <th className="px-4 py-2.5 text-left text-xs text-[var(--text-secondary)] font-medium">#</th>
+                              <th className="px-4 py-2.5 text-left text-xs text-[var(--text-secondary)] font-medium">Dir</th>
+                              <th className="px-4 py-2.5 text-right text-xs text-[var(--text-secondary)] font-medium">Entry</th>
+                              <th className="px-4 py-2.5 text-right text-xs text-[var(--text-secondary)] font-medium">Exit</th>
+                              <th className="px-4 py-2.5 text-right text-xs text-[var(--text-secondary)] font-medium">P&amp;L</th>
+                              <th className="px-4 py-2.5 text-right text-xs text-[var(--text-secondary)] font-medium">%</th>
+                              <th className="px-4 py-2.5 text-right text-xs text-[var(--text-secondary)] font-medium">Bars</th>
+                              <th className="px-4 py-2.5 text-center text-xs text-[var(--text-secondary)] font-medium">Exit</th>
                             </tr>
                           </thead>
                           <tbody>
                             {singleResult.trades.slice(0, 50).map(trade => (
-                              <tr key={trade.id} className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors">
+                              <tr key={trade.id} className="border-b border-[var(--border)] hover:bg-[var(--surface-raised)] transition-colors">
                                 <td className="px-4 py-2 font-mono text-[var(--text-secondary)]">{trade.id}</td>
                                 <td className="px-4 py-2">
-                                  <span className={`text-[10px] font-bold ${trade.direction === 'BUY' ? 'text-emerald-400' : 'text-red-400'}`}>
+                                  <span className={`text-xs font-semibold ${trade.direction === 'BUY' ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
                                     {trade.direction}
                                   </span>
                                 </td>
                                 <td className="px-4 py-2 text-right font-mono text-[var(--text-secondary)]">{fmt(trade.entry)}</td>
                                 <td className="px-4 py-2 text-right font-mono text-[var(--text-secondary)]">{fmt(trade.exit)}</td>
-                                <td className={`px-4 py-2 text-right font-mono font-semibold tabular-nums ${trade.pnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                                <td className={`px-4 py-2 text-right font-mono font-semibold tabular-nums ${trade.pnl >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
                                   {trade.pnl >= 0 ? '+' : ''}{trade.pnl.toFixed(2)}
                                 </td>
-                                <td className={`px-4 py-2 text-right font-mono tabular-nums text-[10px] ${trade.pnlPct >= 0 ? 'text-emerald-400/70' : 'text-red-400/70'}`}>
+                                <td className={`px-4 py-2 text-right font-mono tabular-nums text-xs ${trade.pnlPct >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
                                   {trade.pnlPct >= 0 ? '+' : ''}{(trade.pnlPct * 100).toFixed(2)}%
                                 </td>
                                 <td className="px-4 py-2 text-right font-mono text-[var(--text-secondary)]">{trade.exitBar - trade.entryBar}</td>
                                 <td className="px-4 py-2 text-center">
-                                  <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${
-                                    trade.exitReason === 'TP' ? 'text-emerald-400 bg-emerald-500/10' :
-                                    trade.exitReason === 'SL' ? 'text-red-400 bg-red-500/10' :
+                                  <span className={`text-xs font-semibold px-1.5 py-0.5 rounded ${
+                                    trade.exitReason === 'TP' ? 'text-[var(--color-up)] bg-emerald-500/10' :
+                                    trade.exitReason === 'SL' ? 'text-[var(--color-down)] bg-rose-500/10' :
                                     'text-[var(--text-secondary)] bg-zinc-500/10'
                                   }`}>
                                     {trade.exitReason}
@@ -929,7 +927,7 @@ export default function BacktestPage() {
                           </tbody>
                         </table>
                         {singleResult.trades.length > 50 && (
-                          <div className="px-4 py-3 text-center text-[10px] text-[var(--text-secondary)]">
+                          <div className="px-4 py-3 text-center text-xs text-[var(--text-secondary)]">
                             Showing 50 of {singleResult.trades.length} trades
                           </div>
                         )}

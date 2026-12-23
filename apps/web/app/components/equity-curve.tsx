@@ -502,25 +502,25 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
   return (
     <section
       className={`glass-card rounded-2xl p-5 mb-6 border-s-2 ${
-        isBroadcast ? 'border-cyan-500/50' : 'border-emerald-500/50'
+        isBroadcast ? 'border-[var(--border-strong)]' : 'border-emerald-500/50'
       }`}
     >
       {/* Header */}
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-white tracking-tight flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-[var(--foreground)] tracking-tight flex items-center gap-2">
             {t.title}
             <span
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider ${
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-mono font-semibold ${
                 isBroadcast
-                  ? 'bg-cyan-500/15 text-cyan-400'
-                  : 'bg-emerald-500/15 text-emerald-400'
+                  ? 'bg-[var(--surface-raised)] text-[var(--foreground)]'
+                  : 'bg-emerald-500/15 text-[var(--color-up)]'
               }`}
             >
               {isBroadcast ? t.broadcastSubset : t.eligibleStream}
             </span>
           </h2>
-          <p className="text-[11px] text-zinc-600 mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
             <TemplateMessage
               template={summaryTemplate}
               values={summaryValues}
@@ -528,7 +528,7 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
             />
           </p>
           {summary && summary.sizedTrades !== undefined && summary.sizedTrades > 0 && (
-            <p className="text-[10px] text-zinc-600 mt-1">
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
               <TemplateMessage
                 template={summary.sizedTrades === 1 ? t.sizedSignalsOne : t.sizedSignalsMany}
                 values={{ count: number(language, summary.sizedTrades) }}
@@ -536,7 +536,7 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
             </p>
           )}
           {smooth && smoothMeta?.capR !== null && smoothMeta?.capR !== undefined && (
-            <p className="text-[10px] text-amber-400/80 mt-1 font-mono">
+            <p className="text-xs text-[var(--warn)] mt-1 font-mono">
               <TemplateMessage
                 template={t.smoothedSummary}
                 values={{ cap: rCap(language, smoothMeta.capR) }}
@@ -551,17 +551,17 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
               an onBandChange so the parent decides whether the toggle is
               meaningful for its scope. */}
           {onBandChange && (
-            <div className="inline-flex overflow-hidden rounded-md border border-white/10">
+            <div className="inline-flex overflow-hidden rounded-md border border-[var(--border)]">
               {(['all', 'premium'] as const).map(value => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => onBandChange(value)}
                   aria-pressed={band === value}
-                  className={`px-2 py-1 text-[10px] font-mono uppercase tracking-wider transition-colors ${
+                  className={`px-2 py-1 text-xs font-mono transition-colors ${
                     band === value
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : 'bg-white/[0.02] text-zinc-500 hover:text-zinc-300'
+                      ? 'bg-emerald-500/15 text-[var(--color-up)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
                   }`}
                   title={value === 'premium' ? t.bandPremiumTitle : t.bandAllTitle}
                 >
@@ -576,10 +576,10 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
             type="button"
             onClick={() => setSmooth(s => !s)}
             aria-pressed={smooth}
-            className={`rounded-md border px-2 py-1 text-[10px] font-mono uppercase tracking-wider transition-colors ${
+            className={`rounded-md border px-2 py-1 text-xs font-mono transition-colors ${
               smooth
-                ? 'border-amber-500/40 bg-amber-500/10 text-amber-400'
-                : 'border-white/10 bg-white/[0.02] text-zinc-500 hover:text-zinc-300'
+                ? 'border-amber-500/40 bg-amber-500/10 text-[var(--warn)]'
+                : 'border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
             }`}
             title={t.smoothTitle}
           >
@@ -594,7 +594,7 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
          amber banner whenever smooth mode is on, regardless of whether a cap
          was computed. */}
       {smooth && hasSizedEvidence && (
-        <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
+        <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-[var(--warn)]">
           <span aria-hidden="true" className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-amber-400" />
           <span>
             <TemplateMessage
@@ -609,39 +609,39 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
          barbell, equal weight. Win-rate-only or return-only framing hides
          the path. A +308% return with -67% drawdown is not a flat ride. */}
       {summary && !loading && !hasSizedEvidence && (
-        <div className="mb-4 rounded-lg border border-white/10 bg-white/[0.02] px-4 py-5 text-center text-xs text-zinc-400">
+        <div className="mb-4 rounded-lg border border-[var(--border)] px-4 py-5 text-center text-xs text-[var(--text-secondary)]">
           {t.noEvidence}
         </div>
       )}
       {summary && !loading && hasSizedEvidence && (
         <>
           <div className="grid grid-cols-2 gap-3 mb-3">
-            <div className="bg-white/[0.02] rounded-lg py-3 px-4 border border-white/[0.04]">
-              <div className="text-[9px] text-zinc-600 uppercase tracking-wider mb-1 inline-flex items-center gap-1">
+            <div className="rounded-lg py-3 px-4 border border-[var(--border)]">
+              <div className="text-xs text-[var(--text-secondary)] mb-1 inline-flex items-center gap-1">
                 {t.sequentialResult}
                 <InfoHint text={t.sequentialHint} label={t.sequentialHintLabel} />
               </div>
-              <div className={`text-2xl font-mono font-bold tabular-nums ${
-                summary.totalReturn >= 0 ? 'text-emerald-400' : 'text-red-400'
+              <div className={`text-2xl font-mono font-semibold tabular-nums ${
+                summary.totalReturn >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'
               }`}>
                 <bdi dir="ltr">{percent(language, summary.totalReturn, 2, 'always')}</bdi>
               </div>
-              <div className="text-[10px] text-zinc-500 mt-0.5 font-mono">
+              <div className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
                 <TemplateMessage
                   template={t.hypotheticalPath}
                   values={{ start: usd.format(HYPOTHETICAL_START), end: usd.format(currentValue) }}
                 />
               </div>
             </div>
-            <div className="bg-white/[0.02] rounded-lg py-3 px-4 border border-white/[0.04]">
-              <div className="text-[9px] text-zinc-600 uppercase tracking-wider mb-1 inline-flex items-center gap-1">
+            <div className="rounded-lg py-3 px-4 border border-[var(--border)]">
+              <div className="text-xs text-[var(--text-secondary)] mb-1 inline-flex items-center gap-1">
                 {t.simulatedMaxDrawdown}
                 <InfoHint text={t.maxDrawdownHint} label={t.maxDrawdownHintLabel} />
               </div>
-              <div className="text-2xl font-mono font-bold text-red-400 tabular-nums">
+              <div className="text-2xl font-mono font-semibold text-[var(--color-down)] tabular-nums">
                 <bdi dir="ltr">{percent(language, -Math.abs(summary.maxDrawdown))}</bdi>
               </div>
-              <div className="text-[10px] text-zinc-500 mt-0.5 font-mono">
+              <div className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
                 {t.deepestDrop}
               </div>
             </div>
@@ -651,24 +651,24 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
               standalone failure. The 50% threshold is meaningless for any
               system with asymmetric R:R. */}
           <div className="grid grid-cols-3 gap-3 mb-3">
-            <div className="bg-white/[0.02] rounded-lg py-2 px-3">
-              <div className="text-[9px] text-zinc-600 uppercase tracking-wider mb-0.5 inline-flex items-center gap-1">
+            <div className="rounded-lg py-2 px-3">
+              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
                 {t.winRate}
                 <InfoHint text={t.winRateHint} label={t.winRateHintLabel} />
               </div>
               <div className={`text-xs font-mono font-semibold tabular-nums ${
                 summary.breakEvenWinRate !== null
                   ? summary.winRate >= summary.breakEvenWinRate
-                    ? 'text-emerald-400'
-                    : 'text-red-400'
+                    ? 'text-[var(--color-up)]'
+                    : 'text-[var(--color-down)]'
                   : summary.winRate >= 50
-                    ? 'text-emerald-400'
-                    : 'text-red-400'
+                    ? 'text-[var(--color-up)]'
+                    : 'text-[var(--color-down)]'
               }`}>
                 <bdi dir="ltr">{percent(language, summary.winRate)}</bdi>
               </div>
               {summary.breakEvenWinRate !== null && (
-                <div className="text-[9px] text-zinc-600 mt-0.5 font-mono">
+                <div className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
                   <TemplateMessage
                     template={t.breakEven}
                     values={{ value: percent(language, summary.breakEvenWinRate) }}
@@ -676,21 +676,21 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
                 </div>
               )}
             </div>
-            <div className="bg-white/[0.02] rounded-lg py-2 px-3">
-              <div className="text-[9px] text-zinc-600 uppercase tracking-wider mb-0.5 inline-flex items-center gap-1">
+            <div className="rounded-lg py-2 px-3">
+              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
                 {t.resolvedSignals}
                 <InfoHint text={t.resolvedHint} label={t.resolvedHintLabel} />
               </div>
-              <div className="text-xs font-mono font-semibold text-zinc-300 tabular-nums">
+              <div className="text-xs font-mono font-semibold text-[var(--text-secondary)] tabular-nums">
                 <bdi dir="ltr">{number(language, summary.totalSignals)}</bdi>
               </div>
             </div>
-            <div className="bg-white/[0.02] rounded-lg py-2 px-3">
-              <div className="text-[9px] text-zinc-600 uppercase tracking-wider mb-0.5 inline-flex items-center gap-1">
+            <div className="rounded-lg py-2 px-3">
+              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
                 {t.sharpeAnnualized}
                 <InfoHint text={t.sharpeHint} label={t.sharpeHintLabel} />
               </div>
-              <div className="text-xs font-mono font-semibold text-zinc-300 tabular-nums">
+              <div className="text-xs font-mono font-semibold text-[var(--text-secondary)] tabular-nums">
                 <bdi dir="ltr">
                   {summary.sharpeRatio !== null
                     ? number(language, summary.sharpeRatio, {
@@ -700,7 +700,7 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
                     : '—'}
                 </bdi>
               </div>
-              <div className="text-[9px] text-zinc-600 mt-0.5 font-mono">
+              <div className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
                 <TemplateMessage
                   template={summary.sharpeRatio !== null
                     ? sharpeDays === 1 ? t.sharpeDaysOne : t.sharpeDaysMany
@@ -711,46 +711,46 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3 mb-4">
-            <div className="bg-white/[0.02] rounded-lg py-2 px-3">
-              <div className="text-[9px] text-zinc-600 uppercase tracking-wider mb-0.5 inline-flex items-center gap-1">
+            <div className="rounded-lg py-2 px-3">
+              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
                 {t.avgRWin}
                 <InfoHint text={t.avgRWinHint} label={t.avgRWinHintLabel} />
               </div>
-              <div className="text-xs font-mono font-semibold text-emerald-400 tabular-nums">
+              <div className="text-xs font-mono font-semibold text-[var(--color-up)] tabular-nums">
                 <bdi dir="ltr">
                   {summary.avgRWin !== null ? rMultiple(language, summary.avgRWin, 'always') : '—'}
                 </bdi>
               </div>
             </div>
-            <div className="bg-white/[0.02] rounded-lg py-2 px-3">
-              <div className="text-[9px] text-zinc-600 uppercase tracking-wider mb-0.5 inline-flex items-center gap-1">
+            <div className="rounded-lg py-2 px-3">
+              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
                 {t.avgRLoss}
                 <InfoHint text={t.avgRLossHint} label={t.avgRLossHintLabel} />
               </div>
-              <div className="text-xs font-mono font-semibold text-red-400 tabular-nums">
+              <div className="text-xs font-mono font-semibold text-[var(--color-down)] tabular-nums">
                 <bdi dir="ltr">
                   {summary.avgRLoss !== null ? rMultiple(language, summary.avgRLoss) : '—'}
                 </bdi>
               </div>
             </div>
-            <div className="bg-white/[0.02] rounded-lg py-2 px-3">
-              <div className="text-[9px] text-zinc-600 uppercase tracking-wider mb-0.5 inline-flex items-center gap-1">
+            <div className="rounded-lg py-2 px-3">
+              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
                 {t.expectancyNet}
                 <InfoHint text={t.expectancyHint} label={t.expectancyHintLabel} />
               </div>
               <div className={`text-xs font-mono font-semibold tabular-nums ${
                 expectancyShown != null && expectancyShown > 0
-                  ? 'text-emerald-400'
+                  ? 'text-[var(--color-up)]'
                   : expectancyShown != null && expectancyShown < 0
-                    ? 'text-red-400'
-                    : 'text-zinc-300'
+                    ? 'text-[var(--color-down)]'
+                    : 'text-[var(--text-secondary)]'
               }`}>
                 {expectancyShown != null
                   ? <bdi dir="ltr">{rMultiple(language, expectancyShown, 'always')}</bdi>
                   : '—'}
               </div>
               {summary.netExpectancyR != null && summary.expectancyR !== null && summary.avgCostR != null && (
-                <div className="text-[9px] text-zinc-600 mt-0.5 font-mono">
+                <div className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
                   <TemplateMessage
                     template={t.grossMinusCost}
                     values={{
@@ -767,7 +767,7 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
              SL so R is defined), which can differ from resolved signals. Show
              that N so a thin R-stat isn't mistaken for a deep one. */}
           {summary.sizedTrades !== undefined && (
-            <p className="text-[10px] text-zinc-600 -mt-2 mb-4 font-mono">
+            <p className="text-xs text-[var(--text-secondary)] -mt-2 mb-4 font-mono">
               <TemplateMessage
                 template={summary.sizedTrades !== summary.totalSignals
                   ? summary.sizedTrades === 1 ? t.rStatsExcludedOne : t.rStatsExcludedMany
@@ -813,26 +813,26 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
         {/* Tooltip */}
         {tooltip && (
           <div
-            className="absolute pointer-events-none z-10 bg-zinc-900/95 border border-white/10 rounded-lg px-3 py-2 text-xs font-mono shadow-lg"
+            className="absolute pointer-events-none z-10 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs font-mono"
             style={{
               left: Math.min(tooltip.x + 12, (canvasRef.current?.getBoundingClientRect().width ?? 300) - 180),
               top: Math.max(tooltip.y - 60, 4),
             }}
           >
-            <div className="text-zinc-400 mb-1"><bdi dir="ltr">{tooltip.date}</bdi></div>
+            <div className="text-[var(--text-secondary)] mb-1"><bdi dir="ltr">{tooltip.date}</bdi></div>
             <div className="flex items-center gap-2">
-              <span className="text-zinc-600">
+              <span className="text-[var(--text-secondary)]">
                 <TemplateMessage
                   template={t.tooltipSignal}
                   values={{ count: number(language, tooltip.signalCount) }}
                 />
               </span>
-              <bdi dir="ltr" className="text-zinc-500">{tooltip.symbol}</bdi>
-              <span className={tooltip.direction === 'BUY' ? 'text-emerald-400' : 'text-red-400'}>
+              <bdi dir="ltr" className="text-[var(--text-secondary)]">{tooltip.symbol}</bdi>
+              <span className={tooltip.direction === 'BUY' ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}>
                 <bdi dir="ltr">{tooltip.direction}</bdi>
               </span>
             </div>
-            <div className={`font-semibold mt-0.5 ${tooltip.cumulativePnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+            <div className={`font-semibold mt-0.5 ${tooltip.cumulativePnl >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
               <TemplateMessage
                 template={t.tooltipCumulative}
                 values={{ value: percent(language, tooltip.cumulativePnl, 2, 'always') }}
@@ -844,7 +844,7 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
         {/* Crosshair line */}
         {tooltip && canvasRef.current && (
           <div
-            className="absolute top-0 bottom-8 w-px bg-white/10 pointer-events-none"
+            className="absolute top-0 bottom-8 w-px bg-[var(--surface-raised)] pointer-events-none"
             style={{ left: tooltip.x }}
           />
         )}

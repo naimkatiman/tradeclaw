@@ -107,14 +107,14 @@ function SignalInputs({ sig }: { sig: Signal }) {
 
   return (
     <div
-      className="mt-3 px-3 py-2 rounded-lg text-[11px] leading-relaxed"
+      className="mt-3 px-3 py-2 rounded-lg text-xs leading-relaxed"
       style={{
         background: 'var(--glass-bg)',
         border: '1px solid var(--border)',
         color: 'var(--text-secondary)',
       }}
     >
-      <div className="font-semibold text-[9px] uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>
+      <div className="font-semibold text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>
         Recorded inputs
       </div>
       <div>{inputs.join(' \u00b7 ')}.</div>
@@ -127,7 +127,7 @@ function ConfidenceBar({ value }: { value: number }) {
   const color = isHighRuleScore(value) ? '#10b981' : value >= 70 ? '#a1a1aa' : '#6b7280';
   return (
     <div className="mt-2">
-      <div className="flex justify-between text-[10px] mb-1" style={{ color: 'var(--text-secondary)' }}>
+      <div className="flex justify-between text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>
         <span>Rule score</span>
         <span style={{ color }}>{value}/100</span>
       </div>
@@ -159,9 +159,9 @@ function SignalCard({ sig, prev }: { sig: Signal; prev?: Signal }) {
       <div className="flex items-start justify-between mb-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[var(--foreground)] font-bold text-lg tracking-tight">{sig.symbol}</span>
+            <span className="text-[var(--foreground)] font-semibold text-lg tracking-tight">{sig.symbol}</span>
             <span
-              className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+              className="text-xs font-semibold px-2 py-0.5 rounded"
               style={{
                 background: isBuy ? 'rgba(16,185,129,0.15)' : 'rgba(244,63,94,0.15)',
                 color: dirColor,
@@ -170,7 +170,7 @@ function SignalCard({ sig, prev }: { sig: Signal; prev?: Signal }) {
             >
               {sig.direction}
             </span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: 'var(--border)', color: 'var(--text-secondary)' }}>
+            <span className="text-xs px-2 py-0.5 rounded" style={{ background: 'var(--border)', color: 'var(--text-secondary)' }}>
               {sig.timeframe}
             </span>
           </div>
@@ -181,16 +181,16 @@ function SignalCard({ sig, prev }: { sig: Signal; prev?: Signal }) {
         </div>
         <div className="text-right">
           <div
-            className={`text-2xl font-black transition-all duration-500 ${confChanged ? 'scale-110' : 'scale-100'}`}
+            className={`text-2xl font-semibold transition-all duration-500 ${confChanged ? 'scale-110' : 'scale-100'}`}
             style={{ color: dirColor }}
           >
             {sig.confidence}/100
           </div>
-          <div className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>Rule score</div>
+          <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>Rule score</div>
         </div>
       </div>
       <div
-        className="text-[11px] mb-3 px-3 py-1.5 rounded-lg"
+        className="text-xs mb-3 px-3 py-1.5 rounded-lg"
         style={{ background: 'var(--glass-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
       >
         {sig.trend}
@@ -203,18 +203,18 @@ function SignalCard({ sig, prev }: { sig: Signal; prev?: Signal }) {
           { label: 'SL', value: formatPrice(sig.symbol, sig.sl), color: '#f43f5e' },
         ].map(({ label, value, color }) => (
           <div key={label} className="rounded-lg p-2" style={{ background: 'var(--glass-bg)', border: '1px solid var(--border)' }}>
-            <div className="text-[9px] mb-0.5" style={{ color: 'var(--text-secondary)' }}>{label}</div>
-            <div className="text-[11px] font-mono font-semibold" style={{ color }}>{value}</div>
+            <div className="text-xs mb-0.5" style={{ color: 'var(--text-secondary)' }}>{label}</div>
+            <div className="text-xs font-mono font-semibold" style={{ color }}>{value}</div>
           </div>
         ))}
       </div>
       <div className="flex items-center justify-between mt-3 text-xs" style={{ color: 'var(--text-secondary)' }}>
         <span className="flex items-center gap-2">
           {Number.isFinite(sig.rsi) && <span>RSI {sig.rsi?.toFixed(1)}</span>}
-          <span className="text-[9px] font-mono" style={{ color: 'var(--text-secondary)' }} title={sig.id}>{shortSignalId(sig.id)}</span>
+          <span className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }} title={sig.id}>{shortSignalId(sig.id)}</span>
         </span>
         <span
-          className="text-[9px] font-bold px-1.5 py-0.5 rounded"
+          className="text-xs font-semibold px-1.5 py-0.5 rounded"
           style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981', border: '1px solid rgba(16,185,129,0.25)' }}
         >
           {sig.source}
@@ -291,7 +291,7 @@ function SignalsTab({ signals, prev, loading, error, fetchSignals }: {
         </p>
         <button
           onClick={fetchSignals}
-          className="rounded-full px-5 py-2 text-sm font-semibold transition-all duration-200 hover:scale-105"
+          className="rounded px-5 py-2 text-sm font-semibold transition-all duration-200"
           style={{ background: 'var(--border)', color: 'var(--text-secondary)', border: '1px solid #374151' }}
         >
           Retry
@@ -347,7 +347,7 @@ function LeaderboardTab() {
             {data.map((a, i) => (
               <tr key={a.pair} className="border-t" style={{ borderColor: '#1a1a1a' }}>
                 <td className="px-5 py-3 text-[var(--text-secondary)]">{i + 1}</td>
-                <td className="px-5 py-3 font-bold text-[var(--foreground)]">{a.pair}</td>
+                <td className="px-5 py-3 font-semibold text-[var(--foreground)]">{a.pair}</td>
                 <td className="px-5 py-3 text-right font-mono" style={{ color: a.hitRate24h >= 60 ? '#10b981' : '#a1a1aa' }}>
                   {a.hitRate24h.toFixed(1)}%
                 </td>
@@ -396,9 +396,9 @@ function HeatmapTab() {
             style={{ background: `linear-gradient(135deg, #0d0d0d, ${bgGlow})`, borderColor }}
           >
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-bold text-[var(--foreground)]">{e.pair}</span>
+              <span className="text-sm font-semibold text-[var(--foreground)]">{e.pair}</span>
               <span
-                className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                className="text-xs font-semibold px-2 py-0.5 rounded"
                 style={{
                   color: isBuy ? '#10b981' : isSell ? '#f43f5e' : '#6b7280',
                   background: isBuy ? 'rgba(16,185,129,0.15)' : isSell ? 'rgba(244,63,94,0.15)' : '#1f2937',
@@ -408,7 +408,7 @@ function HeatmapTab() {
               </span>
             </div>
             <div className="text-xs text-[var(--text-secondary)]">{e.name}</div>
-            <div className="flex justify-between mt-2 text-[11px]">
+            <div className="flex justify-between mt-2 text-xs">
               <span className="text-[var(--text-secondary)]">RSI {e.rsi.toFixed(1)}</span>
               <span style={{ color: e.confidence >= 70 ? '#10b981' : '#6b7280' }}>{e.confidence}/100</span>
             </div>
@@ -444,15 +444,15 @@ function PaperTradingTab() {
           { label: 'Equity', value: `$${(portfolio.equity ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}` },
         ].map(({ label, value }) => (
           <div key={label} className="rounded-xl p-4 border" style={{ background: 'var(--bg-card)', borderColor: '#1a1a1a' }}>
-            <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1">{label}</div>
-            <div className="text-lg font-bold text-[var(--foreground)] font-mono">{value}</div>
+            <div className="text-xs text-[var(--text-secondary)] mb-1">{label}</div>
+            <div className="text-lg font-semibold text-[var(--foreground)] font-mono">{value}</div>
           </div>
         ))}
       </div>
 
       {/* Open positions */}
       <div>
-        <div className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider mb-2">
+        <div className="text-xs font-semibold text-[var(--text-secondary)] mb-2">
           Open Positions ({positions.length})
         </div>
         {positions.length === 0 ? (
@@ -474,9 +474,9 @@ function PaperTradingTab() {
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-[var(--foreground)]">{pos.symbol}</span>
+                      <span className="text-sm font-semibold text-[var(--foreground)]">{pos.symbol}</span>
                       <span
-                        className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                        className="text-xs font-semibold px-2 py-0.5 rounded"
                         style={{
                           color: isBuy ? '#10b981' : '#f43f5e',
                           background: isBuy ? 'rgba(16,185,129,0.15)' : 'rgba(244,63,94,0.15)',
@@ -485,11 +485,11 @@ function PaperTradingTab() {
                         {pos.direction}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">{timeAgo(pos.openedAt)}</div>
+                    <div className="text-xs text-[var(--text-secondary)] mt-0.5">{timeAgo(pos.openedAt)}</div>
                   </div>
                   <div className="text-right">
                     <div className="text-sm font-mono text-[var(--foreground)]">{formatPrice(pos.symbol, pos.entryPrice)}</div>
-                    <div className="text-[10px] text-[var(--text-secondary)]">${pos.quantity.toFixed(0)} invested</div>
+                    <div className="text-xs text-[var(--text-secondary)]">${pos.quantity.toFixed(0)} invested</div>
                   </div>
                 </div>
               );
@@ -505,7 +505,7 @@ function BacktestTab() {
   return (
     <div className="space-y-4">
       <div className="rounded-2xl p-8 text-center border" style={{ background: 'var(--bg-card)', borderColor: '#1a1a1a' }}>
-        <div className="text-lg font-bold text-[var(--foreground)]">No precomputed backtest is available</div>
+        <div className="text-lg font-semibold text-[var(--foreground)]">No precomputed backtest is available</div>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
           Choose a strategy, market, period, and cost assumptions to produce a result you can reproduce.
         </p>
@@ -514,7 +514,7 @@ function BacktestTab() {
       <div className="text-center">
         <Link
           href="/backtest"
-          className="inline-flex items-center gap-2 text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
+          className="inline-flex items-center gap-2 text-sm text-[var(--color-up)] hover:text-[var(--color-up)] transition-colors"
         >
           Run your own backtest
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -667,7 +667,7 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
             href="https://github.com/naimkatiman/tradeclaw"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold transition-all duration-300 hover:scale-105 active:scale-95"
+            className="flex items-center gap-2 rounded px-4 py-1.5 text-sm font-semibold transition-all duration-300 "
             style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff', boxShadow: '0 0 20px rgba(16,185,129,0.3)' }}
           >
             <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
@@ -691,7 +691,7 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
             <strong>{feedAvailable ? 'Declared Source' : 'Unavailable'}</strong> — {sourceSummary}
           </span>
           <span
-            className="text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0 ml-3"
+            className="text-xs font-semibold px-2.5 py-1 rounded shrink-0 ml-3"
             style={{
               background: feedAvailable ? 'rgba(16,185,129,0.2)' : 'rgba(113,113,122,0.2)',
               color: feedAvailable ? '#10b981' : '#d4d4d8',
@@ -706,7 +706,7 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
         {/* Header */}
         <div className="pt-12 pb-8 text-center">
           <div
-            className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs mb-4"
+            className="inline-flex items-center gap-2 rounded px-3 py-1 text-xs mb-4"
             style={{
               background: feedAvailable ? 'rgba(16,185,129,0.1)' : 'rgba(113,113,122,0.1)',
               border: `1px solid ${feedAvailable ? 'rgba(16,185,129,0.2)' : 'rgba(113,113,122,0.2)'}`,
@@ -719,7 +719,7 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
             />
             {feedAvailable ? 'Market-derived candidates · No login required' : 'Signal feed unavailable'}
           </div>
-          <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-3" style={{ color: '#fff' }}>
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight mb-3" style={{ color: '#fff' }}>
             Trading Signal <span style={{ color: '#10b981' }}>Feed</span>
           </h1>
           <p className="text-base max-w-xl mx-auto" style={{ color: 'var(--text-secondary)' }}>
@@ -727,7 +727,7 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
             and displayed levels are not broker fills or portfolio returns.
           </p>
           <div
-            className="inline-flex items-center gap-2 mt-4 rounded-full px-3 py-1 text-xs"
+            className="inline-flex items-center gap-2 mt-4 rounded px-3 py-1 text-xs"
             style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}
           >
             <div
@@ -748,7 +748,7 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className="rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200"
+              className="rounded px-4 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200"
               style={{
                 background: activeTab === tab ? 'rgba(16,185,129,0.15)' : '#111',
                 color: activeTab === tab ? '#10b981' : '#6b7280',
@@ -782,12 +782,12 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
         >
           <div className="text-center mb-6">
             <div
-              className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs mb-3"
+              className="inline-flex items-center gap-2 rounded px-3 py-1 text-xs mb-3"
               style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.15)', color: '#10b981' }}
             >
               Deploy with Docker Compose
             </div>
-            <h2 className="text-2xl font-bold mb-2" style={{ color: '#fff' }}>
+            <h2 className="text-2xl font-semibold mb-2" style={{ color: '#fff' }}>
               Run your own TradeClaw instance.
             </h2>
             <p className="text-sm max-w-lg mx-auto" style={{ color: 'var(--text-secondary)' }}>
@@ -803,7 +803,7 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
             </pre>
             <button
               onClick={copyDocker}
-              className="absolute top-3 right-3 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 hover:scale-105 active:scale-95"
+              className="absolute top-3 right-3 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 "
               style={{
                 background: copied ? 'rgba(16,185,129,0.2)' : '#1f2937',
                 color: copied ? '#10b981' : '#9ca3af',
@@ -833,7 +833,7 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
               href="https://github.com/naimkatiman/tradeclaw"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold transition-all duration-300 hover:scale-105 active:scale-95"
+              className="inline-flex items-center gap-2 rounded px-6 py-2.5 text-sm font-semibold transition-all duration-300 "
               style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff', boxShadow: '0 0 24px rgba(16,185,129,0.25)' }}
             >
               <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
@@ -843,7 +843,7 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
             </a>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold transition-all duration-300 hover:scale-105 active:scale-95"
+              className="inline-flex items-center gap-2 rounded px-6 py-2.5 text-sm font-semibold transition-all duration-300 "
               style={{ background: 'var(--bg-card)', color: '#10b981', border: '1px solid rgba(16,185,129,0.3)' }}
             >
               Open Full Dashboard
@@ -868,8 +868,8 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
 
         {/* Signup CTA */}
         <div className="mt-10 text-center py-6 px-4 rounded-2xl border" style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(16,185,129,0.02) 100%)', borderColor: 'rgba(16,185,129,0.2)' }}>
-          <p className="text-sm font-semibold text-white mb-1">Want your own instance?</p>
-          <p className="text-xs text-zinc-400 mb-3">Self-host TradeClaw and configure the market-data providers you intend to use.</p>
+          <p className="text-sm font-semibold text-[var(--foreground)] mb-1">Want your own instance?</p>
+          <p className="text-xs text-[var(--text-secondary)] mb-3">Self-host TradeClaw and configure the market-data providers you intend to use.</p>
           <Link
             href="/signin"
             className="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-mono font-semibold transition-colors"

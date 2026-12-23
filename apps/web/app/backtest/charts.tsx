@@ -382,8 +382,8 @@ export function IndicatorsCanvas({
 
 export function ChartSkeleton() {
   return (
-    <div className="animate-pulse bg-white/5 rounded-xl h-64 flex items-center justify-center">
-      <div className="text-xs text-zinc-500">Loading chart...</div>
+    <div className="animate-pulse bg-[var(--surface-raised)] rounded-xl h-64 flex items-center justify-center">
+      <div className="text-xs text-[var(--text-secondary)]">Loading chart...</div>
     </div>
   );
 }
