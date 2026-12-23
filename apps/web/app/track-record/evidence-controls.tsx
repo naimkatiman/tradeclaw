@@ -72,7 +72,7 @@ export function EvidenceSurfaceNav({ active }: { active: EvidenceSurface }) {
   return (
     <nav
       aria-label={t.ariaLabel}
-      className="mb-8 flex flex-wrap gap-x-5 border-b border-[var(--border)] sm:gap-x-0"
+      className="mb-6 grid grid-cols-3 gap-x-3 border-b border-[var(--border)] sm:mb-8 sm:flex sm:flex-wrap sm:gap-x-0"
     >
       {items.map((item) => {
         const selected = item.value === active;
@@ -81,13 +81,13 @@ export function EvidenceSurfaceNav({ active }: { active: EvidenceSurface }) {
             key={item.value}
             href={item.href}
             aria-current={selected ? 'page' : undefined}
-            className={`-mb-px flex min-h-11 flex-col justify-center border-b-2 transition-colors sm:me-4 sm:min-h-14 sm:min-w-[9.5rem] sm:py-2 sm:pe-6 ${
+            className={`-mb-px flex min-h-12 flex-col justify-end border-b-2 pb-1.5 sm:justify-center transition-colors sm:me-4 sm:min-h-14 sm:min-w-[9.5rem] sm:py-2 sm:pe-6 ${
               selected
                 ? 'border-[var(--brand)]'
                 : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--foreground)]'
             }`}
           >
-            <span className="block text-sm font-semibold">{item.label}</span>
+            <span className="block text-sm font-semibold leading-tight sm:leading-normal">{item.label}</span>
             <span className="hidden text-xs text-[var(--text-secondary)] sm:block">{item.description}</span>
           </Link>
         );

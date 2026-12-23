@@ -2,8 +2,9 @@
 
 /**
  * Average price move per resolved signal, one bar per symbol, ordered from the
- * weakest to the strongest around a shared zero line. The full figures stay in
- * the table below it; this answers "is any of it positive, and by how much?".
+ * weakest to the strongest around a shared zero line. Every bar is named under
+ * the plot, as far as the width allows, and by pointer, tap or arrow key. The
+ * full figures stay in the table below it.
  */
 
 import { useMemo, useState } from 'react';
@@ -16,8 +17,10 @@ export interface SymbolOutcome {
   resolved24h: number;
 }
 
-const HEIGHT = 250;
-const PAD = { top: 14, right: 4, bottom: 12, left: 56 };
+const HEIGHT = 310;
+const PAD = { top: 14, right: 4, bottom: 72, left: 56 };
+/** Space one upright name needs along the axis. */
+const NAME_STEP = 15;
 
 function pct(value: number, decimals = 2): string {
   const rounded = +value.toFixed(decimals);
@@ -50,11 +53,16 @@ export function SymbolOutcomesChart({
   const y = (v: number) => PAD.top + ((hi - v) / (hi - lo || 1)) * plotH;
   const slot = plotW / rows.length;
   const barW = Math.max(1.5, Math.min(18, slot - Math.max(1, slot * 0.25)));
+  const every = Math.max(1, Math.ceil(NAME_STEP / slot));
   const ticks = axisTicks(lo, hi, 4);
   const decimals = ticks.some((v) => !Number.isInteger(v * 10)) ? 2 : ticks.some((v) => !Number.isInteger(v)) ? 1 : 0;
   const describe = (row: SymbolOutcome) =>
     `${row.pair} ${pct(row.avgPnl)}, ${row.resolved24h.toLocaleString('en-US')} ${countLabel}`;
   const select = (index: number) => setActive(Math.max(0, Math.min(last, index)));
+  const point = (event: React.PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    select(Math.floor((event.clientX - box.left - PAD.left) / slot));
+  };
 
   return (
     <div dir="ltr">
@@ -69,15 +77,17 @@ export function SymbolOutcomesChart({
         aria-valuemax={rows.length}
         aria-valuenow={(active ?? 0) + 1}
         aria-valuetext={describe(rows[active ?? 0])}
-        onPointerMove={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          select(Math.floor((event.clientX - box.left - PAD.left) / slot));
-        }}
+        onPointerMove={point}
+        onPointerDown={point}
         onPointerLeave={(event) => {
           if (event.pointerType === 'mouse') setActive(null);
         }}
         onKeyDown={(event) => {
           if (event.key === 'Escape') setActive(null);
+          if (event.key === 'Home' || event.key === 'End') {
+            event.preventDefault();
+            select(event.key === 'Home' ? 0 : last);
+          }
           if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
           event.preventDefault();
           select((active ?? (event.key === 'ArrowLeft' ? 1 : -1)) + (event.key === 'ArrowLeft' ? -1 : 1));
@@ -111,6 +121,26 @@ export function SymbolOutcomesChart({
                 fillOpacity={active === null || active === i ? 1 : 0.4}
               />
             ))}
+            {rows.map((row, i) => {
+              // On narrow screens every second or third bar is named; the
+              // chosen bar always is, and its neighbours make room for it.
+              const chosen = active === i;
+              const crowded = active !== null && !chosen && Math.abs(active - i) < every;
+              if (!chosen && (i % every !== 0 || crowded)) return null;
+              const cx = PAD.left + slot * (i + 0.5);
+              return (
+                <text
+                  key={row.pair}
+                  transform={`translate(${cx + 4.5} ${HEIGHT - PAD.bottom + 8}) rotate(-90)`}
+                  textAnchor="end"
+                  fontSize={12.5}
+                  fontWeight={chosen ? 600 : 400}
+                  fill={chosen ? 'var(--foreground)' : 'var(--text-secondary)'}
+                >
+                  {row.pair}
+                </text>
+              );
+            })}
           </svg>
         )}
       </div>
@@ -121,7 +151,7 @@ export function SymbolOutcomesChart({
             {last > 0 && <span className="text-end">{describe(rows[last])}</span>}
           </>
         ) : (
-          <span className="font-semibold">{describe(rows[active])}</span>
+          <span className="text-sm font-semibold">{describe(rows[active])}</span>
         )}
       </p>
     </div>

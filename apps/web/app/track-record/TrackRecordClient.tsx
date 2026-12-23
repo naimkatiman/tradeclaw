@@ -548,6 +548,12 @@ export function TrackRecordClient() {
     return t.categoryCaption.eligible;
   }, [category, scope, t]);
   const hasResolvedEvidence = (stats?.resolved ?? 0) > 0;
+  // The API counts back from the newest outcome while the result stays the same.
+  const streakHint = !hasResolvedEvidence || !stats || Math.abs(stats.streak) < 2
+    ? t.stats.streakHint
+    : formatMessage(stats.streak < 0 ? t.stats.streakLosses : t.stats.streakWins, {
+        count: numberFormatter.format(Math.abs(stats.streak)),
+      });
 
   const handleCategoryChange = (nextCategory: CategoryFilter) => {
     setCategory(nextCategory);
@@ -594,14 +600,13 @@ export function TrackRecordClient() {
               <Figure
                 label={t.header.priceMoveSum}
                 value={hasResolvedEvidence && stats ? signedPct(stats.totalPnlPct) : '—'}
-                tone={toneOf(hasResolvedEvidence && stats ? stats.totalPnlPct : null)}
                 hint={t.stats.priceMoveSumHint}
                 tooltip={t.hints.priceMoveSum}
               />
               <Figure
                 label={t.stats.streak}
                 value={hasResolvedEvidence && stats ? `${stats.streak > 0 ? '+' : stats.streak < 0 ? '−' : ''}${Math.abs(stats.streak)}` : '—'}
-                hint={t.stats.streakHint}
+                hint={streakHint}
                 tooltip={t.hints.streak}
               />
             </dl>
@@ -617,7 +622,9 @@ export function TrackRecordClient() {
               {t.stats.averagePnl}, {t.stats.averagePnlHint.toLocaleLowerCase(language)}
             </h2>
             <p className="mb-3 text-xs text-[var(--text-secondary)]">
-              {t.columns.pair}: {numberFormatter.format((leaderboard?.assets ?? []).filter(a => a.resolved24h > 0).length)}
+              {formatMessage(t.sections.symbolsCharted, {
+                count: numberFormatter.format((leaderboard?.assets ?? []).filter(a => a.resolved24h > 0).length),
+              })}
             </p>
             {leaderboard && leaderboard.assets.some(a => a.resolved24h > 0) ? (
               <SymbolOutcomesChart
@@ -626,7 +633,7 @@ export function TrackRecordClient() {
                 countLabel={t.header.resolvedSignals}
               />
             ) : loading ? (
-              <div className="h-[274px] animate-pulse bg-[var(--surface-raised)]" />
+              <div className="h-[334px] animate-pulse bg-[var(--surface-raised)]" />
             ) : (
               <p className="flex h-40 items-center text-base">{t.table.noPeriodData}</p>
             )}
