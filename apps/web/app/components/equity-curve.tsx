@@ -6,6 +6,7 @@ import type { CategoryFilter } from '@/app/lib/symbol-config';
 import { useTheme } from 'next-themes';
 import { useWidth } from '@/lib/hooks/use-width';
 import { axisTicks } from '@/components/landing/cost-field/cost-series';
+import { signRuns, winRateTone } from './equity-curve-tone';
 import { useLocale } from './locale-provider';
 import { formatMessage } from '@/lib/product-i18n/format';
 import { getTrackRecordWidgetTranslations } from '@/lib/product-i18n/track-record-widgets';
@@ -239,15 +240,18 @@ function drawChart(
   ctx.globalAlpha = 1;
 
   const outcome = last.cumulativePnl < 0 ? token('--color-down') : token('--color-up');
-  ctx.beginPath();
-  points.forEach((point, i) => {
-    if (i === 0) ctx.moveTo(x(point.timestamp), y(point.cumulativePnl));
-    else ctx.lineTo(x(point.timestamp), y(point.cumulativePnl));
-  });
-  ctx.strokeStyle = outcome;
+  // Below zero the line takes the loss colour, whatever the final result is.
   ctx.lineWidth = 2;
   ctx.lineJoin = 'round';
-  ctx.stroke();
+  for (const run of signRuns(points)) {
+    ctx.beginPath();
+    run.path.forEach(([at, value], i) => {
+      if (i === 0) ctx.moveTo(x(at), y(value));
+      else ctx.lineTo(x(at), y(value));
+    });
+    ctx.strokeStyle = token(run.below ? '--color-down' : '--color-up');
+    ctx.stroke();
+  }
 
   // The result, written at the end of the line.
   const endX = x(last.timestamp);
@@ -681,6 +685,7 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
             hint={t.winRateHint}
             hintLabel={t.winRateHintLabel}
             value={percent(language, summary.winRate)}
+            tone={winRateTone(summary.winRate, summary.breakEvenWinRate)}
             detail={summary.breakEvenWinRate !== null && (
               <TemplateMessage
                 template={t.breakEven}
