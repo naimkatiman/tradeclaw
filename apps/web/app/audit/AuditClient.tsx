@@ -12,10 +12,10 @@ import {
   runAuditCore,
   verdict,
 } from 'tradeclaw-signal-audit/browser';
+import { createAuditFetcher, type AuditCandle as Candle } from '../../lib/audit-candles';
 
 type Audit = Awaited<ReturnType<typeof runAuditCore>>;
 type Parsed = { calls: Parameters<typeof runAuditCore>[0]; skipped: { ref: string; reason: string }[]; channel: Record<string, unknown> };
-type Candle = { t: number; d: number; o: number; h: number; l: number; c: number };
 type FetchCandles = NonNullable<Parameters<typeof runAuditCore>[1]>['fetchCandles'];
 
 const MAX_CALLS = 500;
@@ -33,26 +33,11 @@ function download(name: string, body: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function fetchFromApi(market: { symbol: string }, start: number, end: number) {
-  const url = `/api/audit/candles?symbol=${encodeURIComponent(market.symbol)}&start=${Math.floor(start)}&end=${Math.ceil(end)}`;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(url);
-    if (res.status === 429) {
-      await new Promise((r) => setTimeout(r, 5000 * (attempt + 1)));
-      continue;
-    }
-    const json = await res.json();
-    if (!res.ok) throw new Error(json?.detail || json?.error || `HTTP ${res.status}`);
-    const candles: Candle[] = (json.candles as number[][]).map(([t, d, o, h, l, c]) => ({ t, d, o, h, l, c }));
-    return { candles, feed: String(json.feed), resolution: String(json.resolution), proxy: Boolean(json.proxy) };
-  }
-  throw new Error('price service is busy, try again in a minute');
-}
-
 export default function AuditClient() {
   const [stage, setStage] = useState<'idle' | 'parsing' | 'fetching' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
+  const [waiting, setWaiting] = useState(false);
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [audit, setAudit] = useState<Audit | null>(null);
   const [title, setTitle] = useState('');
@@ -65,7 +50,7 @@ export default function AuditClient() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const run = useCallback(
-    async (p: Parsed, name: string, demo: boolean, fetchCandles: FetchCandles) => {
+    async (p: Parsed, name: string, demo: boolean, fetchCandles: FetchCandles, stoppedBecause?: () => string) => {
       setParsed(p);
       setTitle(name);
       setIsDemo(demo);
@@ -90,6 +75,8 @@ export default function AuditClient() {
         concurrency: 4,
         onProgress: (done: number, total: number) => setProgress({ done, total }),
       });
+      const stopped = stoppedBecause?.();
+      if (stopped) throw new Error(stopped);
       setAudit(result);
       setStage('done');
     },
@@ -111,7 +98,9 @@ export default function AuditClient() {
           p = { ...parseCallsCsv(text, { tzOffsetMinutes: offset }), channel: {} } as Parsed;
         }
         const name = typeof p.channel?.name === 'string' && p.channel.name ? p.channel.name : file.name;
-        await run(p, name, false, fetchFromApi);
+        setWaiting(false);
+        const prices = createAuditFetcher({ onWaiting: setWaiting });
+        await run(p, name, false, prices.fetchCandles, prices.stoppedBecause);
       } catch (err) {
         setStage('error');
         setError(err instanceof Error ? err.message : String(err));
@@ -232,6 +221,7 @@ export default function AuditClient() {
       {stage === 'fetching' && (
         <p className="mt-6 font-mono text-[14px] tabular-nums text-[var(--text-secondary)]" aria-live="polite">
           Downloading prices: {progress.done} of {progress.total} calls
+          {waiting ? '. Waiting for the request limit to reset. This can take a few minutes, and no call is skipped.' : ''}
         </p>
       )}
       {stage === 'error' && (
@@ -252,6 +242,12 @@ export default function AuditClient() {
             {title} · {s.calls} calls
             {parsed?.calls && parsed.calls.length > MAX_CALLS ? ` (newest ${MAX_CALLS} of ${parsed.calls.length})` : ''}
           </p>
+          {audit.feedErrors.length > 0 && (
+            <p className="mt-4 text-[15px] font-semibold text-[var(--foreground)]">
+              Incomplete: there was no price data for {audit.feedErrors.length} of {s.calls} calls, so they are not in this
+              score. For example {audit.feedErrors[0].symbol}: {audit.feedErrors[0].error}
+            </p>
+          )}
           <div className="mt-6 overflow-x-auto">
             <table className="w-full min-w-[32rem] border-collapse font-mono text-[14px] tabular-nums">
               <thead>
@@ -288,11 +284,6 @@ export default function AuditClient() {
                 ))}
               </ul>
             </>
-          )}
-          {audit.feedErrors.length > 0 && (
-            <p className="mt-4 text-[14px] text-[var(--text-secondary)]">
-              No price data for {audit.feedErrors.length} call(s), for example {audit.feedErrors[0].symbol}: {audit.feedErrors[0].error}
-            </p>
           )}
           <div className="mt-8 flex flex-wrap gap-3">
             <button type="button" onClick={() => download('report.html', html, 'text/html')} className="min-h-11 rounded-md bg-[var(--foreground)] px-5 text-[15px] font-semibold text-[var(--background)]">

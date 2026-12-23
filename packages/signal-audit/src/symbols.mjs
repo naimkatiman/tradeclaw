@@ -72,6 +72,19 @@ const CRYPTO_QUOTES = ['USDT', 'USDC', 'FDUSD', 'BUSD'];
 const BARE_CRYPTO = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'DOGE', 'DOT', 'LINK', 'AVAX', 'MATIC', 'POL', 'LTC', 'BCH', 'TRX', 'TON', 'SUI', 'APT', 'ARB', 'OP', 'NEAR', 'ATOM', 'INJ', 'SEI', 'PEPE', 'SHIB', 'WIF', 'TIA', 'FIL', 'UNI', 'AAVE', 'ETC', 'HBAR', 'ICP', 'RNDR', 'RENDER', 'FET', 'TAO', 'ENA', 'JUP', 'ONDO', 'WLD', 'BONK', 'FLOKI', 'HYPE']);
 
 /**
+ * Coins whose plain Yahoo ticker is the same coin as on Binance: daily closes
+ * within 2% on three dates, checked 2026-12-23. Others are not used from
+ * Yahoo, because it gives some tickers to another coin (ARB-USD, TON-USD and
+ * JUP-USD are not Arbitrum, Toncoin and Jupiter).
+ */
+const YAHOO_CRYPTO = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'DOGE', 'DOT', 'LINK', 'AVAX', 'LTC', 'BCH', 'TRX', 'OP', 'NEAR', 'ATOM', 'INJ', 'SEI', 'WIF', 'TIA', 'FIL', 'AAVE', 'ETC', 'HBAR', 'ICP', 'RENDER', 'FET', 'ENA', 'ONDO', 'WLD']);
+
+/** @param {string} base @returns {SymbolInfo} */
+function crypto(base) {
+  return { symbol: `${base}USDT`, assetClass: 'crypto', binance: `${base}USDT`, yahoo: YAHOO_CRYPTO.has(base) ? `${base}-USD` : null, yahooIsProxy: false };
+}
+
+/**
  * Clean a raw ticker the way channels write it: strip #, $, slashes,
  * separators and perpetual suffixes.
  * @param {string} raw
@@ -109,14 +122,12 @@ export function resolveSymbol(raw) {
   if (BARE_CRYPTO.has(t)) t = `${t}USDT`;
   for (const q of CRYPTO_QUOTES) {
     if (t.endsWith(q) && t.length > q.length) {
-      const base = t.slice(0, -q.length);
-      return { symbol: `${base}USDT`, assetClass: 'crypto', binance: `${base}USDT`, yahoo: `${base}-USD`, yahooIsProxy: false };
+      return crypto(t.slice(0, -q.length));
     }
   }
   // BTCUSD style crypto
   if (/^[A-Z0-9]{2,10}USD$/.test(t) && BARE_CRYPTO.has(t.slice(0, -3))) {
-    const base = t.slice(0, -3);
-    return { symbol: `${base}USDT`, assetClass: 'crypto', binance: `${base}USDT`, yahoo: `${base}-USD`, yahooIsProxy: false };
+    return crypto(t.slice(0, -3));
   }
 
   if (t.length === 6 && FIAT.has(t.slice(0, 3)) && FIAT.has(t.slice(3))) {

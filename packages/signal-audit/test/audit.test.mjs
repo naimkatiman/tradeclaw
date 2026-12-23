@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { demoCandles, demoTelegramExport, parseTelegramExport, runAudit, renderHtml, renderText, renderBadge, buildCall } from '../src/index.mjs';
+import { demoCandles, demoTelegramExport, parseTelegramExport, runAudit, renderHtml, renderText, renderBadge, buildCall, networkCandles, resolveSymbol } from '../src/index.mjs';
 import { binanceWindow, yahooWindow } from '../src/feeds.mjs';
 
 test('demo audit runs end to end and is deterministic', async () => {
@@ -59,7 +59,7 @@ test('binance feed pages through klines and switches to 15m after 6h', async () 
   assert.equal(k[0].d, 60_000);
   assert.equal(k.filter((x) => x.d === 60_000).length, 360);
   assert.equal(k[k.length - 1].d, 900_000);
-  assert.ok(urls.every((u) => u.startsWith('https://api.binance.com/api/v3/klines?')));
+  assert.ok(urls.every((u) => u.startsWith('https://data-api.binance.vision/api/v3/klines?')));
 });
 
 test('yahoo feed picks bar size by age and drops empty bars', async () => {
@@ -88,4 +88,36 @@ test('a hold that ends on a weekend is closed, not left open', async () => {
   const a = await runAudit([call], { fetchCandles, cacheDir: null, maxHoldMs: 24 * H, costPct: 0 });
   assert.equal(a.scorecard.follower.statusCounts.timeout, 1);
   assert.equal(a.scorecard.follower.evidence.unknown, 0);
+});
+
+test('a coin that shares its ticker on Yahoo is never priced from there', async () => {
+  assert.equal(resolveSymbol('BTCUSDT').yahoo, 'BTC-USD');
+  for (const s of ['ARB', 'TONUSDT', 'JUP/USDT', 'PEPE', 'SOMENEWCOINUSDT']) assert.equal(resolveSymbol(s).yahoo, null, s);
+  const hosts = [];
+  const fetchImpl = async (url) => {
+    hosts.push(new URL(url).host);
+    return new Response('{"code":-1121,"msg":"Invalid symbol."}', { status: 400 });
+  };
+  const start = Date.now() - 9 * 86_400_000;
+  await assert.rejects(networkCandles(resolveSymbol('ARBUSDT'), start, start + 86_400_000, { fetchImpl, cacheDir: null }), /HTTP 400/);
+  assert.deepEqual(hosts, ['data-api.binance.vision']);
+});
+
+test('one deadline covers every source and retry when a feed hangs', async () => {
+  let asked = 0;
+  const fetchImpl = (_url, { signal }) => {
+    asked++;
+    return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+  };
+  const started = Date.now();
+  const io = { fetchImpl, cacheDir: null, signal: AbortSignal.timeout(300) };
+  // A real request keeps the process alive while it hangs; this fake one needs help.
+  const alive = setInterval(() => {}, 50);
+  try {
+    await assert.rejects(networkCandles(resolveSymbol('XAUUSD'), started - 9 * 86_400_000, started - 86_400_000, io));
+  } finally {
+    clearInterval(alive);
+  }
+  assert.equal(asked, 1);
+  assert.ok(Date.now() - started < 3000);
 });
