@@ -663,7 +663,7 @@ export default function DemoClient({ initialSymbol }: { initialSymbol?: string }
             href="https://github.com/naimkatiman/tradeclaw"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 rounded px-4 py-1.5 text-sm font-semibold transition-all duration-300 "
+            className="pointer-coarse:min-h-11 flex items-center gap-2 rounded px-4 py-1.5 text-sm font-semibold transition-all duration-300 "
             style={{ background: 'var(--foreground)', color: 'var(--background)' }}
           >
             <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">

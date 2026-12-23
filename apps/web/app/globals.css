@@ -663,11 +663,11 @@ html:not(.dark) .text-white\/20 { color: rgb(0 0 0 / 0.3); }
     min-height: 2.75rem;
   }
 
-  :where(main) a:where(.inline-flex, [class*='px-4'], [class*='px-5']) {
+  :where(main, body) a:where(.inline-flex, [class*='px-4'], [class*='px-5'], [class*='px-2']) {
     min-height: 2.75rem;
   }
 
-  :where(main) a:where([class*='px-4'], [class*='px-5']):where(:not(.flex, .grid, .block)) {
+  :where(main, body) a:where([class*='px-4'], [class*='px-5'], [class*='px-2']):where(:not(.flex, .grid, .block)) {
     display: inline-flex;
     align-items: center;
   }

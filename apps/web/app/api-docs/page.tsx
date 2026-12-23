@@ -108,7 +108,7 @@ export default function ApiDocsPage() {
                   className="w-full flex flex-wrap items-center gap-x-4 gap-y-1 text-start px-4 py-3 hover:bg-[var(--surface-raised)] transition"
                 >
                   <span
-                    className={`px-2 py-1 text-xs font-semibold rounded ${methodColors[ep.method] || 'bg-zinc-600'}`}
+                    className={`px-2 py-1 text-xs font-semibold text-white rounded ${methodColors[ep.method] || 'bg-zinc-600'}`}
                   >
                     {ep.method}
                   </span>

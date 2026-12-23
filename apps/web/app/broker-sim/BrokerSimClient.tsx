@@ -149,7 +149,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="p-1.5 rounded-md transition-colors hover:bg-[var(--surface-raised)]"
+      className="p-1.5 pointer-coarse:min-w-11 inline-flex items-center justify-center rounded-md transition-colors hover:bg-[var(--surface-raised)]"
       title="Copy"
     >
       {copied ? <CheckCircle2 size={14} className="text-[var(--color-up)]" /> : <Copy size={14} style={{ color: 'var(--text-secondary)' }} />}
@@ -261,7 +261,7 @@ for (const signal of signals) {
       {/* Header */}
       <div className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="max-w-5xl mx-auto px-4 py-6 md:py-10">
-          <Link href="/" className="text-xs font-medium flex items-center gap-1.5 mb-4" style={{ color: 'var(--text-secondary)' }}>
+          <Link href="/" className="text-sm font-medium inline-flex items-center gap-1.5 mb-4" style={{ color: 'var(--text-secondary)' }}>
             ← Back to TradeClaw
           </Link>
           <div className="flex items-center gap-3 mb-2">

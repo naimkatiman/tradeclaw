@@ -29,7 +29,7 @@ export default function ChartClient({ symbol }: ChartClientProps) {
   // Avoid hydration mismatch — start with fallback, update after mount
   const [chartHeight, setChartHeight] = useState(600);
   useEffect(() => {
-    setTimeout(() => setChartHeight(window.innerHeight - 72), 0);
+    setTimeout(() => setChartHeight(window.innerHeight - 136), 0);
   }, []);
 
   return (
@@ -68,6 +68,12 @@ export default function ChartClient({ symbol }: ChartClientProps) {
           </div>
         </div>
       </nav>
+
+      {/* These bars come from generateBars, not from a market feed: say so first. */}
+      <p role="note" className="mx-auto w-full max-w-7xl px-4 pt-3">
+        <strong className="text-[var(--warn)]">Simulated prices.</strong>{' '}
+        These bars are generated for layout, not market data.
+      </p>
 
       {/* Chart */}
       <div className="flex-1 px-2 py-2">

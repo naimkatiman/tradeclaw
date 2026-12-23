@@ -257,7 +257,7 @@ export function NotionClient() {
 
           <Link
             href="#sync"
-            className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-white text-black font-semibold text-lg transition-all duration-300 shadow-white/10"
+            className="premium-button-primary"
           >
             Get Started
           </Link>

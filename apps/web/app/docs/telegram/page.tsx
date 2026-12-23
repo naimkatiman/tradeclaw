@@ -48,7 +48,7 @@ export default function TelegramPage() {
               <div className="w-7 h-7 rounded-full bg-[var(--surface-inset)] border border-[var(--border)] flex items-center justify-center shrink-0 mt-0.5">
                 <span className="text-xs font-semibold text-[var(--foreground)]">{s.step}</span>
               </div>
-              <div>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="text-sm font-medium text-[var(--foreground)] mb-1">{s.title}</p>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{s.body}</p>
               </div>
@@ -171,7 +171,7 @@ TELEGRAM_ADMIN_CHAT_ID=123456789`}
                 <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border shrink-0 ${ep.method === 'GET' ? 'bg-[var(--surface-inset)] text-[var(--foreground)] border-[var(--border)]' : 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]'}`}>
                   {ep.method}
                 </span>
-                <code className="text-sm font-mono text-[var(--foreground)]">{ep.path}</code>
+                <code className="min-w-0 break-all text-sm font-mono text-[var(--foreground)]">{ep.path}</code>
               </div>
               <p className="text-sm text-[var(--text-secondary)]">{ep.desc}</p>
               {'params' in ep && ep.params && (
@@ -276,7 +276,7 @@ _Generated at 14:30 UTC_`}
               <div className="w-7 h-7 rounded-full bg-[var(--surface-inset)] border border-[var(--border)] flex items-center justify-center shrink-0 mt-0.5">
                 <span className="text-xs font-semibold text-[var(--foreground)]">{s.step}</span>
               </div>
-              <div>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="text-sm font-medium text-[var(--foreground)] mb-1">{s.title}</p>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{s.body}</p>
               </div>
@@ -303,7 +303,7 @@ _Generated at 14:30 UTC_`}
                 <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border shrink-0 ${ep.method === 'GET' ? 'bg-[var(--surface-inset)] text-[var(--foreground)] border-[var(--border)]' : 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]'}`}>
                   {ep.method}
                 </span>
-                <code className="text-sm font-mono text-[var(--foreground)]">{ep.path}</code>
+                <code className="min-w-0 break-all text-sm font-mono text-[var(--foreground)]">{ep.path}</code>
               </div>
               <p className="text-sm text-[var(--text-secondary)]">{ep.desc}</p>
             </div>

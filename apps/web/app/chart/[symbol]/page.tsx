@@ -12,7 +12,7 @@ export async function generateMetadata(
   const name = config?.name ?? symbol;
   return {
     title: `${symbol.toUpperCase()} Chart — TradeClaw`,
-    description: `Live interactive chart for ${name}. Free open-source trading platform.`,
+    description: `Interactive chart layout for ${name} with simulated prices. Free open-source trading platform.`,
   };
 }
 
