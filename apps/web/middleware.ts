@@ -9,6 +9,7 @@ const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
 const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
 const RATE_LIMIT_MAX = 60; // requests per window (default)
 const RATE_LIMIT_MAX_PUBLIC_FEED = 300; // public read-only signal feeds
+const RATE_LIMIT_MAX_AUDIT = 600; // one signal audit asks for prices once per call
 
 // Public read-only signal endpoints — cached, safe to allow high-volume polling.
 // Browsers + bots + CI share the same IP behind NAT, so a 60/min cap trivially
@@ -29,15 +30,27 @@ function isPublicFeed(pathname: string): boolean {
   );
 }
 
+/**
+ * The /audit page sends one request per call it checks, up to 500 in a row. It
+ * gets its own bucket, so an audit is not cut short at 60 and does not use up
+ * the visitor's other API requests. The route itself allows 600 in 10 minutes.
+ */
+function bucketFor(ip: string, pathname: string): { key: string; max: number } {
+  if (pathname === "/api/audit/candles") {
+    return { key: `audit:${ip}`, max: RATE_LIMIT_MAX_AUDIT };
+  }
+  if (isPublicFeed(pathname)) {
+    return { key: `feed:${ip}`, max: RATE_LIMIT_MAX_PUBLIC_FEED };
+  }
+  return { key: ip, max: RATE_LIMIT_MAX };
+}
+
 function isRateLimited(ip: string, pathname: string): boolean {
   // E2E-only bypass: the serial CI suite shares one IP and trips this limiter.
   // Inlined at build time; only the e2e CI build sets it, never production.
   if (process.env.E2E_DISABLE_RATE_LIMIT === "1") return false;
   const now = Date.now();
-  const max = isPublicFeed(pathname)
-    ? RATE_LIMIT_MAX_PUBLIC_FEED
-    : RATE_LIMIT_MAX;
-  const key = isPublicFeed(pathname) ? `feed:${ip}` : ip;
+  const { key, max } = bucketFor(ip, pathname);
   const entry = rateLimitMap.get(key);
 
   if (!entry || now > entry.resetAt) {

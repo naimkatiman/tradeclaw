@@ -33,9 +33,10 @@ export class FeedError extends Error {}
 /**
  * Cached GET returning parsed JSON. Cache lives in ~/.cache/tradeclaw-audit
  * (or $TRADECLAW_AUDIT_CACHE) so re-running an audit does not re-download.
- * Windows that end in the future are not cached.
+ * Windows that end in the future are not cached. `signal` is an optional
+ * overall deadline: once it fires, nothing is retried.
  */
-async function getJson(url, { cacheable, fetchImpl, cacheDir }) {
+async function getJson(url, { cacheable, fetchImpl, cacheDir, signal: deadline }) {
   const key = createHash('sha256').update(url).digest('hex').slice(0, 32);
   const file = cacheDir ? join(cacheDir, `${key}.json`) : null;
   if (file && cacheable) {
@@ -44,7 +45,9 @@ async function getJson(url, { cacheable, fetchImpl, cacheDir }) {
   let lastErr;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const res = await fetchImpl(url, { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(20_000) });
+      const timeout = AbortSignal.timeout(20_000);
+      const signal = deadline ? AbortSignal.any([timeout, deadline]) : timeout;
+      const res = await fetchImpl(url, { headers: { 'user-agent': UA, accept: 'application/json' }, signal });
       if (res.status === 429 || res.status >= 500) {
         lastErr = new FeedError(`HTTP ${res.status} from ${new URL(url).host}`);
         await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
@@ -60,6 +63,7 @@ async function getJson(url, { cacheable, fetchImpl, cacheDir }) {
       return json;
     } catch (err) {
       lastErr = err;
+      if (deadline?.aborted) throw err;
       if (err instanceof FeedError && !/HTTP (429|5)/.test(err.message)) throw err;
     }
   }

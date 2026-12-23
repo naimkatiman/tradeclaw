@@ -27,6 +27,7 @@ export async function runAudit(calls, opts = {}) {
 /**
  * Candles for one market and window: your own candle files first, then
  * Binance for crypto, Yahoo for everything else (and as a crypto fallback).
+ * `io.signal` sets one deadline for all of it (needs Node 20.3 or newer).
  */
 export async function networkCandles(market, start, end, io, candleDir) {
   const own = candleDir?.get(market.symbol) ?? candleDir?.get(market.symbol.replace(/USDT$/, 'USD'));
@@ -50,6 +51,7 @@ export async function networkCandles(market, start, end, io, candleDir) {
       }
     } catch (err) {
       lastErr = err;
+      if (io.signal?.aborted) break;
     }
   }
   throw lastErr;

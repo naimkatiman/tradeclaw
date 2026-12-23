@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { demoCandles, demoTelegramExport, parseTelegramExport, runAudit, renderHtml, renderText, renderBadge, buildCall } from '../src/index.mjs';
+import { demoCandles, demoTelegramExport, parseTelegramExport, runAudit, renderHtml, renderText, renderBadge, buildCall, networkCandles, resolveSymbol } from '../src/index.mjs';
 import { binanceWindow, yahooWindow } from '../src/feeds.mjs';
 
 test('demo audit runs end to end and is deterministic', async () => {
@@ -88,4 +88,17 @@ test('a hold that ends on a weekend is closed, not left open', async () => {
   const a = await runAudit([call], { fetchCandles, cacheDir: null, maxHoldMs: 24 * H, costPct: 0 });
   assert.equal(a.scorecard.follower.statusCounts.timeout, 1);
   assert.equal(a.scorecard.follower.evidence.unknown, 0);
+});
+
+test('one deadline covers every source and retry when a feed hangs', async () => {
+  let asked = 0;
+  const fetchImpl = (_url, { signal }) => {
+    asked++;
+    return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+  };
+  const started = Date.now();
+  const io = { fetchImpl, cacheDir: null, signal: AbortSignal.timeout(300) };
+  await assert.rejects(networkCandles(resolveSymbol('XAUUSD'), started - 9 * 86_400_000, started - 86_400_000, io));
+  assert.equal(asked, 1);
+  assert.ok(Date.now() - started < 3000);
 });
