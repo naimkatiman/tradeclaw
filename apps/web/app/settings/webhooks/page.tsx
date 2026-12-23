@@ -151,7 +151,7 @@ function WebhookCard({
   const lastDelivery = wh.deliveryLog[0];
 
   return (
-    <Card className="hover:border-[#2a2a2a]">
+    <Card className="hover:border-[var(--border-strong)]">
       <div className="flex items-start justify-between gap-4">
         {/* Left: name + url */}
         <div className="flex-1 min-w-0">
@@ -179,7 +179,7 @@ function WebhookCard({
           <button
             onClick={() => onTest(wh.id)}
             disabled={isTesting || !wh.enabled}
-            className="px-3 py-1.5 text-xs bg-[#141414] border border-[#2a2a2a] text-[var(--text-secondary)] rounded-lg hover:border-emerald-500/30 hover:text-[var(--color-up)] transition-colors disabled:opacity-40 flex items-center gap-1.5"
+            className="px-3 py-1.5 text-xs bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-secondary)] rounded-lg hover:border-emerald-500/30 hover:text-[var(--color-up)] transition-colors disabled:opacity-40 flex items-center gap-1.5"
           >
             {isTesting ? <Spinner /> : null}
             {isTesting ? 'Testing…' : 'Test'}
@@ -299,7 +299,7 @@ function AddWebhookForm({ onAdded }: { onAdded: () => void }) {
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://discord.com/api/webhooks/… or https://hooks.slack.com/…"
             required
-            className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm font-mono text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
+            className="w-full bg-[#111] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm font-mono text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
           />
           <p className="text-xs text-[var(--text-secondary)] mt-1">
             Discord and Slack webhooks are auto-detected and formatted natively.
@@ -314,7 +314,7 @@ function AddWebhookForm({ onAdded }: { onAdded: () => void }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. My Discord Server"
-              className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
+              className="w-full bg-[#111] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
             />
           </div>
 
@@ -326,12 +326,12 @@ function AddWebhookForm({ onAdded }: { onAdded: () => void }) {
                 value={secret}
                 onChange={(e) => setSecret(e.target.value)}
                 placeholder="your-secret-key"
-                className="flex-1 bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm font-mono text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
+                className="flex-1 bg-[#111] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm font-mono text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowSecret((v) => !v)}
-                className="px-3 py-2 bg-[#141414] border border-[#2a2a2a] text-[var(--text-secondary)] rounded-lg hover:text-[var(--text-secondary)] transition-colors text-xs"
+                className="px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-secondary)] rounded-lg hover:text-[var(--text-secondary)] transition-colors text-xs"
               >
                 {showSecret ? 'Hide' : 'Show'}
               </button>

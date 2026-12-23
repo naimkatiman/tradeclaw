@@ -116,11 +116,11 @@ const PHASE_LABELS: Record<ConnectionPhase, string> = {
 
 const PHASE_COLORS: Record<ConnectionPhase, string> = {
   idle: 'var(--text-secondary)',
-  authenticating: '#a1a1aa',
-  handshake: '#a1a1aa',
-  syncing: '#06b6d4',
-  connected: '#10b981',
-  error: '#ef4444',
+  authenticating: 'var(--text-secondary)',
+  handshake: 'var(--text-secondary)',
+  syncing: 'var(--text-secondary)',
+  connected: 'var(--color-up)',
+  error: 'var(--color-down)',
 };
 
 function generateMockAccount(): MockAccount {
@@ -172,7 +172,7 @@ function ConnectionLog({ phase, broker }: { phase: ConnectionPhase; broker: stri
   if (phase === 'error') logs.push(`[${new Date().toISOString()}] ✗ Connection timeout after 30s`);
 
   return (
-    <div className="rounded-lg p-3 font-mono text-xs overflow-x-auto" style={{ background: '#0a0a0a', color: '#a1a1aa' }}>
+    <div className="rounded-lg p-3 font-mono text-xs overflow-x-auto" style={{ background: 'var(--surface-inset)', color: 'var(--text-secondary)' }}>
       {logs.length === 0 ? (
         <span className="opacity-50">Waiting for connection...</span>
       ) : (
@@ -286,14 +286,14 @@ for (const signal of signals) {
               className="rounded-xl p-4 text-left transition-all"
               style={{
                 background: selectedBroker === b.id ? 'var(--accent-muted)' : 'var(--bg-card)',
-                border: `1px solid ${selectedBroker === b.id ? 'rgba(16,185,129,0.3)' : 'var(--border)'}`,
+                border: `1px solid ${selectedBroker === b.id ? 'var(--border-strong)' : 'var(--border)'}`,
               }}
             >
               <div className="flex items-center gap-2 mb-1">
-                <span style={{ color: selectedBroker === b.id ? '#10b981' : 'var(--text-secondary)' }}>
+                <span style={{ color: selectedBroker === b.id ? 'var(--color-up)' : 'var(--text-secondary)' }}>
                   {b.icon}
                 </span>
-                <span className="text-sm font-medium" style={{ color: selectedBroker === b.id ? '#10b981' : 'var(--foreground)' }}>
+                <span className="text-sm font-medium" style={{ color: selectedBroker === b.id ? 'var(--color-up)' : 'var(--foreground)' }}>
                   {b.name}
                 </span>
               </div>
@@ -342,7 +342,7 @@ for (const signal of signals) {
                   Connection String
                 </button>
                 {showConnectionStr && (
-                  <div className="flex items-center gap-2 rounded-lg p-2 font-mono text-xs" style={{ background: '#0a0a0a', color: '#a1a1aa' }}>
+                  <div className="flex items-center gap-2 rounded-lg p-2 font-mono text-xs" style={{ background: 'var(--surface-inset)', color: 'var(--text-secondary)' }}>
                     <code className="flex-1 overflow-x-auto whitespace-nowrap">{broker.connectionString}</code>
                     <CopyButton text={broker.connectionString} />
                   </div>
@@ -355,7 +355,7 @@ for (const signal of signals) {
                   <button
                     onClick={simulate}
                     className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-[var(--foreground)] transition-all"
-                    style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
+                    style={{ background: 'var(--foreground)', color: 'var(--background)' }}
                   >
                     <Plug size={16} /> Connect
                   </button>
@@ -363,7 +363,7 @@ for (const signal of signals) {
                   <button
                     onClick={disconnect}
                     className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all"
-                    style={{ background: 'var(--sell-muted)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)' }}
+                    style={{ background: 'var(--sell-muted)', color: 'var(--color-down)', border: '1px solid var(--border-strong)' }}
                   >
                     <XCircle size={16} /> Disconnect
                   </button>
@@ -400,7 +400,7 @@ for (const signal of signals) {
             <div className="rounded-xl p-5" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
               <h3 className="text-sm font-semibold mb-4">Connection Status</h3>
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-3 h-3 rounded-full" style={{ background: PHASE_COLORS[phase], boxShadow: phase === 'connected' ? '0 0 8px rgba(16,185,129,0.5)' : 'none' }} />
+                <div className="w-3 h-3 rounded-full" style={{ background: PHASE_COLORS[phase] }} />
                 <span className="text-sm font-medium" style={{ color: PHASE_COLORS[phase] }}>
                   {PHASE_LABELS[phase]}
                 </span>
@@ -415,9 +415,9 @@ for (const signal of signals) {
                   return (
                     <div key={p} className="flex items-center gap-2">
                       <div className="w-5 h-5 rounded-full flex items-center justify-center text-xs" style={{
-                        background: done ? 'rgba(16,185,129,0.2)' : 'var(--glass-bg)',
-                        color: done ? '#10b981' : 'var(--text-secondary)',
-                        border: active ? '2px solid #a1a1aa' : '1px solid var(--border)',
+                        background: done ? 'var(--surface-inset)' : 'var(--glass-bg)',
+                        color: done ? 'var(--color-up)' : 'var(--text-secondary)',
+                        border: active ? '2px solid var(--text-secondary)' : '1px solid var(--border)',
                       }}>
                         {done && !active ? '✓' : i + 1}
                       </div>
@@ -457,7 +457,7 @@ for (const signal of signals) {
             )}
 
             {/* What this would look like in production */}
-            <div className="rounded-xl p-5" style={{ background: 'rgba(168,85,247,0.06)', border: '1px solid rgba(168,85,247,0.15)' }}>
+            <div className="rounded-xl p-5" style={{ background: 'var(--surface-inset)', border: '1px solid var(--border-strong)' }}>
               <h3 className="text-sm font-semibold mb-2 text-[var(--foreground)]">What a Real Adapter Would Still Need</h3>
               <ul className="text-xs space-y-1.5" style={{ color: 'var(--text-secondary)' }}>
                 <li>Authenticate to a separately implemented {broker.name} adapter</li>
@@ -484,7 +484,7 @@ for (const signal of signals) {
           <p className="text-xs mb-4" style={{ color: 'var(--text-secondary)' }}>
             This example only logs candidates. It does not connect to a broker or place an order.
           </p>
-          <div className="rounded-lg p-4 font-mono text-xs overflow-x-auto" style={{ background: '#0a0a0a', color: '#a1a1aa' }}>
+          <div className="rounded-lg p-4 font-mono text-xs overflow-x-auto" style={{ background: 'var(--surface-inset)', color: 'var(--text-secondary)' }}>
             <pre>{integrationExample}</pre>
           </div>
           <div className="flex justify-end mt-2">

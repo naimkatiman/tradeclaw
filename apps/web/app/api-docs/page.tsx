@@ -55,7 +55,7 @@ export default function ApiDocsPage() {
     : [];
 
   const methodColors: Record<string, string> = {
-    GET: 'bg-emerald-600',
+    GET: 'bg-emerald-700',
     POST: 'bg-blue-600',
     PUT: 'bg-zinc-600',
     DELETE: 'bg-rose-600',

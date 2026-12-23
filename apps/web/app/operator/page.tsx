@@ -58,7 +58,7 @@ function SignedOutPreview() {
   return (
     <main className="min-h-screen bg-[var(--background)] px-4 py-10 text-[var(--foreground)] sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-6xl flex-col gap-8">
-        <section className="rounded-3xl border border-[var(--border)] bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-8 ">
+        <section className="rounded-3xl border border-[var(--border)] bg-[var(--bg-card)] p-8 ">
           <p className="text-xs font-semibold text-[var(--color-up)]">
             Operator preview
           </p>
@@ -141,7 +141,7 @@ export default async function OperatorPage() {
   return (
     <main className="min-h-screen bg-[var(--background)] px-4 py-8 text-[var(--foreground)] sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-7xl flex-col gap-6">
-        <section className="rounded-3xl border border-[var(--border)] bg-gradient-to-br from-white/[0.06] to-white/[0.02] p-6 sm:p-8">
+        <section className="rounded-3xl border border-[var(--border)] bg-[var(--bg-card)] p-6 sm:p-8">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="space-y-4">
               <p className="text-xs font-semibold text-[var(--color-up)]">

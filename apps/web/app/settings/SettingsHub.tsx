@@ -85,7 +85,7 @@ function SignOutButton() {
         void signOut();
       }}
       disabled={busy}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#141414] border border-[#2a2a2a] text-[var(--text-secondary)] rounded-lg hover:border-rose-500/30 hover:text-[var(--color-down)] transition-colors disabled:opacity-40"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-secondary)] rounded-lg hover:border-rose-500/30 hover:text-[var(--color-down)] transition-colors disabled:opacity-40"
     >
       <LogOut className="h-3.5 w-3.5" />
       {busy ? 'Signing out…' : 'Sign out'}
@@ -187,7 +187,7 @@ function AnonymousState() {
         </Link>
         <Link
           href="/"
-          className="px-4 py-2 bg-[#141414] border border-[#2a2a2a] text-[var(--text-secondary)] text-xs rounded-lg hover:border-[var(--border)] transition-colors"
+          className="px-4 py-2 bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-secondary)] text-xs rounded-lg hover:border-[var(--border)] transition-colors"
         >
           Back home
         </Link>

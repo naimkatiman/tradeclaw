@@ -57,7 +57,7 @@ export default function LiveWidgetEmbed() {
 
   if (signals.length === 0) {
     return (
-      <div className="flex items-center justify-center h-full bg-zinc-950 text-zinc-500 text-xs">
+      <div className="flex items-center justify-center h-full bg-zinc-950 text-zinc-400 text-xs">
         Loading signals…
       </div>
     );

@@ -245,21 +245,11 @@ export function NotionClient() {
   return (
     <main className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       {/* Hero */}
-      <section className="relative pt-32 pb-20 px-4 text-center overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-zinc-500/5 via-transparent to-transparent" />
+      <section className="relative px-4 pb-14 pt-16 text-center">
         <div className="relative max-w-3xl mx-auto">
-          {/* Notion-style icon */}
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-[var(--surface-raised)] border border-[var(--border)] mb-8">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--foreground)]">
-              <ellipse cx="12" cy="5" rx="9" ry="3" />
-              <path d="M3 5v14a9 3 0 0 0 18 0V5" />
-              <path d="M3 12a9 3 0 0 0 18 0" />
-            </svg>
-          </div>
-
           <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight mb-4">
             Export TradeClaw Signals to{' '}
-            <span className="text-[var(--text-secondary)]">Notion</span>
+            Notion
           </h1>
           <p className="text-lg text-[var(--text-secondary)] max-w-xl mx-auto mb-8">
             Sync your trading signals to a Notion database. Filter by pair, direction, and confidence. Automate with cron or webhooks.

@@ -163,23 +163,33 @@ volumes:
         <ol className="space-y-3 text-sm text-[var(--text-secondary)]">
           <li className="flex gap-3">
             <span className="text-[var(--foreground)] font-mono font-semibold shrink-0">1.</span>
-            Fork the <a href="https://github.com/naimkatiman/tradeclaw" className="text-link text-[var(--foreground)]" target="_blank" rel="noopener noreferrer">tradeclaw repo</a> to your GitHub account.
+            <span className="min-w-0">
+              Fork the <a href="https://github.com/naimkatiman/tradeclaw" className="text-link text-[var(--foreground)]" target="_blank" rel="noopener noreferrer">tradeclaw repo</a> to your GitHub account.
+            </span>
           </li>
           <li className="flex gap-3">
             <span className="text-[var(--foreground)] font-mono font-semibold shrink-0">2.</span>
-            Create a new Railway project and choose <strong className="text-[var(--foreground)]">&quot;Deploy from GitHub repo&quot;</strong>.
+            <span className="min-w-0">
+              Create a new Railway project and choose <strong className="text-[var(--foreground)]">&quot;Deploy from GitHub repo&quot;</strong>.
+            </span>
           </li>
           <li className="flex gap-3">
             <span className="text-[var(--foreground)] font-mono font-semibold shrink-0">3.</span>
-            Add a <strong className="text-[var(--foreground)]">PostgreSQL</strong> and <strong className="text-[var(--foreground)]">Redis</strong> plugin from the Railway dashboard.
+            <span className="min-w-0">
+              Add a <strong className="text-[var(--foreground)]">PostgreSQL</strong> and <strong className="text-[var(--foreground)]">Redis</strong> plugin from the Railway dashboard.
+            </span>
           </li>
           <li className="flex gap-3">
             <span className="text-[var(--foreground)] font-mono font-semibold shrink-0">4.</span>
-            Set environment variables in Railway&apos;s Variables panel (see <a href="/docs/configuration" className="text-link text-[var(--foreground)]">Configuration</a>).
+            <span className="min-w-0">
+              Set environment variables in Railway&apos;s Variables panel (see <a href="/docs/configuration" className="text-link text-[var(--foreground)]">Configuration</a>).
+            </span>
           </li>
           <li className="flex gap-3">
             <span className="text-[var(--foreground)] font-mono font-semibold shrink-0">5.</span>
-            Railway injects <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1 py-0.5 rounded text-xs">DATABASE_URL</code> and <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1 py-0.5 rounded text-xs">REDIS_URL</code> automatically from the plugins.
+            <span className="min-w-0">
+              Railway injects <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1 py-0.5 rounded text-xs">DATABASE_URL</code> and <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1 py-0.5 rounded text-xs">REDIS_URL</code> automatically from the plugins.
+            </span>
           </li>
         </ol>
       </section>

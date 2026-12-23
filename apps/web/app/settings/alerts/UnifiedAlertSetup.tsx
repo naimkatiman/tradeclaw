@@ -322,7 +322,7 @@ export default function UnifiedAlertSetup() {
                       className={`text-xs font-mono font-semibold px-2.5 py-1 rounded border transition-colors ${
                         rule.enabled
                           ? 'text-[var(--color-up)] border-emerald-500/30 bg-emerald-500/5'
-                          : 'text-[var(--text-secondary)] border-[#2a2a2a]'
+                          : 'text-[var(--text-secondary)] border-[var(--border-strong)]'
                       }`}
                       aria-label={rule.enabled ? 'Disable rule' : 'Enable rule'}
                     >

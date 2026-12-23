@@ -168,19 +168,19 @@ export default function EmbeddingPage() {
             </div>
           </div>
           <div className="p-5 rounded-xl border border-zinc-200 bg-white">
-            <p className="text-xs text-[var(--text-secondary)] mb-3 font-medium">Light Theme</p>
+            <p className="text-xs text-zinc-600 mb-3 font-medium">Light Theme</p>
             <div className="space-y-1.5">
               <div className="flex justify-between text-sm">
-                <span className="text-[var(--text-secondary)]">Background</span>
-                <span className="font-mono text-[var(--text-secondary)]">#ffffff</span>
+                <span className="text-zinc-600">Background</span>
+                <span className="font-mono text-zinc-600">#ffffff</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-[var(--text-secondary)]">Border</span>
-                <span className="font-mono text-[var(--text-secondary)]">zinc-200</span>
+                <span className="text-zinc-600">Border</span>
+                <span className="font-mono text-zinc-600">zinc-200</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-[var(--text-secondary)]">Accent</span>
-                <span className="font-mono text-[var(--foreground)]">#059669</span>
+                <span className="text-zinc-600">Accent</span>
+                <span className="font-mono text-zinc-900">#059669</span>
               </div>
             </div>
           </div>

@@ -123,7 +123,7 @@ export function LocalizedLanding({ t, locale }: { t: Translations; locale: Local
       </section>
 
       <section id="deploy" className="px-4 pb-24 pt-16 sm:px-6 lg:px-10">
-        <div className="mx-auto grid max-w-[1360px] gap-x-12 gap-y-10 border-t border-[var(--border-strong)] pt-8 lg:grid-cols-[1fr_1fr]">
+        <div className="mx-auto grid max-w-[1360px] grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 border-t border-[var(--border-strong)] pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div>
             <p className="text-sm text-[var(--text-secondary)]">{t.deploy.badge}</p>
             <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-[-0.025em] sm:text-4xl rtl:tracking-normal">

@@ -578,7 +578,7 @@ export default function ResearchPage() {
               <p className="mt-3 max-w-[70ch] text-base text-[var(--text-secondary)]">
                 Each entry links its committed machine-readable artifact and the final verdict memo. The
                 registered experiment ledger is the{' '}
-                <ExternalLink href={REGISTRY_URL}>append-only experiment registry</ExternalLink>. The live
+                <ExternalLink href={REGISTRY_URL} className="pointer-coarse:min-h-11">append-only experiment registry</ExternalLink>. The live
                 modeled-cost signal result is on the{' '}
                 <a href="/track-record" className="text-link">
                   track record

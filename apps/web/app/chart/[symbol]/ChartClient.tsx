@@ -36,18 +36,19 @@ export default function ChartClient({ symbol }: ChartClientProps) {
     <div className="min-h-[100dvh] bg-[var(--background)] text-[var(--foreground)] flex flex-col">
       {/* Nav */}
       <nav className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--background)]">
-        <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="flex items-center gap-1.5 shrink-0">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <Link href="/" className="flex min-h-11 shrink-0 items-center gap-1.5">
               <TradeClawLogo className="h-4 w-4 shrink-0" id="chart" />
-              <span className="text-sm font-semibold">Trade<span className="text-[var(--color-up)]">Claw</span></span>
+              <span className="text-sm font-semibold">Trade<span className="text-[var(--brand)]">Claw</span></span>
             </Link>
 
             {/* Symbol selector */}
             <select
               value={selectedSymbol}
               onChange={(e) => setSelectedSymbol(e.target.value)}
-              className="bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg px-3 py-1.5 text-sm font-mono text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
+              aria-label="Symbol"
+              className="field min-h-11 min-w-0 flex-1 text-ellipsis"
             >
               {SYMBOLS.map((s) => (
                 <option key={s.symbol} value={s.symbol} className="bg-[var(--bg-card)]">
@@ -57,11 +58,11 @@ export default function ChartClient({ symbol }: ChartClientProps) {
             </select>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-[var(--text-secondary)] font-mono">
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="hidden text-[var(--text-secondary)] sm:inline">
               {symbolConfig.name}
             </span>
-            <Link href="/dashboard" className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-secondary)] transition-colors">
+            <Link href="/dashboard" className="text-link inline-flex min-h-11 items-center">
               Signals →
             </Link>
           </div>

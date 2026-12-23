@@ -657,6 +657,20 @@ html:not(.dark) .text-white\/20 { color: rgb(0 0 0 / 0.3); }
   .segmented > button {
     min-height: 2.75rem;
   }
+
+  /* Every control in the page body is finger-sized unless it opts out. */
+  :where(main, body) :where(button:not([role='switch']), select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden'])) {
+    min-height: 2.75rem;
+  }
+
+  :where(main) a:where(.inline-flex, [class*='px-4'], [class*='px-5']) {
+    min-height: 2.75rem;
+  }
+
+  :where(main) a:where([class*='px-4'], [class*='px-5']):where(:not(.flex, .grid, .block)) {
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 /* Reduced motion: nothing moves, and nothing waits for an animation to show. */

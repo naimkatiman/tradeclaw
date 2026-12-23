@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
-import { Search, ExternalLink, BookOpen, Star, Share2 } from "lucide-react";
+import { Search, ExternalLink, Star, Share2 } from "lucide-react";
 import {
   glossaryTerms,
   CATEGORIES,
@@ -161,18 +161,11 @@ export default function GlossaryClient() {
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <PageNavBar />
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-[var(--border)]">
-        <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 via-transparent to-transparent" />
-        <div className="relative max-w-6xl mx-auto px-4 py-16 sm:py-20 text-center">
-          <div className="inline-flex items-center gap-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-sm text-[var(--color-up)] mb-6">
-            <BookOpen className="w-4 h-4" />
-            <span className="font-medium">50 Terms</span>
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight mb-4">
-            Trading{" "}
-            <span className="text-[var(--color-up)]">Glossary</span>
-          </h1>
-          <p className="text-lg text-[var(--text-secondary)] max-w-2xl mx-auto">
+      <section className="border-b border-[var(--border)]">
+        <div className="mx-auto max-w-6xl px-4 py-10">
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Trading Glossary</h1>
+          <p className="mt-2 text-lg">50 Terms</p>
+          <p className="mt-3 max-w-[70ch] text-base text-[var(--text-secondary)]">
             Every concept you need to master trading signals, risk management,
             and strategy development &mdash; explained with how TradeClaw puts
             each one to work.
@@ -203,7 +196,7 @@ export default function GlossaryClient() {
                 key={letter}
                 onClick={() => isAvailable && handleLetterClick(letter)}
                 disabled={!isAvailable}
-                className={`w-8 h-8 rounded-md text-xs font-semibold transition-all ${
+                className={`h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11 rounded-md text-xs font-semibold transition-all ${
                   isActive
                     ? "bg-[var(--foreground)] text-[var(--background)]"
                     : isAvailable
@@ -289,7 +282,7 @@ export default function GlossaryClient() {
           <div className="space-y-10">
             {grouped.map(([letter, terms]) => (
               <section key={letter}>
-                <div className="sticky top-0 z-10 bg-zinc-950/95 pb-3 pt-2">
+                <div className="sticky top-0 z-10 bg-[var(--background)] pb-3 pt-2">
                   <h2 className="text-2xl font-semibold text-[var(--color-up)]">
                     {letter}
                   </h2>
@@ -306,7 +299,7 @@ export default function GlossaryClient() {
 
         {/* GitHub CTA */}
         <section className="mt-16 mb-8 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-8 text-center">
-          <Star className="w-8 h-8 text-[var(--color-up)] mx-auto mb-4" />
+          <Star className="h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11 text-[var(--color-up)] mx-auto mb-4" />
           <h2 className="text-xl font-semibold text-[var(--foreground)] mb-2">
             Built in the Open
           </h2>
