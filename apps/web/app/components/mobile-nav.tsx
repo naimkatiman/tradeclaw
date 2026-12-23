@@ -251,7 +251,7 @@ export function MobileNav() {
                           className={`flex min-h-[52px] items-center gap-3 rounded-sm border px-3 py-3 transition-colors ${active ? 'border-[var(--brand)]/30 bg-[var(--brand-soft)] text-[var(--brand)]' : 'border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border)] hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]'}`}
                         >
                           <span className="shrink-0">{item.icon}</span>
-                          <span className="truncate text-sm font-medium">{label}</span>
+                          <span className="min-w-0 leading-tight text-sm font-medium">{label}</span>
                         </Link>
                       );
                     })}
