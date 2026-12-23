@@ -175,7 +175,7 @@ export async function ProofHero() {
   return (
     <section
       data-testid="proof-hero"
-      className="mx-auto grid max-w-[1360px] items-start gap-x-12 gap-y-10 px-4 pb-16 pt-6 sm:px-6 sm:pt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:px-10"
+      className="mx-auto grid max-w-[1360px] items-start gap-x-12 gap-y-8 px-4 pb-16 pt-6 sm:px-6 sm:pt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:px-10"
     >
       <div className="lg:pt-4">
         <p className="text-sm text-[var(--text-secondary)]">
@@ -207,16 +207,9 @@ export async function ProofHero() {
             Self-host TradeClaw
           </a>
         </div>
-
-        <p className="mt-6 max-w-[56ch] text-base text-[var(--text-secondary)]">
-          <HeroDescription ledgerState={ledgerState} trades={trades} />
-        </p>
-        <p className="mt-4 text-sm text-[var(--text-secondary)]">
-          Self-hosted, MIT licensed, open data.
-        </p>
       </div>
 
-      <div className="lab-plate -mx-4 border-x-0 sm:mx-0 sm:border-x">
+      <div className="lab-plate -mx-4 border-x-0 sm:mx-0 sm:border-x lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 pt-4 sm:px-6 sm:pt-5">
           <h2 className="text-base font-semibold">What costs did to the record</h2>
           <a
@@ -292,6 +285,16 @@ export async function ProofHero() {
             instead of placeholder results.
           </p>
         )}
+      </div>
+
+      {/* After the evidence on phones, beside it on wide screens. */}
+      <div>
+        <p className="max-w-[56ch] text-base text-[var(--text-secondary)]">
+          <HeroDescription ledgerState={ledgerState} trades={trades} />
+        </p>
+        <p className="mt-4 text-sm text-[var(--text-secondary)]">
+          Self-hosted, MIT licensed, open data.
+        </p>
       </div>
     </section>
   );

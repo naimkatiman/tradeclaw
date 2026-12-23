@@ -570,7 +570,7 @@ export function TrackRecordClient() {
               {stats ? numberFormatter.format(stats.resolved) : '—'}
             </p>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 text-lg font-medium">
-              {t.header.resolvedSignals}
+              <span className="inline-block first-letter:uppercase">{t.header.resolvedSignals}</span>
               <InfoHint text={t.hints.resolved} label={t.header.resolvedHelp} />
             </p>
             <p className="text-sm text-[var(--text-secondary)]">
@@ -639,7 +639,7 @@ export function TrackRecordClient() {
                 ] as const).map(([label, value, hint, tooltip]) => (
                   <div key={label} className="flex flex-col">
                     <dt className="text-xs">
-                      {label} <InfoHint text={tooltip} label={formatMessage(t.aria.whatMeans, { label })} />
+                      <span className="inline-block first-letter:uppercase">{label}</span> <InfoHint text={tooltip} label={formatMessage(t.aria.whatMeans, { label })} />
                     </dt>
                     <dd className="order-first text-xl font-semibold">{numberFormatter.format(value)}</dd>
                     <dd className="text-xs text-[var(--text-secondary)]">{hint}</dd>
@@ -1074,7 +1074,7 @@ function Figure({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-[var(--border)] py-2.5">
       <dt className="text-sm">
-        {label} <InfoHint text={tooltip} label={formatMessage(t.aria.whatMeans, { label })} />
+        <span className="inline-block first-letter:uppercase">{label}</span> <InfoHint text={tooltip} label={formatMessage(t.aria.whatMeans, { label })} />
         <span className="block text-xs text-[var(--text-secondary)]">{hint}</span>
       </dt>
       <dd className={`text-xl font-semibold ${tone}`}><bdi dir="ltr">{value}</bdi></dd>

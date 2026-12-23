@@ -20,9 +20,11 @@ interface CandidateMapProps {
   upLabel: string;
   downLabel: string;
   axisLabel: string;
+  /** Still loading: the counts are not known yet, so none is shown. */
+  pending?: boolean;
 }
 
-export function CandidateMap({ signals, upLabel, downLabel, axisLabel }: CandidateMapProps) {
+export function CandidateMap({ signals, upLabel, downLabel, axisLabel, pending = false }: CandidateMapProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const pad = 14;
   const plotW = Math.max(1, width - pad * 2);
@@ -43,8 +45,9 @@ export function CandidateMap({ signals, upLabel, downLabel, axisLabel }: Candida
     });
   const deepest = Math.max(1, ...stacks.values());
   const step = Math.min(13, (BASE - 26) / deepest);
-  const up = signals.filter((s) => s.direction === 'BUY').length;
-  const down = signals.length - up;
+  const upCount = signals.filter((s) => s.direction === 'BUY').length;
+  const up = pending ? '…' : upCount;
+  const down = pending ? '…' : signals.length - upCount;
 
   return (
     <div ref={ref} dir="ltr" className="relative" style={{ height: HEIGHT }}>

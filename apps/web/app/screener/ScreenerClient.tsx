@@ -511,7 +511,7 @@ export default function ScreenerClient() {
             ],
             [
               copy.stats.bias,
-              [meta?.mostBullish && `▲ ${meta.mostBullish}`, meta?.mostBearish && `▼ ${meta.mostBearish}`].filter(Boolean).join('  ')
+              [meta?.mostBullish && `▲\u00a0${meta.mostBullish}`, meta?.mostBearish && `▼\u00a0${meta.mostBearish}`].filter(Boolean).join('  ')
                 || (loading && !meta ? '…' : '—'),
               '',
             ],

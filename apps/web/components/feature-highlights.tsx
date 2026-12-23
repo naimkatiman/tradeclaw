@@ -23,11 +23,11 @@ export function HintBadge({ label, className = '' }: HintBadgeProps) {
         onMouseLeave={() => setOpen(false)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] text-xs font-medium text-[var(--text-secondary)] transition-colors after:absolute after:-inset-3 hover:text-[var(--foreground)]"
+        className="-m-3 flex h-11 w-11 shrink-0 items-center justify-center text-[var(--text-secondary)] hover:text-[var(--foreground)]"
         aria-label={label}
         type="button"
       >
-        ?
+        <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full border border-[var(--border-strong)] text-xs font-medium">?</span>
       </button>
       {open && (
         <span

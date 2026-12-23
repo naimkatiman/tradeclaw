@@ -615,6 +615,7 @@ export function DashboardClient({ initialSignals, initialSyntheticSymbols }: { i
                 upLabel={t.common.bias.bull}
                 downLabel={t.common.bias.bear}
                 axisLabel={t.history.ruleScore}
+                pending={pendingFigures}
               />
               <p className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
                 <span>{t.history.ruleScore}</span>
