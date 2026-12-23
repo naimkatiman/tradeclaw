@@ -610,6 +610,9 @@ export function TrackRecordClient() {
                 tooltip={t.hints.streak}
               />
             </dl>
+            <p className="mt-4 text-sm text-[var(--text-secondary)]" data-testid="headline-disclosure">
+              {t.header.headlineDisclosure}
+            </p>
             {resolutionHeartbeat && (
               <p className="mt-3 text-sm text-[var(--text-secondary)]">
                 {t.header.latestOutcome}: {resolutionHeartbeat.ageLabel}
@@ -621,6 +624,7 @@ export function TrackRecordClient() {
             <h2 className="text-base font-semibold">
               {t.stats.averagePnl}, {t.stats.averagePnlHint.toLocaleLowerCase(language)}
             </h2>
+            <p className="text-sm font-medium">{t.stats.beforeSizingAndCosts}</p>
             <p className="mb-3 text-xs text-[var(--text-secondary)]">
               {formatMessage(t.sections.symbolsCharted, {
                 count: numberFormatter.format((leaderboard?.assets ?? []).filter(a => a.resolved24h > 0).length),
@@ -629,7 +633,7 @@ export function TrackRecordClient() {
             {leaderboard && leaderboard.assets.some(a => a.resolved24h > 0) ? (
               <SymbolOutcomesChart
                 assets={leaderboard.assets}
-                title={`${t.sections.perSymbol}: ${t.stats.averagePnl}`}
+                title={`${t.sections.perSymbol}: ${t.stats.averagePnl}. ${t.stats.beforeSizingAndCosts}`}
                 countLabel={t.header.resolvedSignals}
               />
             ) : loading ? (
@@ -1047,13 +1051,10 @@ export function TrackRecordClient() {
           </div>
         </section>
 
-        {/* What is counted, and what the figures are not */}
+        {/* What is counted */}
         <section className="mt-16 grid gap-x-12 gap-y-4 border-t border-[var(--border-strong)] pt-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <h2 className="text-xl font-semibold tracking-[-0.015em]">{t.sections.population}</h2>
-          <div className="max-w-[72ch] space-y-4 text-base text-[var(--text-secondary)]">
-            <p>{t.header.headlineDisclosure}</p>
-            <p>{t.populationBody}</p>
-          </div>
+          <p className="max-w-[72ch] text-base text-[var(--text-secondary)]">{t.populationBody}</p>
         </section>
       </main>
     </div>

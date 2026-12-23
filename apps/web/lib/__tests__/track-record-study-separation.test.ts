@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { getTrackRecordTranslations } from '../product-i18n/track-record';
 
 function source(path: string): string {
   return readFileSync(resolve(__dirname, '../..', path), 'utf8');
@@ -30,6 +31,30 @@ describe('track-record evidence-surface separation', () => {
     expect(study).toContain("value={hasSizedStudy && summary ? signedPercent(language, summary.totalReturn) : '—'}");
     expect(record).toContain('<EvidenceSurfaceNav active="record" />');
     expect(controls).toContain("href: '/track-record/study'");
+  });
+
+  it('says what the headline figures leave out, between the figures and the risk note', () => {
+    const record = source('app/track-record/TrackRecordClient.tsx');
+    const disclosure = record.indexOf('{t.header.headlineDisclosure}');
+
+    expect(disclosure).toBeGreaterThan(record.indexOf('label={t.header.priceMoveSum}'));
+    expect(disclosure).toBeLessThan(record.indexOf('{t.header.riskBody}'));
+    expect(record.split('t.header.headlineDisclosure')).toHaveLength(2);
+  });
+
+  it.each([
+    ['en', 'before sizing or costs'],
+    ['es', 'antes del tamaño y los costes'],
+    ['zh', '仓位和成本之前'],
+    ['ms', 'sebelum saiz dan kos'],
+    ['ar', 'قبل التحجيم والتكاليف'],
+  ] as const)('labels the average price-move chart as before costs in %s', (locale, words) => {
+    const copy = getTrackRecordTranslations(locale);
+    const record = source('app/track-record/TrackRecordClient.tsx');
+
+    expect(copy.stats.beforeSizingAndCosts.toLowerCase()).toBe(words);
+    expect(copy.header.headlineDisclosure).toContain(words);
+    expect(record).toContain('>{t.stats.beforeSizingAndCosts}</p>');
   });
 
   it('keeps each route metadata inside its own evidence boundary', () => {

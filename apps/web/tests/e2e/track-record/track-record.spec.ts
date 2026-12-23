@@ -120,6 +120,25 @@ test.describe('Track Record page', () => {
     await expect(canvas.or(noEvidence)).toBeVisible({ timeout: 20_000 });
   });
 
+  // The limits of a figure stay in sight, in reading order, on phones too.
+  test('headline figures are followed by what they leave out, then the risk note', async ({ page }) => {
+    await dismissStarMilestoneModal(page);
+    await page.goto('/track-record');
+    await dismissStarMilestoneModal(page);
+
+    const main = page.getByRole('main');
+    const disclosure = page.getByTestId('headline-disclosure');
+    await expect(disclosure).toBeVisible({ timeout: 15_000 });
+    await expect(disclosure).toContainText('before sizing or costs; it is not a portfolio return');
+    await expect(main.getByText('Before sizing or costs', { exact: true })).toBeVisible();
+
+    const figures = await main.locator('dl').first().boundingBox();
+    const text = await disclosure.boundingBox();
+    const risk = await main.getByText(/^Risk notice:/).first().boundingBox();
+    expect(text!.y - (figures!.y + figures!.height)).toBeLessThan(40);
+    expect(text!.y).toBeLessThan(risk!.y);
+  });
+
   test('prospective alpha ledger stays separate and collecting evidence', async ({ page }) => {
     await dismissStarMilestoneModal(page);
     await page.goto('/track-record/alpha');

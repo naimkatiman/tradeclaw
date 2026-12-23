@@ -72,6 +72,7 @@ export interface TrackRecordTranslations {
     resolvedHint: string;
     averagePnl: string;
     averagePnlHint: string;
+    beforeSizingAndCosts: string;
     priceMoveSum: string;
     priceMoveSumHint: string;
     streak: string;
@@ -185,7 +186,7 @@ const en: TrackRecordTranslations = {
     eligible: 'Eligible rows for every tracked symbol in the current archive.',
   },
   stats: {
-    resolved: 'Resolved', resolvedHint: 'Usable 24h OHLCV outcome', averagePnl: 'Avg P&L', averagePnlHint: 'Per resolved signal',
+    resolved: 'Resolved', resolvedHint: 'Usable 24h OHLCV outcome', averagePnl: 'Avg P&L', averagePnlHint: 'Per resolved signal', beforeSizingAndCosts: 'Before sizing or costs',
     priceMoveSum: 'Sum of price moves', priceMoveSumHint: 'Raw sum of per-signal market %', streak: 'Streak',
     streakHint: 'Consecutive resolved', streakLosses: '{count} losses in a row, latest first', streakWins: '{count} wins in a row, latest first', unusableOutcome: 'No usable 24h outcome',
     unusableOutcomeHint: 'Missing/zero force-expiry placeholder', gateBlocked: 'Gate-blocked',
@@ -259,7 +260,7 @@ const es: TrackRecordTranslations = {
     eligible: 'Filas elegibles para cada símbolo seguido en el archivo actual.',
   },
   stats: {
-    resolved: 'Resueltas', resolvedHint: 'Resultado OHLCV utilizable a 24 h', averagePnl: 'P&L medio', averagePnlHint: 'Por señal resuelta',
+    resolved: 'Resueltas', resolvedHint: 'Resultado OHLCV utilizable a 24 h', averagePnl: 'P&L medio', averagePnlHint: 'Por señal resuelta', beforeSizingAndCosts: 'Antes del tamaño y los costes',
     priceMoveSum: 'Suma de movimientos', priceMoveSumHint: 'Suma bruta del % de mercado por señal', streak: 'Racha',
     streakHint: 'Resoluciones consecutivas', streakLosses: '{count} pérdidas seguidas, desde la más reciente', streakWins: '{count} aciertos seguidos, desde el más reciente', unusableOutcome: 'Sin resultado utilizable a 24 h',
     unusableOutcomeHint: 'Marcador de vencimiento forzado ausente o cero', gateBlocked: 'Bloqueadas por el filtro',
@@ -330,7 +331,7 @@ const zh: TrackRecordTranslations = {
     broadcast: '仅含门槛批准的信号；决定记录始于 2026-06-10。', eligible: '当前存档中每个跟踪品种的符合条件记录。',
   },
   stats: {
-    resolved: '已解析', resolvedHint: '可用的 24 小时 OHLCV 结果', averagePnl: '平均盈亏', averagePnlHint: '每条已解析信号',
+    resolved: '已解析', resolvedHint: '可用的 24 小时 OHLCV 结果', averagePnl: '平均盈亏', averagePnlHint: '每条已解析信号', beforeSizingAndCosts: '仓位和成本之前',
     priceMoveSum: '价格变动总和', priceMoveSumHint: '每条信号市场百分比的原始总和', streak: '连续记录', streakHint: '连续已解析结果', streakLosses: '从最近一次算起连续 {count} 次亏损', streakWins: '从最近一次算起连续 {count} 次盈利',
     unusableOutcome: '无可用 24 小时结果', unusableOutcomeHint: '缺失或零值强制到期占位', gateBlocked: '被门槛拦截',
     gateBlockedHint: '风险过滤器拒绝入场', pending: '待定', pendingHint: '仍处于 24 小时窗口内',
@@ -400,7 +401,7 @@ const ms: TrackRecordTranslations = {
     broadcast: 'Isyarat diluluskan gerbang sahaja; keputusan direkodkan sejak 2026-06-10.', eligible: 'Baris layak bagi setiap simbol dijejak dalam arkib semasa.',
   },
   stats: {
-    resolved: 'Diselesaikan', resolvedHint: 'Hasil OHLCV 24 jam yang boleh digunakan', averagePnl: 'Purata P&L', averagePnlHint: 'Setiap isyarat diselesaikan',
+    resolved: 'Diselesaikan', resolvedHint: 'Hasil OHLCV 24 jam yang boleh digunakan', averagePnl: 'Purata P&L', averagePnlHint: 'Setiap isyarat diselesaikan', beforeSizingAndCosts: 'Sebelum saiz dan kos',
     priceMoveSum: 'Jumlah pergerakan harga', priceMoveSumHint: 'Jumlah mentah % pasaran setiap isyarat', streak: 'Rentetan',
     streakHint: 'Hasil diselesaikan berturut-turut', streakLosses: '{count} kerugian berturut-turut, bermula yang terkini', streakWins: '{count} kemenangan berturut-turut, bermula yang terkini', unusableOutcome: 'Tiada hasil 24 jam boleh guna',
     unusableOutcomeHint: 'Pemegang tempat tamat paksa hilang atau sifar', gateBlocked: 'Disekat gerbang',
@@ -471,7 +472,7 @@ const ar: TrackRecordTranslations = {
     broadcast: 'الإشارات المعتمدة من البوابة فقط؛ القرارات مسجلة منذ 2026-06-10.', eligible: 'الصفوف المؤهلة لكل رمز متابع في الأرشيف الحالي.',
   },
   stats: {
-    resolved: 'محسومة', resolvedHint: 'نتيجة OHLCV صالحة خلال 24 ساعة', averagePnl: 'متوسط الربح/الخسارة', averagePnlHint: 'لكل إشارة محسومة',
+    resolved: 'محسومة', resolvedHint: 'نتيجة OHLCV صالحة خلال 24 ساعة', averagePnl: 'متوسط الربح/الخسارة', averagePnlHint: 'لكل إشارة محسومة', beforeSizingAndCosts: 'قبل التحجيم والتكاليف',
     priceMoveSum: 'مجموع تحركات السعر', priceMoveSumHint: 'المجموع الخام لنسبة حركة السوق لكل إشارة', streak: 'السلسلة',
     streakHint: 'نتائج محسومة متتالية', streakLosses: 'خسائر متتالية بدءًا من الأحدث: {count}', streakWins: 'نتائج رابحة متتالية بدءًا من الأحدث: {count}', unusableOutcome: 'لا توجد نتيجة صالحة خلال 24 ساعة',
     unusableOutcomeHint: 'عنصر انتهاء قسري مفقود أو صفري', gateBlocked: 'محجوبة بالبوابة',
