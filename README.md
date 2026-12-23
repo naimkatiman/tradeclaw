@@ -324,6 +324,10 @@ docs/research            Pre-registered experiments and JSON artifacts
 scripts/research         Read-only recost / regime / slow-gate helpers
 ```
 
+## Who runs this
+
+I'm Naim Katiman. I work at a forex broker, in client and introducing broker (IB) relations. TradeClaw is my own open source project. The signal audit runs the same checks on every channel, and you can rerun any result yourself from the code.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [good first issues](https://github.com/naimkatiman/tradeclaw/labels/good%20first%20issue).
