@@ -24,6 +24,80 @@ const r2 = (x: number | null | undefined) => (x == null ? '–' : `${x >= 0 ? '+
 const pct = (x: number | null | undefined) => (x == null ? '–' : `${Math.round(x * 100)}%`);
 const sgnPct = (x: number | null | undefined) => (x == null ? '–' : `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)}%`);
 
+interface Side {
+  avgGrossR: number | null;
+  avgNetR: number | null;
+}
+
+/**
+ * The gap as a picture: for each way of filling the calls, the average result
+ * before costs (open mark) and after them (filled mark), on one R axis.
+ */
+function GapChart({ posted, follower }: { posted: Side; follower: Side }) {
+  const rows = [
+    { label: 'As posted', side: posted },
+    { label: 'As a follower', side: follower },
+  ];
+  const values = rows.flatMap(({ side }) => [side.avgGrossR, side.avgNetR]).filter((v): v is number => v != null);
+  if (values.length === 0) return null;
+  const lo = Math.min(0, ...values);
+  const hi = Math.max(0, ...values);
+  const span = hi - lo || 1;
+  const at = (value: number) => 6 + ((value - lo) / span) * 88;
+  return (
+    <div
+      role="img"
+      aria-label={rows
+        .map(({ label, side }) => `${label}: ${r2(side.avgGrossR)} before costs, ${r2(side.avgNetR)} after costs`)
+        .join('. ')}
+    >
+      {rows.map(({ label, side }) => {
+        const { avgGrossR: gross, avgNetR: net } = side;
+        const color = net != null && net < 0 ? 'var(--color-down)' : 'var(--color-up)';
+        return (
+          <div key={label} className="border-t border-[var(--lab-line)] py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <span className="font-medium">{label}</span>
+              <span className="tabular-nums">
+                <span className="text-[var(--text-secondary)]">{r2(gross)} before costs, </span>
+                <strong className="text-xl font-semibold" style={{ color }}>{r2(net)}</strong> after
+              </span>
+            </div>
+            <div className="relative mt-2 h-6">
+              <span className="absolute inset-x-0 top-1/2 border-t border-[var(--lab-line)]" />
+              <span className="absolute inset-y-0 w-px bg-[var(--foreground)]" style={{ left: `${at(0)}%` }} />
+              {gross != null && net != null && (
+                <span
+                  className="absolute top-1/2 h-0.5 -translate-y-1/2"
+                  style={{ left: `${at(Math.min(gross, net))}%`, width: `${Math.abs(at(gross) - at(net))}%`, background: color }}
+                />
+              )}
+              {gross != null && (
+                <span
+                  className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--foreground)] bg-[var(--lab-plate)]"
+                  style={{ left: `${at(gross)}%` }}
+                />
+              )}
+              {net != null && (
+                <span
+                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                  style={{ left: `${at(net)}%`, background: color }}
+                />
+              )}
+            </div>
+          </div>
+        );
+      })}
+      <p className="relative h-5 text-xs text-[var(--text-secondary)]">
+        <span className="absolute -translate-x-1/2" style={{ left: `${at(0)}%` }}>0R</span>
+      </p>
+      <p className="mt-1 text-xs text-[var(--text-secondary)]">
+        Average result per call in R. Open mark: before costs. Filled mark: after costs.
+      </p>
+    </div>
+  );
+}
+
 function download(name: string, body: string, type: string) {
   const url = URL.createObjectURL(new Blob([body], { type }));
   const a = document.createElement('a');
@@ -144,16 +218,14 @@ export default function AuditClient() {
           const f = e.dataTransfer.files?.[0];
           if (f) void onFile(f);
         }}
-        className={`rounded-[var(--radius-card)] border border-dashed p-8 transition-colors ${
-          drag ? 'border-[var(--brand)] bg-[var(--bg-card)]' : 'border-[var(--border-strong)]'
-        }`}
+        className={`lab-plate p-5 transition-colors sm:p-8 ${drag ? '!border-[var(--brand)]' : ''}`}
       >
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             disabled={busy}
             onClick={() => fileRef.current?.click()}
-            className="min-h-11 rounded-md bg-[var(--foreground)] px-5 text-sm font-semibold text-[var(--background)] disabled:opacity-50"
+            className="premium-button-primary"
           >
             Choose result.json or a CSV
           </button>
@@ -161,7 +233,7 @@ export default function AuditClient() {
             type="button"
             disabled={busy}
             onClick={() => void onDemo()}
-            className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-sm text-[var(--foreground)] disabled:opacity-50"
+            className="premium-button-secondary"
           >
             Try a synthetic demo
           </button>
@@ -178,13 +250,13 @@ export default function AuditClient() {
             }}
           />
         </div>
-        <p className="mt-4 max-w-prose text-xs leading-relaxed text-[var(--text-secondary)]">
+        <p className="mt-4 max-w-[70ch] text-[var(--text-secondary)]">
           Your file is read in this browser and never uploaded. Only each call&apos;s market and time window are sent to
           tradeclaw.win, to fetch prices from Binance (crypto) and Yahoo Finance (forex, gold, indices, stocks).
         </p>
-        <details className="mt-4 text-sm text-[var(--text-secondary)]">
-          <summary className="cursor-pointer">How to export a Telegram channel, and options</summary>
-          <ol className="mt-3 list-decimal space-y-1 pl-5">
+        <details className="mt-2 border-t border-[var(--lab-line)] text-sm text-[var(--text-secondary)]">
+          <summary className="min-h-11 cursor-pointer py-3 font-medium text-[var(--foreground)]">How to export a Telegram channel, and options</summary>
+          <ol className="mt-1 list-decimal space-y-1 ps-5">
             <li>Open the channel in Telegram Desktop (the phone app can&apos;t export).</li>
             <li>Menu (⋮) → Export chat history.</li>
             <li>Untick photos and videos, set Format to Machine-readable JSON, and export.</li>
@@ -194,70 +266,74 @@ export default function AuditClient() {
             A CSV needs columns time, symbol, side, and any of entry, sl, tp, tp2. Times without an offset are read in the
             time zone below.
           </p>
-          <div className="mt-4 flex flex-wrap gap-4">
-            <label className="flex flex-col gap-1">
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex flex-col justify-end gap-1">
               <span>Follower delay (seconds)</span>
-              <input id="audit-delay" inputMode="numeric" value={delay} onChange={(e) => setDelay(e.target.value)} className="min-h-11 w-32 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-base text-[var(--foreground)]" />
+              <input id="audit-delay" inputMode="numeric" value={delay} onChange={(e) => setDelay(e.target.value)} className="field" />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col justify-end gap-1">
               <span>Round-trip cost, % (blank = typical)</span>
-              <input id="audit-cost" inputMode="decimal" value={cost} placeholder="e.g. 0.03" onChange={(e) => setCost(e.target.value)} className="min-h-11 w-40 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-base text-[var(--foreground)]" />
+              <input id="audit-cost" inputMode="decimal" value={cost} placeholder="e.g. 0.03" onChange={(e) => setCost(e.target.value)} className="field" />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col justify-end gap-1">
               <span>Trade management</span>
-              <select id="audit-manage" value={manage} onChange={(e) => setManage(e.target.value === 'ladder' ? 'ladder' : 'tp1')} className="min-h-11 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-base text-[var(--foreground)]">
+              <select id="audit-manage" value={manage} onChange={(e) => setManage(e.target.value === 'ladder' ? 'ladder' : 'tp1')} className="field">
                 <option value="tp1">Exit at the first target</option>
                 <option value="ladder">Split across all targets, stop to entry after the first</option>
               </select>
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col justify-end gap-1">
               <span>CSV time zone (hours from UTC)</span>
-              <input id="audit-tz" inputMode="decimal" value={tz} onChange={(e) => setTz(e.target.value)} className="min-h-11 w-32 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-base text-[var(--foreground)]" />
+              <input id="audit-tz" inputMode="decimal" value={tz} onChange={(e) => setTz(e.target.value)} className="field" />
             </label>
           </div>
         </details>
       </section>
 
       {stage === 'fetching' && (
-        <p className="mt-6 font-mono text-sm tabular-nums text-[var(--text-secondary)]" aria-live="polite">
+        <p className="mt-6 text-base tabular-nums" aria-live="polite">
           Downloading prices: {progress.done} of {progress.total} calls
           {waiting ? '. Waiting for the request limit to reset. This can take a few minutes, and no call is skipped.' : ''}
         </p>
       )}
       {stage === 'error' && (
-        <p className="mt-6 text-sm text-[var(--down,#fb7185)]" role="alert">
-          {error}
+        <p className="mt-6 max-w-[70ch] border-s-2 border-[var(--color-down)] ps-4 text-base" role="alert">
+          <strong className="font-semibold text-[var(--color-down)]">Not scored.</strong> {error}
         </p>
       )}
 
       {audit && s && (
         <section className="mt-10" aria-live="polite">
           {isDemo && (
-            <p className="mb-4 rounded-md border border-dashed border-[var(--border-strong)] px-4 py-2 text-sm text-[var(--text-secondary)]">
+            <p className="note mb-5">
               Synthetic demo: invented calls on generated prices. It shows what a report looks like, not any real channel.
             </p>
           )}
-          <h2 className="text-[clamp(1.4rem,3vw,2rem)] font-semibold leading-tight text-[var(--foreground)]">{verdict(audit)}</h2>
+          <h2 className="max-w-[32ch] text-[clamp(1.5rem,3vw,2.25rem)] font-semibold leading-tight tracking-tight">{verdict(audit)}</h2>
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
             {title} · {s.calls} calls
             {parsed?.calls && parsed.calls.length > MAX_CALLS ? ` (newest ${MAX_CALLS} of ${parsed.calls.length})` : ''}
           </p>
           {audit.feedErrors.length > 0 && (
-            <p className="mt-4 text-sm font-semibold text-[var(--foreground)]">
+            <p className="note mt-4 font-semibold">
               Incomplete: there was no price data for {audit.feedErrors.length} of {s.calls} calls, so they are not in this
               score. For example {audit.feedErrors[0].symbol}: {audit.feedErrors[0].error}
             </p>
           )}
-          <div className="mt-6 overflow-x-auto">
-            <table className="w-full min-w-[32rem] border-collapse font-mono text-sm tabular-nums">
+          <div className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-2">
+          <div className="lab-plate self-start p-4 sm:p-6">
+            <GapChart posted={s.posted} follower={s.follower} />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="data-table">
               <thead>
-                <tr className="text-left text-[var(--text-secondary)]">
-                  <th className="py-2 font-normal" />
-                  <th className="py-2 text-right font-normal">As posted</th>
-                  <th className="py-2 text-right font-normal">As a follower</th>
+                <tr>
+                  <th scope="col">Measure</th>
+                  <th scope="col" className="!text-end">As posted</th>
+                  <th scope="col" className="!text-end">As a follower</th>
                 </tr>
               </thead>
-              <tbody className="text-[var(--foreground)]">
+              <tbody>
                 {[
                   ['Win rate (target before stop)', pct(s.posted.winRate), pct(s.follower.winRate)],
                   ['Average result before costs', r2(s.posted.avgGrossR), r2(s.follower.avgGrossR)],
@@ -266,19 +342,20 @@ export default function AuditClient() {
                   ['Worst drawdown', sgnPct(-s.posted.maxDrawdown), sgnPct(-s.follower.maxDrawdown)],
                   ['Calls scored', String(s.posted.withR), String(s.follower.withR)],
                 ].map(([label, a, b]) => (
-                  <tr key={label} className="border-t border-[var(--border)]">
-                    <td className="py-2 font-sans">{label}</td>
-                    <td className="py-2 text-right">{a}</td>
-                    <td className="py-2 text-right">{b}</td>
+                  <tr key={label}>
+                    <td>{label}</td>
+                    <td className="text-end font-semibold">{a}</td>
+                    <td className="text-end font-semibold">{b}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          </div>
           {flags.length > 0 && (
             <>
-              <h3 className="mt-8 text-base font-semibold text-[var(--foreground)]">Red flags</h3>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--text-secondary)]">
+              <h3 className="mt-10 text-lg font-semibold">Red flags</h3>
+              <ul className="mt-2 max-w-[75ch] list-disc space-y-1 ps-5">
                 {flags.map((f) => (
                   <li key={f}>{f}</li>
                 ))}
@@ -286,13 +363,13 @@ export default function AuditClient() {
             </>
           )}
           <div className="mt-8 flex flex-wrap gap-3">
-            <button type="button" onClick={() => download('report.html', html, 'text/html')} className="min-h-11 rounded-md bg-[var(--foreground)] px-5 text-sm font-semibold text-[var(--background)]">
+            <button type="button" onClick={() => download('report.html', html, 'text/html')} className="premium-button-primary">
               Download full report
             </button>
-            <button type="button" onClick={() => download('audit.json', JSON.stringify({ title, channel: meta.channel, ...audit }, null, 2), 'application/json')} className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-sm text-[var(--foreground)]">
+            <button type="button" onClick={() => download('audit.json', JSON.stringify({ title, channel: meta.channel, ...audit }, null, 2), 'application/json')} className="premium-button-secondary">
               audit.json
             </button>
-            <button type="button" onClick={() => download('badge.svg', renderBadge(audit), 'image/svg+xml')} className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-sm text-[var(--foreground)]">
+            <button type="button" onClick={() => download('badge.svg', renderBadge(audit), 'image/svg+xml')} className="premium-button-secondary">
               badge.svg
             </button>
           </div>
@@ -300,11 +377,11 @@ export default function AuditClient() {
             title="Full audit report"
             sandbox=""
             srcDoc={html}
-            className="mt-8 h-[70vh] w-full rounded-[var(--radius-card)] border border-[var(--border)]"
+            className="mt-8 h-[70vh] w-full border border-[var(--border)]"
           />
-          <p className="mt-4 text-xs text-[var(--text-secondary)]">
+          <p className="mt-4 max-w-[75ch] text-[var(--text-secondary)]">
             Same engine as the open-source command line tool. How it measures and its limits:{' '}
-            <a className="underline underline-offset-4" href="https://github.com/naimkatiman/tradeclaw/tree/main/packages/signal-audit">
+            <a className="text-link" href="https://github.com/naimkatiman/tradeclaw/tree/main/packages/signal-audit">
               packages/signal-audit
             </a>
             . Not financial advice.

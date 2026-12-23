@@ -30,14 +30,13 @@ export default function AuditPage() {
   return (
     <>
       <Navbar />
-      <main className="pt-28">
-        <article className="mx-auto max-w-5xl px-4 pb-24">
-          <header className="max-w-3xl">
-            <p className="font-mono text-xs text-[var(--text-secondary)]">Signal audit</p>
-            <h1 className="mt-3 text-[clamp(2rem,5vw,3.2rem)] font-semibold leading-[1.04] tracking-tight text-[var(--foreground)]">
+      <main className="pt-24">
+        <article className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+          <header>
+            <h1 className="max-w-[20ch] text-[clamp(2rem,5vw,3.25rem)] font-semibold leading-[1.05] tracking-tight">
               Check a signal channel before you pay for it.
             </h1>
-            <p className="mt-5 text-base leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-4 max-w-[70ch] text-base text-[var(--text-secondary)]">
               Drop a Telegram channel export or a CSV of calls. Every call is replayed on real prices, twice: filled at the
               entry the channel posted, and filled the way a follower could, a minute later. Both after costs. The gap
               between those two numbers is what most channels never show.
