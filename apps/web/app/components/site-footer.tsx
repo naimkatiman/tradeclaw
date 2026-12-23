@@ -52,7 +52,6 @@ const APP_SURFACE_PREFIXES = [
   '/screener',
   '/track-record',
   '/leaderboard',
-  '/chart',
   '/signal',
   '/alerts',
   '/notifications',
