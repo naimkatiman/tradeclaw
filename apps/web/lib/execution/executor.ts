@@ -20,6 +20,7 @@ import {
   getAccount,
   getExchangeInfo,
   getKlines,
+  getOrderByClientId,
   isTestnet,
   placeOrder,
   setLeverage,
@@ -31,6 +32,7 @@ import {
 import { buildClientIds } from './client-ids';
 import { evaluateCostAdjustedEdge } from '../cost-adjusted-edge-gate';
 import { runEntryFilters } from './filters';
+import { cancelOrders, getOwnOpenOrders } from './own-orders';
 import { checkLossKillSwitch } from './risk-rails';
 import { computeATR, computeSize, extractFilters, type SymbolFilters } from './sizing';
 import { notifyEntryFilled, notifyError } from './telegram';
@@ -134,13 +136,13 @@ async function runExecutorTickLocked(
   let account: BinanceAccount;
   let universe: ReadonlySet<string>;
   let exchangeInfoMap: Map<string, ReturnType<typeof extractFilters>>;
-  let openExecutionCount: number;
+  let openSymbols: string[];
   try {
-    [account, universe, exchangeInfoMap, openExecutionCount] = await Promise.all([
+    [account, universe, exchangeInfoMap, openSymbols] = await Promise.all([
       getAccount(),
       getTodayUniverse().then((s) => new Set(s) as ReadonlySet<string>),
       buildExchangeInfoMap(),
-      getOpenExecutionCount(),
+      getOpenExecutionSymbols(),
     ]);
   } catch (err) {
     await logError({ stage: 'handshake', errorMsg: getMsg(err) });
@@ -174,7 +176,7 @@ async function runExecutorTickLocked(
   }
 
   const maxPositions = cfgInt('EXEC_MAX_POSITIONS', 4);
-  let liveOpen = openExecutionCount;
+  let liveOpen = openSymbols.length;
   // Track symbols that have already opened a position in THIS tick. `account`
   // is fetched once at tick start and never refreshed inside the loop, so two
   // signals on the same pair would both pass concurrencyFilter and stack.
@@ -207,6 +209,20 @@ async function runExecutorTickLocked(
           stage: 'filter',
           errorCode: 'symbol_already_entered_in_tick',
           errorMsg: `${sig.pair} (${binancePair}) already entered earlier in this tick`,
+        });
+        continue;
+      }
+
+      // A row is closed only after that trade's orders are cancelled. Until then an old full stop may still be on the
+      // exchange, and Binance would refuse ours (-4130). The signal stays
+      // eligible for the next tick.
+      if (openSymbols.includes(binancePair)) {
+        result.filtered++;
+        await logError({
+          signalId: sig.id,
+          stage: 'filter',
+          errorCode: 'symbol_has_open_execution',
+          errorMsg: `${sig.pair} (${binancePair}) still has an open execution`,
         });
         continue;
       }
@@ -273,6 +289,12 @@ async function runExecutorTickLocked(
         type: 'MARKET',
         quantity: sizing.qty,
         clientOrderId: ids.entry,
+      }).catch(async (err) => {
+        // A lost answer doesn't mean a lost order. If it went through, carry
+        // on: the position needs its stop and its row.
+        const placed = await getOrderByClientId(binancePair, ids.entry);
+        if (!placed) throw err;
+        return placed;
       });
 
       const slOrder = await placeOrder({
@@ -372,7 +394,16 @@ async function runExecutorTickLocked(
           // conditions that broke the SL) means the position is still live.
           closed = closeOrder != null && (closeOrder.status ?? '').toUpperCase() === 'FILLED';
           if (closed) {
-            await markEmergencyClosed(ids.entry, Number(closeOrder!.avgPrice) || null);
+            // The stop may be on the exchange although its answer was lost. If
+            // that can't be ruled out, the row stays open and the position
+            // manager finishes the cleanup.
+            const clean = await getOwnOpenOrders(binancePair, ids)
+              .then((left) => cancelOrders(binancePair, left))
+              .then(() => true, async (err) => {
+                await logError({ signalId: sig.id, stage: 'cancel', errorMsg: getMsg(err) });
+                return false;
+              });
+            if (clean) await markEmergencyClosed(ids.entry, Number(closeOrder!.avgPrice) || null);
           } else {
             await logError({
               signalId: sig.id,
@@ -541,18 +572,19 @@ async function buildExchangeInfoMap(): Promise<Map<string, SymbolFilters>> {
   return map;
 }
 
-async function getOpenExecutionCount(): Promise<number> {
+/** Symbol of every open execution, one entry per row. */
+async function getOpenExecutionSymbols(): Promise<string[]> {
   try {
-    const rows = await query<{ n: string }>(
-      `SELECT COUNT(*)::TEXT AS n FROM executions
+    const rows = await query<{ symbol: string }>(
+      `SELECT symbol FROM executions
         WHERE broker = $1
           AND status IN ('pending','filled','partially_filled')`,
       [BROKER],
     );
-    return rows.length > 0 ? Number(rows[0].n) : 0;
+    return rows.map((r) => r.symbol);
   } catch (err: unknown) {
     const code = (err as { code?: string } | null)?.code;
-    if (code === '42P01') return 0;
+    if (code === '42P01') return [];
     throw err;
   }
 }

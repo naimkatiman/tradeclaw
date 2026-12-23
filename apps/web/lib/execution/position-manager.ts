@@ -8,8 +8,9 @@
  *   - Add a breakeven stop once TP1 fills (idempotent). The original stop is
  *     never cancelled while the position is open, so a rejected breakeven
  *     order can't leave the position without a stop.
- *   - Mark closed when position size hits zero on Binance, and cancel what is
- *     left of that trade's orders.
+ *   - Once position size hits zero on Binance, cancel what is left of that
+ *     trade's orders, then mark it closed. The executor doesn't enter a symbol
+ *     while a row on it is open, so a leftover never meets the next trade.
  *
  * Phase 1.5 (deferred):
  *   - Chandelier trail (max(highestHigh − 3×ATR, breakeven)).
@@ -18,7 +19,6 @@
 
 import { execute, query } from '../db-pool';
 import {
-  cancelPlacedOrder,
   currentMode,
   getAccount,
   getExchangeInfo,
@@ -31,6 +31,7 @@ import {
   type OrderSide,
 } from './binance-futures';
 import { buildClientIds } from './client-ids';
+import { cancelOrders, getOwnOpenOrders } from './own-orders';
 import { extractFilters, roundPrice } from './sizing';
 import { notifyError, notifyPositionClosed } from './telegram';
 
@@ -38,8 +39,8 @@ const BROKER = 'binance-futures';
 
 /** "Order would immediately trigger": the price is already past the stop. */
 const WOULD_TRIGGER_NOW = -2021;
-/** Cancel answers for an order that is no longer open. */
-const ORDER_GONE: ReadonlySet<number | undefined> = new Set([-2011, -2013]);
+/** Entry statuses that aren't final. EXPIRED is: the rest of the order is dead. */
+const ENTRY_CAN_STILL_FILL: ReadonlySet<string> = new Set(['NEW', 'PARTIALLY_FILLED']);
 
 interface ManageTickResult {
   mode: ReturnType<typeof currentMode>;
@@ -81,27 +82,23 @@ export async function runPositionManagerTick(): Promise<ManageTickResult> {
     return result;
   }
 
-  for (const [i, ex] of open.entries()) {
+  for (const ex of open) {
     try {
-      // Rows are oldest first, and the executor never enters a symbol that
-      // still has a position. A newer open row on this symbol therefore means
-      // this row's position is gone and the live one belongs to the newer row.
-      const superseded = open.slice(i + 1).some((o) => o.symbol === ex.symbol);
-
       // Phase 1 enforces one-way mode + one position per symbol (see plan §risk
       // rails), so a side-blind lookup is correct here. If hedge mode is ever
       // enabled, filter by `positionSide` matching `ex.side` too.
       const livePos = account.positions.find((p) => p.symbol === ex.symbol);
-      const liveQty = livePos && !superseded ? Math.abs(livePos.positionAmt) : 0;
+      const liveQty = livePos ? Math.abs(livePos.positionAmt) : 0;
 
       if (liveQty === 0) {
-        const stillOpen = await cancelLeftoverOrders(ex, superseded);
+        // Throws when an order couldn't be cancelled: the row then stays open
+        // and the next tick tries again.
+        const stillOpen = await cancelLeftoverOrders(ex);
         if (stillOpen) continue;
         // Snapshot mark price at close-detection. Fail-soft: a flaky
         // markPrice fetch shouldn't block marking the row closed —
-        // exit_price stays NULL and the row is still terminal. A superseded
-        // row closed at an earlier, unknown price, so it stays NULL too.
-        const exitPrice = superseded ? null : await getMarkPrice(ex.symbol).catch(() => null);
+        // exit_price stays NULL and the row is still terminal.
+        const exitPrice = await getMarkPrice(ex.symbol).catch(() => null);
         await markClosed(ex.id, exitPrice);
         result.closed++;
         void notifyPositionClosed({
@@ -162,8 +159,8 @@ async function moveStopToBreakeven(ex: OpenExecution): Promise<boolean> {
   let failure: unknown = null;
   try {
     const earlier = await getOrderByClientId(ex.symbol, ids.slBe);
-    // It fired, and it was sized to close everything. A position on this symbol
-    // is a new trade whose row isn't written yet, so leave it alone.
+    // It fired, and it was sized to close everything. Whatever is open on this
+    // symbol now (a trade made by hand) isn't this one, so leave it alone.
     if (earlier?.status === 'FILLED') return false;
     // Cancelled by hand or refused when it fired: it had its turn.
     if (earlier === null) {
@@ -232,47 +229,25 @@ async function breakevenPrice(ex: OpenExecution, pos: BinancePosition): Promise<
 }
 
 /**
- * Cancel what a finished trade left on the exchange (the original stop after a
- * breakeven exit, TP1 after a stop-out), so it can't act on the next trade.
+ * Cancel what a finished trade left on the exchange: the original stop after a
+ * breakeven exit, TP1 after a stop-out.
  *
- * Returns true when the position turns out to be still open. Nothing is
- * cancelled then.
+ * Returns true when the trade turns out not to be over; nothing is cancelled
+ * then. Throws when an order may still be there.
  */
-async function cancelLeftoverOrders(ex: OpenExecution, superseded: boolean): Promise<boolean> {
+async function cancelLeftoverOrders(ex: OpenExecution): Promise<boolean> {
   const ids = buildClientIds(ex.signalId);
-  let orders: OrderResponse[];
-  try {
-    orders = await getOpenOrders(ex.symbol);
-  } catch (err) {
-    await logError({ executionId: ex.id, signalId: ex.signalId, stage: 'cancel', errorMsg: getMsg(err) });
-    return false;
-  }
-  const isMine = (o: OrderResponse): boolean => o.clientOrderId.startsWith(`${ids.base}-`);
-  let leftovers = orders.filter(isMine);
+  const leftovers = await getOwnOpenOrders(ex.symbol, ids);
   if (leftovers.length === 0) return false;
 
-  if (superseded) {
-    // A live position is on this symbol. Never take away its only full stop.
-    const exitSide: OrderSide = ex.side === 'BUY' ? 'SELL' : 'BUY';
-    const otherStop = orders.some((o) => !isMine(o) && o.type === 'STOP_MARKET' && o.closePosition);
-    if (!otherStop) leftovers = leftovers.filter((o) => !isFullStop(o, exitSide));
-  } else {
-    // One "no position" reading isn't enough to take a stop away.
-    if (await getLivePosition(ex.symbol)) return true;
-    if (ex.status !== 'filled') {
-      const entry = await getOrderByClientId(ex.symbol, ids.entry);
-      if (entry?.status !== 'FILLED') return false; // the entry may still fill
-    }
+  // One "no position" reading isn't enough to take a stop away.
+  if (await getLivePosition(ex.symbol)) return true;
+  if (ex.status !== 'filled') {
+    const entry = await getOrderByClientId(ex.symbol, ids.entry);
+    if (entry && ENTRY_CAN_STILL_FILL.has(entry.status)) return true;
   }
 
-  for (const order of leftovers) {
-    try {
-      await cancelPlacedOrder(ex.symbol, order);
-    } catch (err) {
-      if (ORDER_GONE.has(errorCode(err))) continue;
-      await logError({ executionId: ex.id, signalId: ex.signalId, stage: 'cancel', errorMsg: getMsg(err) });
-    }
-  }
+  await cancelOrders(ex.symbol, leftovers);
   return false;
 }
 

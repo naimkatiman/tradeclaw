@@ -1,22 +1,42 @@
 /**
- * Stop handling after TP1, against a small fake of Binance's order rules.
+ * Stop handling from entry to exit, against a small fake of Binance's order rules.
  *
- * The rule under test: from entry to exit, an open position always has a stop
- * on the exchange, whichever request fails and however it fails.
+ * The rules under test, whichever request fails and however it fails:
+ *   - an open position always has a stop on the exchange;
+ *   - a finished trade leaves no order behind that could hurt the next one.
  */
 
 jest.mock('../db-pool', () => ({
   query: jest.fn(),
   execute: jest.fn(() => Promise.resolve()),
+  withClient: jest.fn((fn: (client: unknown) => Promise<unknown>) =>
+    fn({ query: jest.fn().mockResolvedValue({ rows: [{ acquired: true }] }) })),
 }));
 
+// Everything that decides WHETHER to trade says yes; the order code is real.
+jest.mock('../cost-adjusted-edge-gate', () => ({
+  evaluateCostAdjustedEdge: jest.fn(() => Promise.resolve({ allowed: true, reason: 'ready' })),
+}));
+jest.mock('./risk-rails', () => ({ checkLossKillSwitch: jest.fn(() => Promise.resolve({ halted: false })) }));
+jest.mock('./universe-runner', () => ({ getTodayUniverse: jest.fn(() => Promise.resolve(['BTCUSDT'])) }));
+jest.mock('../../app/lib/ohlcv', () => ({ BINANCE_SYMBOLS: { BTCUSD: 'BTCUSDT' } }));
+jest.mock('./filters', () => {
+  const real = jest.requireActual('./filters');
+  return {
+    ...real,
+    runEntryFilters: (i: { symbol: string; concurrencyState: unknown }) => real.concurrencyFilter(i.symbol, i.concurrencyState),
+  };
+});
+
 jest.mock('./telegram', () => ({
+  notifyEntryFilled: jest.fn(),
   notifyPositionClosed: jest.fn(),
   notifyError: jest.fn(() => Promise.resolve()),
 }));
 
 import { execute, query } from '../db-pool';
 import { buildClientIds } from './client-ids';
+import { runExecutorTick } from './executor';
 import { runPositionManagerTick } from './position-manager';
 import { notifyError } from './telegram';
 
@@ -57,8 +77,11 @@ class FakeBinance {
   staleAccountReads = 0;
   /** Treat a reduce-only order bigger than the position as an error when it fires. */
   strictReduceOnly = false;
+  /** Status of the last MARKET entry, as the order lookup reports it. */
+  entryStatus: string | null = null;
   /** Moments when a position was open without any stop covering it. */
   uncovered: string[] = [];
+  private readonly marketOrders = new Map<string, unknown>();
   private nextId = 1;
 
   get open(): FakeAlgo[] {
@@ -162,7 +185,23 @@ class FakeBinance {
         return ok([]);
       case 'GET /fapi/v1/openAlgoOrders':
         return ok(this.open);
+      case 'GET /fapi/v1/klines':
+        return ok([]);
+      case 'POST /fapi/v1/marginType':
+      case 'POST /fapi/v1/leverage':
+        return ok({});
+      case 'POST /fapi/v1/order': {
+        const signed = Number(q.get('quantity')) * (q.get('side') === 'BUY' ? 1 : -1);
+        this.position += signed;
+        if (q.get('reduceOnly') !== 'true') this.entryPrice = this.mark;
+        const order = { orderId: this.nextId++, status: 'FILLED', executedQty: q.get('quantity'), avgPrice: String(this.mark) };
+        this.marketOrders.set(q.get('newClientOrderId') ?? '', order);
+        return ok(order);
+      }
       case 'GET /fapi/v1/order': {
+        const byId = q.get('origClientOrderId') ?? '';
+        if (this.entryStatus && byId.endsWith('-e')) return ok({ status: this.entryStatus });
+        if (this.marketOrders.has(byId)) return ok(this.marketOrders.get(byId));
         const fired = this.algos.find((o) => o.actualOrderId !== undefined && String(o.actualOrderId) === q.get('orderId'));
         return fired ? ok({ status: 'FILLED', executedQty: String(fired.quantity), avgPrice: '1' }) : no(-2013, 'Order does not exist.');
       }
@@ -435,15 +474,55 @@ describe('orders left over after a trade', () => {
     expect(closedRows()).toEqual([]);
   });
 
-  it('leaves the orders alone while the entry has not filled', async () => {
+  it('leaves the trade alone while its entry can still fill', async () => {
     const x = longTrade();
     x.position = 0;
+    x.entryStatus = 'NEW';
     mockedQuery.mockResolvedValue([row({ status: 'pending' })] as never);
-    await runPositionManagerTick();
+    expect(await runPositionManagerTick()).toMatchObject({ closed: 0, errors: 0 });
     expect(x.openIds()).toEqual([ids.sl, ids.tp1].sort());
   });
 
-  it.each([true, false])('does not touch a new trade that is not recorded yet (old stop still there: %s)', async (oldStop) => {
+  it('cleans up after an entry that filled in part and then expired', async () => {
+    const x = longAfterTp1();
+    x.entryStatus = 'EXPIRED';
+    mockedQuery.mockResolvedValue([row({ status: 'pending' })] as never);
+    await runPositionManagerTick();
+    x.moveTo(50000);
+    expect(await runPositionManagerTick()).toMatchObject({ closed: 1, errors: 0 });
+    expect(x.open).toEqual([]);
+  });
+
+  it('closes the row only once nothing is left, whichever request fails', async () => {
+    const setUp = async (): Promise<FakeBinance> => {
+      const x = longAfterTp1();
+      await runPositionManagerTick();
+      x.moveTo(50000);
+      expect(x.position).toBe(0);
+      x.requests = [];
+      mockedExecute.mockClear();
+      return x;
+    };
+    const clean = await setUp();
+    await runPositionManagerTick();
+    const total = clean.requests.length;
+    expect(total).toBeGreaterThan(4);
+
+    for (let at = 1; at <= total; at++) {
+      for (const kind of ['refused', 'lost-answer'] as const) {
+        const x = await setUp();
+        x.fault = { at, kind };
+        await runPositionManagerTick();
+        if (closedRows().length > 0) expect({ at, kind, open: x.openIds() }).toEqual({ at, kind, open: [] });
+
+        x.fault = null;
+        if (closedRows().length === 0) await runPositionManagerTick();
+        expect({ at, kind, open: x.openIds(), closed: closedRows() }).toEqual({ at, kind, open: [], closed: ['exec-1'] });
+      }
+    }
+  });
+
+  it.each([true, false])('does not touch a position opened by hand after the exit (old stop still there: %s)', async (oldStop) => {
     const x = longAfterTp1();
     await runPositionManagerTick();
     x.moveTo(50000);
@@ -466,47 +545,112 @@ describe('orders left over after a trade', () => {
     expect(await runPositionManagerTick()).toMatchObject({ breakeven: 0, errors: 0 });
     expect(x.openIds()).toEqual([ids.sl]);
   });
+});
 
-  it('never cancels anything of an open trade, whichever request fails while closing the old one', async () => {
-    const NEXT = 'SIG-BTCUSD-H1-BUY-MJABD999';
-    const next = buildClientIds(NEXT);
-    const setUp = (): FakeBinance => {
-      const x = longAfterTp1();
-      x.add({ clientAlgoId: ids.slBe, orderType: 'STOP_MARKET', side: 'SELL', triggerPrice: 50000.1, quantity: 0.5, reduceOnly: true });
-      x.moveTo(50000);
-      // Before the next tick, the executor opens a new trade on the same symbol.
-      x.open.forEach((o) => { o.algoStatus = 'CANCELED'; });
-      x.position = 2;
-      x.entryPrice = 50010.5;
-      x.mark = 50020;
-      x.add({ clientAlgoId: next.sl, orderType: 'STOP_MARKET', side: 'SELL', triggerPrice: 49500, closePosition: true });
-      x.add({ clientAlgoId: next.tp1, orderType: 'TAKE_PROFIT_MARKET', side: 'SELL', triggerPrice: 51000, quantity: 1, reduceOnly: true });
-      // An order of the old trade that would act on the new one.
-      x.add({ clientAlgoId: ids.tp1, orderType: 'TAKE_PROFIT_MARKET', side: 'SELL', triggerPrice: 51500, quantity: 0.5, reduceOnly: true });
-      mockedExecute.mockClear();
-      mockedQuery.mockResolvedValue([row(), row({ id: 'exec-2', signal_id: NEXT, entry_price: '50010.5', stop_price: '49500' })] as never);
-      return x;
-    };
+describe('the next trade on the same symbol', () => {
+  const NEXT = 'SIG-BTCUSD-H1-BUY-MJABD999';
+  const next = buildClientIds(NEXT);
+  interface Row { id: string; signal_id: string; symbol: string; status: string; client_order_id: string; [k: string]: unknown }
 
-    const clean = setUp();
-    expect(await runPositionManagerTick()).toMatchObject({ closed: 1, breakeven: 0, errors: 0 });
-    expect(clean.openIds()).toEqual([next.sl, next.tp1].sort());
-    expect(closedRows()).toEqual(['exec-1']);
+  /** An executions table in memory, and one new signal waiting to be traded. */
+  function database(rows: Row[]): void {
+    const isOpen = (r: Row): boolean => ['pending', 'filled', 'partially_filled'].includes(r.status);
+    mockedQuery.mockImplementation((async (sql: string) => {
+      if (sql.includes('FROM signal_history')) {
+        if (rows.some((r) => r.signal_id === NEXT)) return [];
+        return [{ id: NEXT, pair: 'BTCUSD', timeframe: 'H1', direction: 'BUY', entry_price: '50020', entry_atr: '400', created_at: new Date() }];
+      }
+      return rows.filter(isOpen).map((r) => ({ ...r }));
+    }) as never);
+    mockedExecute.mockImplementation((async (sql: string, p: unknown[]) => {
+      if (sql.includes('INSERT INTO executions')) {
+        rows.push({
+          id: `exec-${rows.length + 1}`, signal_id: String(p[0]), symbol: String(p[3]), side: p[4], qty: p[5],
+          entry_price: p[6], stop_price: p[7], tp1_price: p[8], client_order_id: String(p[12]), status: String(p[14]),
+        });
+      } else if (sql.includes("status='closed'")) {
+        const hit = rows.find((r) => r.id === p[0] || r.client_order_id === p[0]);
+        if (hit) hit.status = 'closed';
+      }
+    }) as never);
+  }
 
-    for (let at = 1; at <= clean.requests.length; at++) {
-      const x = setUp();
-      x.fault = { at, kind: 'refused' };
-      await runPositionManagerTick();
-      expect({ at, open: x.openIds() }).toMatchObject({ at, open: expect.arrayContaining([next.sl, next.tp1]) });
-      expect(x.uncovered).toEqual([]);
+  /** The first trade has just left through its breakeven stop, between two ticks. */
+  async function afterBreakevenExit(): Promise<{ x: FakeBinance; rows: Row[] }> {
+    const x = longAfterTp1();
+    const rows: Row[] = [{ ...row(), client_order_id: ids.entry }];
+    database(rows);
+    await runPositionManagerTick();
+    x.moveTo(50000);
+    expect(x.position).toBe(0);
+    x.mark = 50020;
+    return { x, rows };
+  }
+
+  it('waits until the last one is cleaned up, then opens with its own stop', async () => {
+    const { x, rows } = await afterBreakevenExit();
+
+    // The cron runs the executor first, then the manager.
+    expect(await runExecutorTick()).toMatchObject({ executed: 0, filtered: 1, errors: 0 });
+    expect(x.position).toBe(0);
+    await runPositionManagerTick();
+    expect(x.open).toEqual([]);
+
+    expect(await runExecutorTick()).toMatchObject({ executed: 1, rejected: 0, errors: 0 });
+    expect(x.position).toBeGreaterThan(0);
+    expect(x.openIds()).toEqual([next.sl, next.tp1].sort());
+    expect(rows.map((r) => r.status)).toEqual(['closed', 'filled']);
+    await runPositionManagerTick();
+    expect(x.openIds()).toEqual([next.sl, next.tp1].sort());
+  });
+
+  it('still opens with its own stop after a failed cleanup', async () => {
+    for (const broken of ['GET /fapi/v1/openOrders', 'GET /fapi/v1/openAlgoOrders', 'DELETE /fapi/v1/algoOrder']) {
+      const { x } = await afterBreakevenExit();
+      const send = globalThis.fetch;
+      let armed = true;
+      (globalThis as { fetch: typeof fetch }).fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (armed && `${init?.method ?? 'GET'} ${new URL(String(input)).pathname}` === broken) throw new Error('timed out');
+        return send(input, init);
+      }) as typeof fetch;
+
+      expect({ broken, ...(await runPositionManagerTick()) }).toMatchObject({ broken, closed: 0, errors: 1 });
+      expect(await runExecutorTick()).toMatchObject({ executed: 0, filtered: 1 });
+      armed = false;
+      expect(await runPositionManagerTick()).toMatchObject({ closed: 1, errors: 0 });
+      expect(await runExecutorTick()).toMatchObject({ executed: 1, errors: 0 });
+      expect({ broken, open: x.openIds() }).toEqual({ broken, open: [next.sl, next.tp1].sort() });
     }
   });
 
-  it('keeps the only full stop on the symbol when a newer trade has none', async () => {
-    const x = longTrade();
-    mockedQuery.mockResolvedValue([row(), row({ id: 'exec-2', signal_id: 'SIG-BTCUSD-H1-BUY-MJABD999' })] as never);
-    await runPositionManagerTick();
-    expect(x.openIds()).toEqual([ids.sl]);
-    expect(x.uncovered).toEqual([]);
+  it('ends up protected or fully gone, whichever request fails while opening it', async () => {
+    const setUp = (): { x: FakeBinance; rows: Row[] } => {
+      const x = new FakeBinance();
+      x.mark = 50020;
+      x.install();
+      const rows: Row[] = [];
+      database(rows);
+      return { x, rows };
+    };
+    const clean = setUp();
+    expect(await runExecutorTick()).toMatchObject({ executed: 1, errors: 0 });
+    const total = clean.x.requests.length;
+    expect(total).toBeGreaterThan(6);
+
+    for (let at = 1; at <= total; at++) {
+      for (const kind of ['refused', 'lost-answer'] as const) {
+        const { x, rows } = setUp();
+        x.fault = { at, kind };
+        await runExecutorTick();
+        x.fault = null;
+        await runPositionManagerTick();
+
+        const state = { at, kind, request: x.requests[at - 1], covered: x.covered() };
+        expect(state).toEqual({ ...state, covered: true });
+        const openRows = rows.filter((r) => r.status !== 'closed').length;
+        expect({ ...state, openRows }).toEqual({ ...state, openRows: x.position === 0 ? 0 : 1 });
+        if (x.position === 0) expect({ ...state, open: x.openIds() }).toEqual({ ...state, open: [] });
+      }
+    }
   });
 });

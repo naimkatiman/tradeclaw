@@ -4,6 +4,8 @@ jest.mock('./binance-futures', () => ({
   getAccount: jest.fn(),
   getExchangeInfo: jest.fn(),
   getKlines: jest.fn(() => Promise.resolve([])),
+  getOpenOrders: jest.fn(() => Promise.resolve([])),
+  getOrderByClientId: jest.fn(() => Promise.resolve(null)),
   isTestnet: jest.fn(() => true),
   placeOrder: jest.fn(),
   setLeverage: jest.fn(() => Promise.resolve()),
@@ -135,7 +137,6 @@ beforeEach(() => {
 
   mockedQuery.mockImplementation((async (sql: string) => {
     if (sql.includes('FROM signal_history')) return [signalRow];
-    if (sql.includes('COUNT(*)')) return [{ n: '0' }];
     return [];
   }) as never);
 
@@ -184,6 +185,23 @@ describe('runExecutorTick — cost-adjusted edge readiness', () => {
 
     expect(mockedQuery.mock.calls[0][0]).toContain('sh.broadcast_blocked = FALSE');
     expect(mockedEvaluateEdge).not.toHaveBeenCalled();
+  });
+});
+
+describe('runExecutorTick — one trade at a time per symbol', () => {
+  it('does not enter a symbol whose last trade is not closed in the database yet', async () => {
+    mockedQuery.mockImplementation((async (sql: string) => {
+      if (sql.includes('FROM signal_history')) return [signalRow];
+      if (sql.includes('SELECT symbol FROM executions')) return [{ symbol: 'BTCUSDT' }];
+      return [];
+    }) as never);
+
+    const result = await runExecutorTick();
+
+    expect(result).toMatchObject({ filtered: 1, executed: 0, errors: 0 });
+    expect(mockedPlaceOrder).not.toHaveBeenCalled();
+    const logged = mockedExecute.mock.calls[findExecuteIndex('INSERT INTO execution_errors')];
+    expect(logged[1]).toContain('symbol_has_open_execution');
   });
 });
 
