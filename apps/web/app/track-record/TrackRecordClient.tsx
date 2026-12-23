@@ -633,7 +633,7 @@ export function TrackRecordClient() {
                 countLabel={t.header.resolvedSignals}
               />
             ) : loading ? (
-              <div className="h-[334px] animate-pulse bg-[var(--surface-raised)]" />
+              <div className="h-[346px] animate-pulse bg-[var(--surface-raised)]" />
             ) : (
               <p className="flex h-40 items-center text-base">{t.table.noPeriodData}</p>
             )}

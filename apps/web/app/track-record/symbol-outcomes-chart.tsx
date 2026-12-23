@@ -17,8 +17,8 @@ export interface SymbolOutcome {
   resolved24h: number;
 }
 
-const HEIGHT = 310;
-const PAD = { top: 14, right: 4, bottom: 72, left: 56 };
+const HEIGHT = 322;
+const PAD = { top: 14, right: 4, bottom: 84, left: 56 };
 /** Space one upright name needs along the axis. */
 const NAME_STEP = 15;
 
