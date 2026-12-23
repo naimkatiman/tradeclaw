@@ -58,6 +58,9 @@ test.describe('Backtest Single-Preset Flow', () => {
       expect(await rows.count()).toBeGreaterThanOrEqual(1);
     }).toPass({ timeout: 10_000 });
 
+    // One preset ran: its result leads the page and is also in the table.
+    await expect(page.getByRole('img', { name: 'What Total Return means' })).toHaveCount(2);
+
     // Metrics table always has a "Preset" column header
     await expect(table.locator('thead')).toContainText('Preset');
   });

@@ -16,6 +16,7 @@ import {
 } from '@tradeclaw/strategies';
 import { MetricsTable } from './metrics-table';
 import { ComparisonChart } from './comparison-chart';
+import { metricReading, type MetricReading } from './metric-tone';
 import { InfoHint } from '../../components/InfoHint';
 import { STAT_HINTS } from '../../lib/stat-hints';
 import { trackEvent } from '../../lib/analytics';
@@ -218,7 +219,8 @@ function signedPercent(value: number, digits: number): string {
 
 // ─── Metric Card ─────────────────────────────────────────────
 
-function MetricCard({ label, value, sub, tooltip }: { label: string; value: string; sub?: string; tooltip?: string }) {
+function MetricCard({ label, value, reading, tooltip }: { label: string; value: string; reading?: MetricReading; tooltip?: string }) {
+  const tone = reading?.tone === 'up' ? 'text-[var(--color-up)]' : reading?.tone === 'down' ? 'text-[var(--color-down)]' : '';
   return (
     <div className="border-t border-[var(--border)] py-3">
       <dt className="flex items-center gap-1 text-[var(--text-secondary)]">
@@ -226,8 +228,8 @@ function MetricCard({ label, value, sub, tooltip }: { label: string; value: stri
         {tooltip && <InfoHint text={tooltip} label={`What ${label} means`} />}
       </dt>
       <dd className="text-xl font-semibold tabular-nums [overflow-wrap:anywhere]">
-        {value}
-        {sub && <span className="block text-xs font-normal text-[var(--text-secondary)]">{sub}</span>}
+        <span className={tone}>{value}</span>
+        {reading?.note && <span className="block text-xs font-normal text-[var(--text-secondary)]">{reading.note}</span>}
       </dd>
     </div>
   );
@@ -592,7 +594,8 @@ export default function BacktestPage() {
             {singleResult && drilldown && usedRange && sampleVerdict && !running && (
               <section aria-labelledby="backtest-sample-verdict">
                 <div className="flex flex-wrap items-end gap-x-12 gap-y-4">
-                  <p>
+                  {/* One large result only when one preset ran; several are compared in the table. */}
+                  {isDrilldown && <p>
                     <span className="flex items-center gap-1 text-[var(--text-secondary)]">
                       Total Return <InfoHint text={STAT_HINTS.backtestTotalReturn} label="What Total Return means" />
                     </span>
@@ -602,17 +605,18 @@ export default function BacktestPage() {
                     <span className="mt-1 block text-[var(--text-secondary)]">
                       after modeled costs, {presetNames[singleResult.strategyId] ?? singleResult.strategyId}
                     </span>
-                  </p>
+                  </p>}
                   <div className="max-w-[52ch] border-s-2 border-[var(--warn)] ps-4">
                     <h2 id="backtest-sample-verdict" className="text-lg font-semibold">{sampleVerdict.title}</h2>
                     <p>{sampleVerdict.detail}</p>
                   </div>
                 </div>
-                <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-[var(--border)] py-3 sm:grid-cols-3 xl:grid-cols-5">
+                <dl className={`mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-[var(--border)] py-3 sm:grid-cols-3 ${isDrilldown ? 'xl:grid-cols-5' : 'xl:grid-cols-6'}`}>
                   {([
                     ['Source', <DataSourceBadge key="source" source={drilldown.dataSource} />],
                     ['Range', <span key="range"><span className="whitespace-nowrap">{formatRange(usedRange.from, usedRange.to).split(' → ')[0]} →</span> <span className="whitespace-nowrap">{formatRange(usedRange.from, usedRange.to).split(' → ')[1]}</span></span>],
                     ['Sample', `${usedRange.bars} bars / ${singleResult.totalTrades} trades`],
+                    ...(isDrilldown ? [] : [['Preset', presetNames[singleResult.strategyId] ?? singleResult.strategyId]] as const),
                     ['Modeled costs', `${fixedRoundTripCost.toFixed(2)}% round trip${activeCosts.fundingPctPer8h > 0 ? ` + ${activeCosts.fundingPctPer8h.toFixed(2)}% / 8h` : ''}`],
                     ['Exit geometry', 'Fixed +2% / −1%'],
                   ] as const).map(([label, value]) => (
@@ -734,14 +738,15 @@ export default function BacktestPage() {
 
             {singleResult && !running && isDrilldown && (
               <dl className="mt-6 grid grid-cols-2 gap-x-6 border-b border-[var(--border)] sm:grid-cols-5">
-                <MetricCard label="Max Drawdown" value={`−${displayMaxDrawdown}%`} tooltip={STAT_HINTS.maxDrawdown} />
-                <MetricCard label="Win Rate" value={`${displayWinRate}%`} tooltip={STAT_HINTS.winRate24h} />
+                <MetricCard label="Max Drawdown" value={`${displayMaxDrawdown}%`} reading={metricReading('maxDrawdown', singleResult.maxDrawdown)} tooltip={STAT_HINTS.maxDrawdown} />
+                <MetricCard label="Win Rate" value={`${displayWinRate}%`} reading={metricReading('winRate', singleResult.winRate)} tooltip={STAT_HINTS.winRate24h} />
                 <MetricCard
                   label="Profit Factor"
                   value={Number.isFinite(singleResult.profitFactor) ? `${singleResult.profitFactor.toFixed(2)}x` : '∞'}
+                  reading={metricReading('profitFactor', singleResult.profitFactor)}
                   tooltip={STAT_HINTS.backtestProfitFactor}
                 />
-                <MetricCard label="Sharpe Ratio" value={singleResult.sharpeRatio.toFixed(2).replace('-', '−')} tooltip={STAT_HINTS.backtestSharpe} />
+                <MetricCard label="Sharpe Ratio" value={singleResult.sharpeRatio.toFixed(2).replace('-', '−')} reading={metricReading('sharpeRatio', singleResult.sharpeRatio)} tooltip={STAT_HINTS.backtestSharpe} />
                 <MetricCard
                   label="Completed trades"
                   value={`${singleResult.totalTrades}`}
