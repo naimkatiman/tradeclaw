@@ -6,15 +6,17 @@
  *   tradeclaw-audit calls.csv          time,symbol,side,entry,sl,tp
  *   tradeclaw-audit --demo             synthetic channel, no network
  */
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
+  channelFromInput,
   demoCandles,
   demoTelegramExport,
   loadCandleDir,
   parseCallsCsv,
   parseTelegramExport,
+  readPublicChannel,
   renderBadge,
   renderHtml,
   renderText,
@@ -25,11 +27,13 @@ const HELP = `tradeclaw-audit: how would following these signals have gone, afte
 
 Usage
   tradeclaw-audit <file> [options]
+  tradeclaw-audit t.me/<channel> [options]
   tradeclaw-audit --demo
 
 Input
   result.json   Telegram Desktop > channel > ... > Export chat history > Format: JSON
   calls.csv     columns: time, symbol, side, entry, sl, tp (tp2, tp3 optional)
+  t.me/name     a public channel: its newest posts are read from its web page
                 side may be BUY, SELL, LONG, SHORT, or "BUY LIMIT" / "SELL STOP"
 
 Options
@@ -95,6 +99,24 @@ async function main() {
     parsed = parseTelegramExport(demoTelegramExport(candles));
     title = 'Demo Gold Signals (synthetic)';
     fetchCandles = async (_m, s, e) => ({ candles: candles.filter((k) => k.t >= s && k.t <= e), feed: 'synthetic', resolution: '1m', proxy: false });
+  } else if (!(await stat(resolve(positionals[0])).catch(() => null)) && /^(?:https?:\/\/)?(?:www\.)?(?:t|telegram)\.(?:me|dog)\/|^@/i.test(positionals[0])) {
+    const target = channelFromInput(positionals[0]);
+    if ('error' in target) throw new Error(target.error);
+    const { name } = target;
+    const data = await readPublicChannel(name, {
+      maxPages: 30,
+      fetchPage: async (n, before) => {
+        const res = await fetch(`https://t.me/s/${n}${before ? `?before=${before}` : ''}`, { redirect: 'manual', headers: { 'Accept-Language': 'en' } });
+        if (res.status >= 300 && res.status < 400) throw new Error(`t.me/${n} has no public web page; export it from Telegram Desktop instead`);
+        if (!res.ok) throw new Error(`t.me answered ${res.status}`);
+        return res.text();
+      },
+      onPage: process.stderr.isTTY ? (p, m) => process.stderr.write(`\r  reading t.me/${name}: ${m} posts      `) : undefined,
+    });
+    if (process.stderr.isTTY) process.stderr.write('\r'.padEnd(60) + '\r');
+    parsed = parseTelegramExport(data);
+    title = parsed.channel.name || name;
+    if (!data.complete) console.error(`Read the newest ${parsed.channel.messages} posts of t.me/${name}; older posts are not in this audit.`);
   } else {
     const file = resolve(positionals[0]);
     const text = await readFile(file, 'utf8');
