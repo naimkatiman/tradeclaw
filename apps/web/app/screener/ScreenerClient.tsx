@@ -486,6 +486,12 @@ export default function ScreenerClient() {
           </p>
         </header>
 
+        <p className="note mt-5 max-w-[90ch]">
+          <strong className="font-semibold">{copy.provenance.title}</strong>
+          <span aria-hidden="true"> — </span>
+          {copy.provenance.detail}
+        </p>
+
         {/* What this scan found, before the controls that change it. */}
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[var(--border-strong)] py-4 md:grid-cols-4" aria-live="polite" aria-busy={loading}>
           {([
@@ -525,12 +531,6 @@ export default function ScreenerClient() {
             </div>
           ))}
         </dl>
-
-        <p className="mt-4 max-w-[90ch] text-[var(--text-secondary)]">
-          <strong className="font-semibold text-[var(--foreground)]">{copy.provenance.title}</strong>
-          <span aria-hidden="true"> — </span>
-          {copy.provenance.detail}
-        </p>
 
         <section className="mt-8" aria-label={copy.title}>
           <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
