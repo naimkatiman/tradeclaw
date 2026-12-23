@@ -53,9 +53,15 @@ function GapChart({ posted, follower }: { posted: Side; follower: Side }) {
     >
       {rows.map(({ label, side }) => {
         const { avgGrossR: gross, avgNetR: net } = side;
-        const color = net != null && net < 0 ? 'var(--color-down)' : 'var(--color-up)';
+        // A result that reads as 0.00R is neither a gain nor a loss.
+        const color =
+          net == null || Math.abs(net) < 0.005
+            ? 'var(--foreground)'
+            : net < 0
+              ? 'var(--color-down)'
+              : 'var(--color-up)';
         return (
-          <div key={label} className="border-t border-[var(--lab-line)] py-3">
+          <div key={label} className="border-t border-[var(--lab-line)] py-3 first:border-t-0 first:pt-0">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <span className="font-medium">{label}</span>
               <span className="tabular-nums">
@@ -206,104 +212,21 @@ export default function AuditClient() {
 
   return (
     <div className="mt-10">
-      <section
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDrag(true);
-        }}
-        onDragLeave={() => setDrag(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDrag(false);
-          const f = e.dataTransfer.files?.[0];
-          if (f) void onFile(f);
-        }}
-        className={`lab-plate p-5 transition-colors sm:p-8 ${drag ? '!border-[var(--brand)]' : ''}`}
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => fileRef.current?.click()}
-            className="premium-button-primary"
-          >
-            Choose result.json or a CSV
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void onDemo()}
-            className="premium-button-secondary"
-          >
-            Try a synthetic demo
-          </button>
-          <span className="text-sm text-[var(--text-secondary)]">or drop the file here</span>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".json,.csv,.txt,application/json,text/csv"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void onFile(f);
-              e.target.value = '';
-            }}
-          />
-        </div>
-        <p className="mt-4 max-w-[70ch] text-[var(--text-secondary)]">
-          Your file is read in this browser and never uploaded. Only each call&apos;s market and time window are sent to
-          tradeclaw.win, to fetch prices from Binance (crypto) and Yahoo Finance (forex, gold, indices, stocks).
-        </p>
-        <details className="mt-2 border-t border-[var(--lab-line)] text-sm text-[var(--text-secondary)]">
-          <summary className="min-h-11 cursor-pointer py-3 font-medium text-[var(--foreground)]">How to export a Telegram channel, and options</summary>
-          <ol className="mt-1 list-decimal space-y-1 ps-5">
-            <li>Open the channel in Telegram Desktop (the phone app can&apos;t export).</li>
-            <li>Menu (⋮) → Export chat history.</li>
-            <li>Untick photos and videos, set Format to Machine-readable JSON, and export.</li>
-            <li>Choose the result.json it saves.</li>
-          </ol>
-          <p className="mt-3">
-            A CSV needs columns time, symbol, side, and any of entry, sl, tp, tp2. Times without an offset are read in the
-            time zone below.
-          </p>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="flex flex-col justify-end gap-1">
-              <span>Follower delay (seconds)</span>
-              <input id="audit-delay" inputMode="numeric" value={delay} onChange={(e) => setDelay(e.target.value)} className="field" />
-            </label>
-            <label className="flex flex-col justify-end gap-1">
-              <span>Round-trip cost, % (blank = typical)</span>
-              <input id="audit-cost" inputMode="decimal" value={cost} placeholder="e.g. 0.03" onChange={(e) => setCost(e.target.value)} className="field" />
-            </label>
-            <label className="flex flex-col justify-end gap-1">
-              <span>Trade management</span>
-              <select id="audit-manage" value={manage} onChange={(e) => setManage(e.target.value === 'ladder' ? 'ladder' : 'tp1')} className="field">
-                <option value="tp1">Exit at the first target</option>
-                <option value="ladder">Split across all targets, stop to entry after the first</option>
-              </select>
-            </label>
-            <label className="flex flex-col justify-end gap-1">
-              <span>CSV time zone (hours from UTC)</span>
-              <input id="audit-tz" inputMode="decimal" value={tz} onChange={(e) => setTz(e.target.value)} className="field" />
-            </label>
-          </div>
-        </details>
-      </section>
-
       {stage === 'fetching' && (
-        <p className="mt-6 text-base tabular-nums" aria-live="polite">
+        <p className="mb-6 text-base tabular-nums" aria-live="polite">
           Downloading prices: {progress.done} of {progress.total} calls
           {waiting ? '. Waiting for the request limit to reset. This can take a few minutes, and no call is skipped.' : ''}
         </p>
       )}
       {stage === 'error' && (
-        <p className="mt-6 max-w-[70ch] border-s-2 border-[var(--color-down)] ps-4 text-base" role="alert">
+        <p className="mb-6 max-w-[70ch] border-s-2 border-[var(--color-down)] ps-4 text-base" role="alert">
           <strong className="font-semibold text-[var(--color-down)]">Not scored.</strong> {error}
         </p>
       )}
 
+      {/* Once a report exists it leads, and the file controls follow it. */}
       {audit && s && (
-        <section className="mt-10" aria-live="polite">
+        <section className="mb-14" aria-live="polite">
           {isDemo && (
             <p className="note mb-5">
               Synthetic demo: invented calls on generated prices. It shows what a report looks like, not any real channel.
@@ -388,6 +311,90 @@ export default function AuditClient() {
           </p>
         </section>
       )}
+
+      <section
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDrag(true);
+        }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDrag(false);
+          const f = e.dataTransfer.files?.[0];
+          if (f) void onFile(f);
+        }}
+        className={`lab-plate p-5 transition-colors sm:p-8 ${drag ? '!border-[var(--brand)]' : ''}`}
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => fileRef.current?.click()}
+            className="premium-button-primary"
+          >
+            Choose result.json or a CSV
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void onDemo()}
+            className="premium-button-secondary"
+          >
+            Try a synthetic demo
+          </button>
+          <span className="text-sm text-[var(--text-secondary)]">or drop the file here</span>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,.csv,.txt,application/json,text/csv"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onFile(f);
+              e.target.value = '';
+            }}
+          />
+        </div>
+        <p className="mt-4 max-w-[70ch] text-[var(--text-secondary)]">
+          Your file is read in this browser and never uploaded. Only each call&apos;s market and time window are sent to
+          tradeclaw.win, to fetch prices from Binance (crypto) and Yahoo Finance (forex, gold, indices, stocks).
+        </p>
+        <details className="mt-2 border-t border-[var(--lab-line)] text-sm text-[var(--text-secondary)]">
+          <summary className="min-h-11 cursor-pointer py-3 font-medium text-[var(--foreground)]">How to export a Telegram channel, and options</summary>
+          <ol className="mt-1 list-decimal space-y-1 ps-5">
+            <li>Open the channel in Telegram Desktop (the phone app can&apos;t export).</li>
+            <li>Menu (⋮) → Export chat history.</li>
+            <li>Untick photos and videos, set Format to Machine-readable JSON, and export.</li>
+            <li>Choose the result.json it saves.</li>
+          </ol>
+          <p className="mt-3">
+            A CSV needs columns time, symbol, side, and any of entry, sl, tp, tp2. Times without an offset are read in the
+            time zone below.
+          </p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex flex-col justify-end gap-1">
+              <span>Follower delay (seconds)</span>
+              <input id="audit-delay" inputMode="numeric" value={delay} onChange={(e) => setDelay(e.target.value)} className="field" />
+            </label>
+            <label className="flex flex-col justify-end gap-1">
+              <span>Round-trip cost, % (blank = typical)</span>
+              <input id="audit-cost" inputMode="decimal" value={cost} placeholder="e.g. 0.03" onChange={(e) => setCost(e.target.value)} className="field" />
+            </label>
+            <label className="flex flex-col justify-end gap-1">
+              <span>Trade management</span>
+              <select id="audit-manage" value={manage} onChange={(e) => setManage(e.target.value === 'ladder' ? 'ladder' : 'tp1')} className="field">
+                <option value="tp1">Exit at the first target</option>
+                <option value="ladder">Split across all targets, stop to entry after the first</option>
+              </select>
+            </label>
+            <label className="flex flex-col justify-end gap-1">
+              <span>CSV time zone (hours from UTC)</span>
+              <input id="audit-tz" inputMode="decimal" value={tz} onChange={(e) => setTz(e.target.value)} className="field" />
+            </label>
+          </div>
+        </details>
+      </section>
     </div>
   );
 }

@@ -99,9 +99,9 @@ function GateRow({
 }) {
   const share = minimum > 0 ? Math.min(1, current / minimum) : 0;
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 border-t border-[var(--lab-line)] py-3 sm:grid-cols-[13rem_minmax(0,1fr)_9rem_3rem]">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto_2.5rem] items-center gap-x-4 sm:gap-x-5 gap-y-2 border-t border-[var(--lab-line)] py-3 sm:grid-cols-[13rem_minmax(0,1fr)_9rem_3rem]">
       <span>{label}</span>
-      <span className="order-last col-span-2 h-2 border border-[var(--lab-line)] sm:order-none sm:col-span-1" aria-hidden="true">
+      <span className="order-last col-span-3 h-2 border border-[var(--lab-line)] sm:order-none sm:col-span-1" aria-hidden="true">
         {!isLimit && <span className="block h-full bg-[var(--brand)]" style={{ width: `${share * 100}%` }} />}
       </span>
       <span className="text-end text-lg font-semibold tabular-nums">

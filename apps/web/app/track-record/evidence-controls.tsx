@@ -72,7 +72,7 @@ export function EvidenceSurfaceNav({ active }: { active: EvidenceSurface }) {
   return (
     <nav
       aria-label={t.ariaLabel}
-      className="mb-8 flex overflow-x-auto border-b border-[var(--border)] scrollbar-none"
+      className="mb-8 flex flex-wrap gap-x-5 border-b border-[var(--border)] sm:gap-x-0"
     >
       {items.map((item) => {
         const selected = item.value === active;
@@ -81,7 +81,7 @@ export function EvidenceSurfaceNav({ active }: { active: EvidenceSurface }) {
             key={item.value}
             href={item.href}
             aria-current={selected ? 'page' : undefined}
-            className={`-mb-px flex min-h-14 min-w-[9.5rem] shrink-0 flex-col justify-center border-b-2 py-2 pe-6 transition-colors sm:me-4 ${
+            className={`-mb-px flex min-h-11 flex-col justify-center border-b-2 transition-colors sm:me-4 sm:min-h-14 sm:min-w-[9.5rem] sm:py-2 sm:pe-6 ${
               selected
                 ? 'border-[var(--brand)]'
                 : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--foreground)]'

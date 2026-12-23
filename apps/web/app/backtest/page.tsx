@@ -467,7 +467,7 @@ export default function BacktestPage() {
         <header className="mb-8">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Backtest Lab</h1>
           <p className="mt-2 max-w-[80ch] text-base text-[var(--text-secondary)]">
-            <strong className="font-semibold text-[var(--foreground)]">Modeled backtest</strong> — Runs only when provider-backed candles are available and applies the selected strategy&apos;s disclosed exit and cost assumptions. Results are not broker fills or portfolio returns.
+            <strong className="font-semibold text-[var(--foreground)]">Modeled backtest</strong>{' '}— Runs only when provider-backed candles are available and applies the selected strategy&apos;s disclosed exit and cost assumptions. Results are not broker fills or portfolio returns.
           </p>
           {loadedStrategyName && (
             <p className="note mt-4">
