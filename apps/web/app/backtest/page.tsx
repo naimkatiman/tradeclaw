@@ -611,7 +611,7 @@ export default function BacktestPage() {
                 <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-[var(--border)] py-3 sm:grid-cols-3 xl:grid-cols-5">
                   {([
                     ['Source', <DataSourceBadge key="source" source={drilldown.dataSource} />],
-                    ['Range', <span key="range">{formatRange(usedRange.from, usedRange.to).split(' ').map((part, i) => <span key={i} className="whitespace-nowrap">{part}{" "}</span>)}</span>],
+                    ['Range', <span key="range"><span className="whitespace-nowrap">{formatRange(usedRange.from, usedRange.to).split(' → ')[0]} →</span> <span className="whitespace-nowrap">{formatRange(usedRange.from, usedRange.to).split(' → ')[1]}</span></span>],
                     ['Sample', `${usedRange.bars} bars / ${singleResult.totalTrades} trades`],
                     ['Modeled costs', `${fixedRoundTripCost.toFixed(2)}% round trip${activeCosts.fundingPctPer8h > 0 ? ` + ${activeCosts.fundingPctPer8h.toFixed(2)}% / 8h` : ''}`],
                     ['Exit geometry', 'Fixed +2% / −1%'],
