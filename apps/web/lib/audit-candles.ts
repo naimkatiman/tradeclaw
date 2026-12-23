@@ -60,7 +60,7 @@ export function createAuditFetcher(options: Options = {}) {
       }
       // A proxy in front of the server answers with a web page, not JSON, when it gives up.
       const json = await res.json().catch(() => null);
-      if (!json || res.status > 502) throw failed(json?.error || `the price service failed (HTTP ${res.status})`);
+      if (!json || res.status >= 500) throw failed(json?.error || `the price service failed (HTTP ${res.status})`);
       failures = 0;
       if (!res.ok) throw new Error(json.detail || json.error || `HTTP ${res.status}`);
       const candles = (json.candles as number[][]).map(([t, d, o, h, l, c]) => ({ t, d, o, h, l, c }));

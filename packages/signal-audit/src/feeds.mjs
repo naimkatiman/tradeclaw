@@ -76,7 +76,8 @@ export function defaultCacheDir() {
 
 // ─── Binance ─────────────────────────────────────────────────────────────
 
-const BINANCE = 'https://api.binance.com';
+// Binance's public host for market data. The main API host refuses some regions, US servers included.
+const BINANCE = 'https://data-api.binance.vision';
 
 async function binanceKlines(pair, interval, start, end, io) {
   const stepMs = interval === '1m' ? MIN : interval === '15m' ? 15 * MIN : HOUR;

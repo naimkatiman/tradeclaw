@@ -59,7 +59,7 @@ test('binance feed pages through klines and switches to 15m after 6h', async () 
   assert.equal(k[0].d, 60_000);
   assert.equal(k.filter((x) => x.d === 60_000).length, 360);
   assert.equal(k[k.length - 1].d, 900_000);
-  assert.ok(urls.every((u) => u.startsWith('https://api.binance.com/api/v3/klines?')));
+  assert.ok(urls.every((u) => u.startsWith('https://data-api.binance.vision/api/v3/klines?')));
 });
 
 test('yahoo feed picks bar size by age and drops empty bars', async () => {
@@ -88,6 +88,19 @@ test('a hold that ends on a weekend is closed, not left open', async () => {
   const a = await runAudit([call], { fetchCandles, cacheDir: null, maxHoldMs: 24 * H, costPct: 0 });
   assert.equal(a.scorecard.follower.statusCounts.timeout, 1);
   assert.equal(a.scorecard.follower.evidence.unknown, 0);
+});
+
+test('a coin that shares its ticker on Yahoo is never priced from there', async () => {
+  assert.equal(resolveSymbol('BTCUSDT').yahoo, 'BTC-USD');
+  for (const s of ['ARB', 'TONUSDT', 'JUP/USDT', 'PEPE', 'SOMENEWCOINUSDT']) assert.equal(resolveSymbol(s).yahoo, null, s);
+  const hosts = [];
+  const fetchImpl = async (url) => {
+    hosts.push(new URL(url).host);
+    return new Response('{"code":-1121,"msg":"Invalid symbol."}', { status: 400 });
+  };
+  const start = Date.now() - 9 * 86_400_000;
+  await assert.rejects(networkCandles(resolveSymbol('ARBUSDT'), start, start + 86_400_000, { fetchImpl, cacheDir: null }), /HTTP 400/);
+  assert.deepEqual(hosts, ['data-api.binance.vision']);
 });
 
 test('one deadline covers every source and retry when a feed hangs', async () => {

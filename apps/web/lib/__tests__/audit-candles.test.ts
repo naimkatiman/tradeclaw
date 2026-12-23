@@ -42,7 +42,8 @@ describe('audit price fetcher', () => {
   });
 
   it.each([
-    ['a timeout from the route', () => json({ error: 'the price source did not answer in time' }, 504)],
+    ['a timeout from the route', () => json({ error: 'the price source did not answer in time' }, 503)],
+    ['an error page from Cloudflare', () => new Response('error code: 502', { status: 502 })],
     ['a web page from the proxy', () => new Response('<html>524</html>', { status: 524 })],
     ['no connection', () => Promise.reject(new TypeError('Failed to fetch'))],
   ])('stops after six in a row of %s, and asks no more', async (_name, answer) => {
@@ -54,7 +55,7 @@ describe('audit price fetcher', () => {
   });
 
   it('keeps going when only some markets have no prices', async () => {
-    const f = setup((n) => (n % 6 === 0 ? json({ error: 'x' }, 504) : json({ error: 'no price data', detail: 'HTTP 404' }, 502)));
+    const f = setup((n) => (n % 6 === 0 ? json({ error: 'x' }, 503) : json({ error: 'no price data', detail: 'HTTP 404' }, 404)));
     for (let i = 0; i < 30; i++) await expect(f.fetchCandles(gold, 0, 10)).rejects.toThrow();
     expect(f.stoppedBecause()).toBe('');
   });

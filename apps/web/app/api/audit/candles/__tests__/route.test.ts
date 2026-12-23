@@ -40,21 +40,21 @@ describe('GET /api/audit/candles', () => {
     ['too many requests', new Error('HTTP 429 from query1.finance.yahoo.com'), 503],
     ['a blocked server', new Error('HTTP 403 from query1.finance.yahoo.com: Forbidden'), 503],
     ['no connection', new TypeError('fetch failed'), 503],
-    ['a market the source does not have', new Error('HTTP 404 from query1.finance.yahoo.com: Not Found'), 502],
-    ['a source with no candles', new Error('no free feed for XAUUSD'), 502],
+    ['a market the source does not have', new Error('HTTP 404 from query1.finance.yahoo.com: Not Found'), 404],
+    ['a source with no candles', new Error('no free feed for XAUUSD'), 404],
   ])('tells %s apart', async (_name, error, status) => {
     networkCandles.mockRejectedValue(error);
     expect((await ask()).status).toBe(status);
   });
 
-  it('answers 504 when its deadline has passed', async () => {
+  it('answers 503 when its deadline has passed', async () => {
     const real = AbortSignal.timeout.bind(AbortSignal);
     const spy = jest.spyOn(AbortSignal, 'timeout').mockImplementation(() => real(5));
     networkCandles.mockImplementation(async () => {
       await new Promise((r) => setTimeout(r, 40));
       throw new Error('aborted');
     });
-    expect((await ask()).status).toBe(504);
+    expect((await ask()).status).toBe(503);
     spy.mockRestore();
   });
 });

@@ -67,8 +67,9 @@ export async function GET(req: NextRequest) {
       },
     );
   } catch (err) {
+    // Not 502 or 504: Cloudflare replaces those answers with its own error page.
     if (signal.aborted) {
-      return NextResponse.json({ error: 'the price source did not answer in time' }, { status: 504 });
+      return NextResponse.json({ error: 'the price source did not answer in time' }, { status: 503 });
     }
     const detail = err instanceof Error ? err.message.slice(0, 200) : 'unknown';
     // A source answers 400, 404 or 422 for a market it does not have. Anything else, or no
@@ -76,6 +77,6 @@ export async function GET(req: NextRequest) {
     if (err instanceof TypeError || /^HTTP (?!400|404|422)\d{3} /.test(detail)) {
       return NextResponse.json({ error: 'the price source is refusing requests', detail }, { status: 503 });
     }
-    return NextResponse.json({ error: 'no price data', detail }, { status: 502 });
+    return NextResponse.json({ error: 'no price data', detail }, { status: 404 });
   }
 }
