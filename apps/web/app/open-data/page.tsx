@@ -258,7 +258,7 @@ export default function OpenDataPage() {
       <main className="pb-24 pt-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {/* Intro */}
-          <header className="grid items-end gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_26rem]">
+          <header className="grid gap-x-14 gap-y-6 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_26rem]">
             <div>
               <h1 className="text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-tight">
                 Every number here
@@ -268,7 +268,24 @@ export default function OpenDataPage() {
                 you can call.
               </h1>
               <p className="mt-3 text-lg">Public evidence archive</p>
-              <p className="mt-5 max-w-[65ch] text-base text-[var(--text-secondary)]">
+            </div>
+            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <nav className="lab-plate p-4 sm:p-5" aria-label="Endpoints on this page">
+              <p className="mb-2 font-semibold">{ENDPOINTS.length} public endpoints, no key</p>
+              <ul>
+                {ENDPOINTS.map((ep) => (
+                  <li key={ep.path} className="border-t border-[var(--lab-line)]">
+                    <a href={`#${endpointId(ep.path)}`} className="flex min-h-11 items-center gap-3 font-mono text-sm hover:text-[var(--brand)]">
+                      <span className="text-[var(--text-secondary)]">{ep.method}</span>
+                      <span className="min-w-0 break-all">{ep.path}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            </div>
+            <div>
+              <p className="max-w-[65ch] text-base text-[var(--text-secondary)]">
                 TradeClaw publishes its pinned systematic-research intake, completed
                 evidence overlays, recorded signal rows, OHLCV-resolved outcomes,
                 modeled per-trade costs, and the sequential equity simulation used by
@@ -285,19 +302,6 @@ export default function OpenDataPage() {
                 <code className="font-mono text-[var(--foreground)]">https://tradeclaw.win</code>.
               </p>
             </div>
-            <nav className="lab-plate p-4 sm:p-5" aria-label="Endpoints on this page">
-              <p className="mb-2 font-semibold">{ENDPOINTS.length} public endpoints, no key</p>
-              <ul>
-                {ENDPOINTS.map((ep) => (
-                  <li key={ep.path} className="border-t border-[var(--lab-line)]">
-                    <a href={`#${endpointId(ep.path)}`} className="flex min-h-11 items-center gap-3 font-mono text-sm hover:text-[var(--brand)]">
-                      <span className="text-[var(--text-secondary)]">{ep.method}</span>
-                      <span className="min-w-0 break-all">{ep.path}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
           </header>
 
           {/* Endpoints */}

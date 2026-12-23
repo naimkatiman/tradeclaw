@@ -242,7 +242,7 @@ function SigninInner() {
             )}
             <p className="mt-2 text-[var(--text-secondary)]">
               By continuing you agree to our{' '}
-              <Link href="/terms" className="text-link inline-flex min-h-11 items-center text-[var(--foreground)]">
+              <Link href="/terms" className="text-link inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--foreground)]">
                 terms
               </Link>
               .

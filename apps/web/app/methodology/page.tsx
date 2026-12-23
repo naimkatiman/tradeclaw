@@ -239,14 +239,19 @@ export default function MethodologyPage() {
       <main className="pt-24">
         <div className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
           {/* Header */}
-          <header className="grid items-end gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_26rem]">
+          <header className="grid gap-x-14 gap-y-6 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_26rem]">
             <div>
               <h1 className="text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-tight">
                 How the public
                 <br />
                 numbers are made
               </h1>
-              <div className="mt-5 max-w-[65ch] space-y-3 text-base">
+            </div>
+            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <CostPicture />
+            </div>
+            <div>
+              <div className="max-w-[65ch] space-y-3 text-base">
                 <p>
                   This page documents the public signal study. Read the steps below and you can
                   rebuild its OHLCV-resolved outcomes, modeled costs, and sequential equity simulation
@@ -262,7 +267,6 @@ export default function MethodologyPage() {
                 </p>
               </div>
             </div>
-            <CostPicture />
           </header>
 
           <p className="note mt-8">
@@ -278,7 +282,7 @@ export default function MethodologyPage() {
                 {SECTIONS.map((section, i) => (
                   <li key={section.id} className="border-b border-[var(--border)]">
                     <a href={`#${section.id}`} className="flex min-h-11 items-center gap-3 py-2 leading-snug text-[var(--text-secondary)] hover:text-[var(--foreground)]">
-                      <span className="w-4 tabular-nums">{i + 1}</span>
+                      <span className="w-4 shrink-0 tabular-nums">{i + 1}</span>
                       {section.title}
                     </a>
                   </li>
@@ -287,7 +291,7 @@ export default function MethodologyPage() {
             </nav>
             <article className="min-w-0">
           {/* 1. R-multiple */}
-          <Section id="r-multiple" n="01" title="What an R-multiple is">
+          <Section id="r-multiple" n="1" title="What an R-multiple is">
             <p>
               An R-multiple states a trade result as a multiple of the risk that trade took, not as
               a raw percentage move. Risk is the distance from the entry price to the stop-loss: the
@@ -309,7 +313,7 @@ export default function MethodologyPage() {
           </Section>
 
           {/* 2. Which trades count */}
-          <Section id="counted" n="02" title="Which trades count">
+          <Section id="counted" n="2" title="Which trades count">
             <p>
               There are two populations, and they are not the same. Keeping them separate is what
               stops the win rate and the equity curve from telling different stories.
@@ -346,7 +350,7 @@ export default function MethodologyPage() {
           </Section>
 
           {/* 3. What every trade is charged */}
-          <Section id="cost" n="03" title="The modeled cost deduction">
+          <Section id="cost" n="3" title="The modeled cost deduction">
             <p>
               Every eligible sized signal receives a modeled cost deduction before it enters the
               simulation. The value is selected per asset class from static fee and slippage
@@ -412,7 +416,7 @@ export default function MethodologyPage() {
           </Section>
 
           {/* 4. How the equity curve compounds */}
-          <Section id="compounding" n="04" title="How the sequential simulation compounds">
+          <Section id="compounding" n="4" title="How the sequential simulation compounds">
             <p>
               The hypothetical curve starts from 10,000, orders eligible sized signals by timestamp,
               and risks 1% of current modeled equity on every signal. This is a fixed-fractional
@@ -446,7 +450,7 @@ export default function MethodologyPage() {
           </Section>
 
           {/* 5. Net expectancy and break-even win rate */}
-          <Section id="expectancy" n="05" title="Net expectancy and break-even win rate">
+          <Section id="expectancy" n="5" title="Net expectancy and break-even win rate">
             <p>
               Expectancy is the average result of one trade, measured in R. Gross expectancy weighs
               the average winning R and the average losing R by how often each happens. It measures
@@ -478,7 +482,7 @@ export default function MethodologyPage() {
           </Section>
 
           {/* 6. Where the data lives */}
-          <Section id="data" n="06" title="Where the data lives">
+          <Section id="data" n="6" title="Where the data lives">
             <p>
               A finding is only as good as its inputs, so the study data and assumptions are public
               and machine-readable. The figures above can be recomputed from these endpoints and files.
@@ -537,7 +541,7 @@ export default function MethodologyPage() {
           </Section>
 
           {/* 7. Independent reconstruction coverage */}
-          <Section id="reconstruction" n="07" title="Independent reconstruction coverage">
+          <Section id="reconstruction" n="7" title="Independent reconstruction coverage">
             <p>
               The rebuild promise above is not uniform across the record, and this section states
               exactly where it ends. Outcome data is published for every counted signal, but

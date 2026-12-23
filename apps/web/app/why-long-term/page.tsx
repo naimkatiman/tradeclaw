@@ -239,7 +239,7 @@ function EvidenceEntry({ entry }: { entry: Evidence }) {
                 href={source.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-link inline-flex min-h-11 items-center"
+                className="text-link inline-flex min-h-11 min-w-11 items-center"
               >
                 {source.label}
               </a>
@@ -255,6 +255,9 @@ function EvidenceEntry({ entry }: { entry: Evidence }) {
   );
 }
 
+/** The first clause of a finding, word for word. */
+const lead = (finding: string) => finding.split(/: |\. /)[0].replace(/\.$/, '');
+
 const sectionId = (heading: string) => heading.toLowerCase().replace(/[^a-z]+/g, '-');
 
 export default function WhyLongTermPage() {
@@ -264,7 +267,7 @@ export default function WhyLongTermPage() {
       <main className="pt-24">
         <div className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
           {/* Opening: tie to our own measured finding, then hand off to the record. */}
-          <header className="grid items-end gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_26rem]">
+          <header className="grid gap-x-14 gap-y-6 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_26rem]">
             <div>
             <h1 className="text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-tight">
               The more you trade,
@@ -272,7 +275,23 @@ export default function WhyLongTermPage() {
               the higher the cost hurdle.
             </h1>
             <p className="mt-3 text-lg">The external record</p>
-            <p className="mt-4 max-w-[70ch] text-base text-[var(--text-secondary)]">
+            </div>
+            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <nav aria-label="Findings on this page" className="lab-plate p-4 sm:p-5">
+              <ul>
+                {SECTIONS.map((section) => (
+                  <li key={section.heading} className="border-t border-[var(--lab-line)] first:border-t-0">
+                    <a href={`#${sectionId(section.heading)}`} className="group grid min-h-14 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-4 py-2">
+                      <span className="text-2xl font-semibold tabular-nums tracking-tight">{section.entries[0].figure}</span>
+                      <span className="leading-snug text-[var(--text-secondary)] group-hover:text-[var(--foreground)]">{lead(section.entries[0].finding)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            </div>
+            <div>
+            <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
               We recorded signal outcomes against provider OHLCV, applied published per-asset
               fee/slippage assumptions, and found negative modeled net expectancy in the counted
               sample. This is a signal study, not evidence of realized customer losses. That is{' '}
@@ -288,19 +307,6 @@ export default function WhyLongTermPage() {
               minimizes turnover, is the rational default for a small account.
             </p>
             </div>
-            {/* The first finding of each section, so the record opens with figures. */}
-            <nav aria-label="Findings on this page" className="lab-plate p-4 sm:p-5">
-              <ul>
-                {SECTIONS.map((section) => (
-                  <li key={section.heading} className="border-t border-[var(--lab-line)] first:border-t-0">
-                    <a href={`#${sectionId(section.heading)}`} className="group grid min-h-14 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-4 py-2">
-                      <span className="text-2xl font-semibold tabular-nums tracking-tight">{section.entries[0].figure}</span>
-                      <span className="leading-snug text-[var(--text-secondary)] group-hover:text-[var(--foreground)]">{section.heading}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
           </header>
 
           {/* Evidence ledger: one entry per citation, stacked with divider borders. */}

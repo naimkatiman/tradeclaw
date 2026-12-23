@@ -436,13 +436,13 @@ function slug(value: string): string {
   return value.replace(/\s+/g, '-').toLowerCase();
 }
 
-function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
+function ExternalLink({ href, children, className = '' }: { href: string; children: React.ReactNode; className?: string }) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-link inline-flex items-center gap-1.5"
+      className={`text-link inline-flex items-center gap-1.5 ${className}`}
     >
       {children}
       <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="opacity-60">
@@ -501,7 +501,7 @@ function KillLedgerEntry({ entry }: { entry: KillEntry }) {
         <ul className="content-start space-y-2">
           {entry.artifacts.map((art) => (
             <li key={art.href}>
-              <ExternalLink href={art.href}>{art.label}</ExternalLink>
+              <ExternalLink href={art.href} className="min-h-11 md:min-h-0">{art.label}</ExternalLink>
             </li>
           ))}
         </ul>
@@ -522,7 +522,7 @@ function IntakePicture() {
   return (
     <figure className="lab-plate p-4 sm:p-6">
       <figcaption>
-        <span className="block text-4xl font-semibold tabular-nums tracking-tight">0 of {summary.total}</span>
+        <span className="block text-4xl font-semibold tabular-nums tracking-tight">{summary.prospective} of {summary.total}</span>
         <span className="block">candidates passed into prospective review</span>
       </figcaption>
       <div className="mt-4 grid grid-cols-[repeat(16,minmax(0,1fr))] gap-1" aria-hidden="true">
@@ -552,7 +552,7 @@ export default function ResearchPage() {
       <main className="pt-24">
         <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
           {/* Intro */}
-          <header className="grid items-end gap-x-14 gap-y-8 pb-12 lg:grid-cols-[minmax(0,1fr)_26rem]">
+          <header className="grid gap-x-14 gap-y-6 lg:grid-rows-[auto_1fr] pb-12 lg:grid-cols-[minmax(0,1fr)_26rem]">
             <div>
               <h1 className="text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-tight">
                 What we tested
@@ -560,7 +560,12 @@ export default function ResearchPage() {
                 and learned
               </h1>
               <p className="mt-3 text-lg">Recorded results, including failures</p>
-              <p className="mt-4 max-w-[70ch] text-base text-[var(--text-secondary)]">
+            </div>
+            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <IntakePicture />
+            </div>
+            <div>
+              <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
                 Each entry records its study specification, modeled cost assumptions, benchmark, and, where
                 one was defined, its deployment gate. The first five studies did not clear their deployment
                 gates. A sixth, slow daily sandbox produced a narrower result: one vol-targeted 50/50 portfolio
@@ -585,7 +590,6 @@ export default function ResearchPage() {
                 .
               </p>
             </div>
-            <IntakePicture />
           </header>
 
           {/* The verdicts first; each row opens its full record below. */}

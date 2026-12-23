@@ -21,7 +21,7 @@ export function CodeBlock({ code, language = 'bash', filename }: CodeBlockProps)
     <div className="lab-plate relative my-4 overflow-hidden">
       {(filename || language) && (
         <div className="flex min-h-11 items-center justify-between gap-3 border-b border-[var(--lab-line)] ps-4">
-          <span className="min-w-0 truncate font-mono text-xs text-[var(--text-secondary)]">
+          <span className="min-w-0 break-all py-2 font-mono text-xs text-[var(--text-secondary)]">
             {filename ?? language}
           </span>
           <button

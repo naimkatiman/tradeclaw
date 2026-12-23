@@ -49,7 +49,7 @@ function CodeBlock({ code, language = 'bash' }: { code: string; language?: strin
         <span className="text-[var(--text-secondary)] font-mono">{language}</span>
         <CopyButton text={code} />
       </div>
-      <pre className="p-4 text-sm font-mono overflow-x-auto whitespace-pre-wrap leading-relaxed">
+      <pre className="p-4 text-sm font-mono overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed">
         {code}
       </pre>
     </div>
@@ -80,7 +80,7 @@ function TabCodeBlock({ tabs }: { tabs: { label: string; code: string; language?
           <CopyButton text={tabs[active].code} />
         </div>
       </div>
-      <pre className="p-4 text-sm font-mono overflow-x-auto whitespace-pre-wrap leading-relaxed">
+      <pre className="p-4 text-sm font-mono overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed">
         {tabs[active].code}
       </pre>
     </div>
