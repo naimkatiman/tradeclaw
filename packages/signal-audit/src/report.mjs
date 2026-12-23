@@ -42,7 +42,10 @@ export function redFlags(audit, channel = {}) {
     flags.push(`a follower's entry was more than 0.25R worse than the posted entry on ${pct(s.late.over025Pct)} of calls (median ${r2(s.late.medianR)})`);
   }
   if (s.edited) flags.push(`${s.edited} call${s.edited === 1 ? ' was' : 's were'} edited after posting (Telegram keeps only the edited text)`);
-  if (channel.missingIds) flags.push(`${channel.missingIds} message id${channel.missingIds === 1 ? ' is' : 's are'} missing from the export, which usually means deleted posts`);
+  if (channel.missingIds) {
+    const where = channel.source === 'web' ? "the channel's public page" : 'the export';
+    flags.push(`${channel.missingIds} message id${channel.missingIds === 1 ? ' is' : 's are'} missing from ${where}, which usually means deleted posts`);
+  }
   if (channel.claimedWins != null && (channel.claimedWins || channel.claimedLosses)) {
     flags.push(`the channel posted ${channel.claimedWins} "target hit" update${channel.claimedWins === 1 ? '' : 's'} and ${channel.claimedLosses} "stop hit" update${channel.claimedLosses === 1 ? '' : 's'}, against ${s.posted.losses} measured losses`);
   }

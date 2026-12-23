@@ -35,11 +35,18 @@ Node 18.17 or newer. From a clone of this repo:
 node packages/signal-audit/bin/audit.mjs --demo
 node packages/signal-audit/bin/audit.mjs result.json        # Telegram export
 node packages/signal-audit/bin/audit.mjs calls.csv          # your own list
+node packages/signal-audit/bin/audit.mjs t.me/channelname   # a public channel, no export
 ```
 
 Each run writes `tradeclaw-audit/report.html` (open it in a browser), `audit.json` (every call, every number) and `badge.svg`.
 
 No API keys. No dependencies. Prices come from Binance (crypto) and Yahoo Finance (forex, gold, indices, stocks). Your file never leaves your machine; only a symbol and a time window go out, to download candles. Candles are cached in `~/.cache/tradeclaw-audit`, so a second run is instant.
+
+### Or just give it the channel's link
+
+A public channel shows its newest posts on a web page (`t.me/s/channelname`), so the audit can read them straight from the link, with no export. It reads up to the newest 600 or so posts and says so when older posts are left out. Edited posts and gaps in the message ids (deleted posts) are flagged the same way as in an export. Private channels and invite links have no such page: export those.
+
+The same works in the browser at [tradeclaw.win/audit](https://tradeclaw.win/audit), on a phone too, and `tradeclaw.win/audit?channel=channelname` opens a ready audit you can send to someone.
 
 ### Get a Telegram export
 

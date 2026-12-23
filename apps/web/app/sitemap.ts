@@ -14,6 +14,7 @@ const PUBLIC_ROUTES = [
   { path: '/dashboard', changeFrequency: 'daily', priority: 0.85 },
   { path: '/screener', changeFrequency: 'daily', priority: 0.8 },
   { path: '/backtest', changeFrequency: 'weekly', priority: 0.8 },
+  { path: '/audit', changeFrequency: 'weekly', priority: 0.85 },
   { path: '/start', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/docs', changeFrequency: 'weekly', priority: 0.7 },
   { path: '/docs/installation', changeFrequency: 'monthly', priority: 0.7 },

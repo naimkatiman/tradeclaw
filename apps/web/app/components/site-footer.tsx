@@ -30,6 +30,7 @@ const COLUMNS: FooterColumn[] = [
   {
     heading: 'Lab',
     links: [
+      { href: '/audit', label: 'Signal audit' },
       { href: '/dashboard', label: 'Candidate feed' },
       { href: '/screener', label: 'Screener' },
       { href: '/backtest', label: 'Backtest' },

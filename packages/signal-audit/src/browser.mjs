@@ -15,3 +15,4 @@ export { DEFAULT_ROUND_TRIP_COST_PCT, roundTripCostPct } from './costs.mjs';
 export { estimateBasis, mergeResolutions, shiftCandles } from './basis.mjs';
 export { parsePrice, parseTime } from './numbers.mjs';
 export { demoCandles, demoTelegramExport } from './demo.mjs';
+export { channelFromInput, parseTmePage, mergeTmePages, readPublicChannel } from './tme.mjs';

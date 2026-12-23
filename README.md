@@ -32,9 +32,10 @@ The live engine still emits signals. The public claim is the cost-adjusted resul
 
 ## Check a signal channel before you pay for it
 
-TradeClaw holds its own calls to a public, cost-adjusted ledger. The signal audit holds anyone else's to the same standard. Export a Telegram channel (or write a CSV of calls) and run:
+TradeClaw holds its own calls to a public, cost-adjusted ledger. The signal audit holds anyone else's to the same standard. Paste a public channel's link at [tradeclaw.win/audit](https://tradeclaw.win/audit), on any phone, or run it here on a link, a Telegram export or a CSV of calls:
 
 ```bash
+node packages/signal-audit/bin/audit.mjs t.me/channelname
 node packages/signal-audit/bin/audit.mjs result.json
 ```
 
