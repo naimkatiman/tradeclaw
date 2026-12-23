@@ -731,12 +731,12 @@ export function TrackRecordClient() {
           </div>
           <div>
             <div className="overflow-x-auto">
-              <table className="data-table min-w-[560px]">
+              <table className="data-table data-table-tight">
                 <thead>
                   <tr>
                     <th scope="col">{t.columns.pair}</th>
                     <th scope="col" className="!text-end">{t.columns.recordedRows}</th>
-                    <th scope="col" className="w-28">
+                    <th scope="col" className="hidden w-28 sm:table-cell">
                       <span className="inline-flex items-center gap-1">{t.columns.hit4h} <InfoHint text={t.hints.winRate4h} label={formatMessage(t.aria.whatMeans, { label: t.columns.hit4h })} /></span>
                     </th>
                     <th scope="col" className="w-28">
@@ -758,7 +758,7 @@ export function TrackRecordClient() {
                         {asset.pair}
                       </td>
                       <td className="text-end text-[var(--text-secondary)]">{asset.totalSignals}</td>
-                      <td><HitRateBar value={asset.hitRate4h} /></td>
+                      <td className="hidden sm:table-cell"><HitRateBar value={asset.hitRate4h} /></td>
                       <td><HitRateBar value={asset.hitRate24h} /></td>
                       <td className={`text-end font-semibold ${
                         asset.resolved24h === 0 ? 'text-[var(--text-secondary)]' : asset.avgPnl >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'
@@ -781,7 +781,7 @@ export function TrackRecordClient() {
                     <tr key={i}>
                       <td><div className="h-3 w-16 bg-[var(--surface-raised)] rounded animate-pulse" /></td>
                       <td><div className="h-3 w-6 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
-                      <td><div className="h-1 w-full bg-[var(--surface-raised)] rounded animate-pulse" /></td>
+                      <td className="hidden sm:table-cell"><div className="h-1 w-full bg-[var(--surface-raised)] rounded animate-pulse" /></td>
                       <td><div className="h-1 w-full bg-[var(--surface-raised)] rounded animate-pulse" /></td>
                       <td><div className="h-3 w-10 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
                       <td className="hidden sm:table-cell"><div className="h-3 w-10 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
@@ -857,7 +857,7 @@ export function TrackRecordClient() {
           </div>
           <div>
             <div className="overflow-x-auto">
-              <table className="data-table min-w-[420px]">
+              <table className="data-table data-table-tight">
                 <thead>
                   <tr>
                     <th scope="col">
@@ -872,7 +872,7 @@ export function TrackRecordClient() {
                     <th scope="col">{t.columns.pair}</th>
                     <th scope="col" className="!text-end">{t.columns.direction}</th>
                     <th scope="col" className="hidden !text-end sm:table-cell">{t.columns.entry}</th>
-                    <th scope="col" className="!text-end">4h</th>
+                    <th scope="col" className="hidden !text-end sm:table-cell">4h</th>
                     <th scope="col" className="!text-end">24h</th>
                     <th scope="col" className="!text-end">{t.columns.pnl}</th>
                   </tr>
@@ -926,16 +926,16 @@ export function TrackRecordClient() {
                         })}
                         className="cursor-pointer focus-visible:bg-[var(--surface-raised)] focus-visible:!outline-offset-[-2px]"
                       >
-                        <td className="whitespace-nowrap text-[var(--text-secondary)]"><bdi>{formattedTime}</bdi></td>
+                        <td className="text-[var(--text-secondary)] sm:whitespace-nowrap"><bdi>{formattedTime}</bdi></td>
                         <td className="font-semibold text-[var(--foreground)]"><bdi>{r.pair}</bdi></td>
                         <td className="text-end">
-                          <span>
+                          <span className="whitespace-nowrap">
                             {r.direction === 'BUY' ? '▲ ' : '▼ '}
                             {r.direction === 'BUY' ? t.status.buy : t.status.sell}
                           </span>
                         </td>
                         <td className="hidden text-end text-[var(--text-secondary)] sm:table-cell" dir="ltr">{formatPrice(r.entryPrice, locale)}</td>
-                        <td className="text-end">
+                        <td className="hidden text-end sm:table-cell">
                           <span className={outcome4hCell.className}>
                             {outcome4hCell.text}
                           </span>
@@ -965,7 +965,7 @@ export function TrackRecordClient() {
                       <td><div className="h-3 w-14 bg-[var(--surface-raised)] rounded animate-pulse" /></td>
                       <td><div className="h-3 w-8 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
                       <td className="hidden sm:table-cell"><div className="h-3 w-16 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
-                      <td><div className="h-3 w-6 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
+                      <td className="hidden sm:table-cell"><div className="h-3 w-6 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
                       <td><div className="h-3 w-6 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
                       <td><div className="h-3 w-12 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
                     </tr>

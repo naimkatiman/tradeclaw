@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { InfoHint } from '@/components/InfoHint';
 import type { CategoryFilter } from '@/app/lib/symbol-config';
+import { useTheme } from 'next-themes';
+import { useWidth } from '@/lib/hooks/use-width';
+import { axisTicks } from '@/components/landing/cost-field/cost-series';
 import { useLocale } from './locale-provider';
 import { formatMessage } from '@/lib/product-i18n/format';
 import { getTrackRecordWidgetTranslations } from '@/lib/product-i18n/track-record-widgets';
@@ -32,16 +35,6 @@ interface EquitySummary {
   roundTripCostPct?: number;
   avgCostR?: number | null;
   hardRCap?: number;
-}
-
-interface TooltipData {
-  x: number;
-  y: number;
-  date: string;
-  signalCount: number;
-  cumulativePnl: number;
-  symbol: string;
-  direction: string;
 }
 
 const HYPOTHETICAL_START = 10_000;
@@ -123,241 +116,189 @@ function rCap(language: string, value: number): string {
   return `±${number(language, value, { maximumFractionDigits: 2 })}R`;
 }
 
+/** Chart geometry, shared by the canvas and the pointer/keyboard readout. */
+interface CurveView {
+  pad: { top: number; right: number; bottom: number; left: number };
+  plotW: number;
+  plotH: number;
+  x: (timestamp: number) => number;
+  y: (value: number) => number;
+  ticks: number[];
+  indexAt: (px: number) => number;
+}
+
+const CHART_HEIGHT = 340;
+
+function curveView(points: EquityPoint[], width: number): CurveView {
+  let lo = 0;
+  let hi = 0;
+  for (const point of points) {
+    lo = Math.min(lo, point.cumulativePnl);
+    hi = Math.max(hi, point.cumulativePnl);
+  }
+  const margin = (hi - lo || 1) * 0.06;
+  const min = lo < 0 ? lo - margin : 0;
+  const max = hi + margin;
+  const pad = { top: 28, right: 14, bottom: 30, left: 64 };
+  const plotW = Math.max(1, width - pad.left - pad.right);
+  const plotH = CHART_HEIGHT - pad.top - pad.bottom;
+  const start = points[0]?.timestamp ?? 0;
+  const span = (points[points.length - 1]?.timestamp ?? 0) - start || 1;
+  return {
+    pad,
+    plotW,
+    plotH,
+    x: (timestamp) => pad.left + ((timestamp - start) / span) * plotW,
+    y: (value) => pad.top + ((max - value) / (max - min)) * plotH,
+    ticks: axisTicks(min, max, 5),
+    indexAt: (px) => {
+      const time = start + ((px - pad.left) / plotW) * span;
+      let a = 0;
+      let b = points.length - 1;
+      while (a < b) {
+        const mid = (a + b) >> 1;
+        if (points[mid].timestamp < time) a = mid + 1;
+        else b = mid;
+      }
+      if (a > 0 && time - points[a - 1].timestamp < points[a].timestamp - time) return a - 1;
+      return a;
+    },
+  };
+}
+
 function drawChart(
   canvas: HTMLCanvasElement,
   points: EquityPoint[],
-  onHover: (data: TooltipData | null) => void,
+  view: CurveView,
+  width: number,
   language: string,
   emptyState: string,
-): (() => void) | undefined {
+): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-
   const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  const w = rect.width;
-  const h = rect.height;
-  canvas.width = w * dpr;
-  canvas.height = h * dpr;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(CHART_HEIGHT * dpr);
   ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, width, CHART_HEIGHT);
 
-  const padLeft = 60;
-  const padRight = 16;
-  const padTop = 16;
-  const padBottom = 32;
-  const chartW = w - padLeft - padRight;
-  const chartH = h - padTop - padBottom;
-
-  // Clear
-  ctx.clearRect(0, 0, w, h);
+  const style = getComputedStyle(canvas);
+  const token = (name: string) => style.getPropertyValue(name).trim();
+  const ink = token('--foreground');
+  const muted = token('--text-secondary');
+  const { pad, plotW, x, y } = view;
+  ctx.font = `13px ${style.fontFamily}`;
 
   if (points.length === 0) {
-    // Empty state: dashed line at 0%
-    ctx.setLineDash([6, 4]);
-    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-    ctx.lineWidth = 1;
-    const midY = padTop + chartH / 2;
-    ctx.beginPath();
-    ctx.moveTo(padLeft, midY);
-    ctx.lineTo(padLeft + chartW, midY);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';
-    ctx.font = '12px monospace';
+    ctx.fillStyle = muted;
     ctx.textAlign = 'center';
-    ctx.fillText(
-      emptyState,
-      w / 2,
-      midY + 24,
-      Math.max(0, w - 32),
-    );
+    ctx.fillText(emptyState, width / 2, CHART_HEIGHT / 2, Math.max(0, width - 32));
     return;
   }
 
-  // Compute ranges
-  const values = points.map(p => p.cumulativePnl);
-  const minVal = Math.min(0, ...values);
-  const maxVal = Math.max(0, ...values);
-  const range = maxVal - minVal || 1;
-  const padding = range * 0.1;
-  const yMin = minVal - padding;
-  const yMax = maxVal + padding;
-  const yRange = yMax - yMin;
-
-  const tMin = points[0].timestamp;
-  const tMax = points[points.length - 1].timestamp;
-  const tRange = tMax - tMin || 1;
-
-  function toX(ts: number): number {
-    return padLeft + ((ts - tMin) / tRange) * chartW;
-  }
-
-  function toY(val: number): number {
-    return padTop + (1 - (val - yMin) / yRange) * chartH;
-  }
-
-  // Grid lines and labels
-  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-  ctx.lineWidth = 1;
-  ctx.fillStyle = 'rgba(255,255,255,0.3)';
-  ctx.font = '10px monospace';
-  ctx.textAlign = 'right';
-
-  const ySteps = 5;
-  for (let i = 0; i <= ySteps; i++) {
-    const val = yMin + (yRange / ySteps) * i;
-    const y = toY(val);
+  // Horizontal scale, with the zero line stronger than the rest.
+  ctx.textBaseline = 'middle';
+  for (const tick of view.ticks) {
+    ctx.strokeStyle = tick === 0 ? token('--brand') : token('--lab-grid');
+    ctx.lineWidth = tick === 0 ? 1.5 : 1;
     ctx.beginPath();
-    ctx.moveTo(padLeft, y);
-    ctx.lineTo(padLeft + chartW, y);
+    ctx.moveTo(pad.left, y(tick));
+    ctx.lineTo(pad.left + plotW, y(tick));
     ctx.stroke();
-    ctx.fillText(percent(language, val, 1, 'always'), padLeft - 6, y + 3);
+    ctx.fillStyle = tick === 0 ? ink : muted;
+    ctx.textAlign = 'right';
+    ctx.fillText(percent(language, tick, 1, 'exceptZero'), pad.left - 8, y(tick));
   }
 
-  // Zero line
-  const zeroY = toY(0);
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-  ctx.lineWidth = 1;
+  // Date scale.
+  const first = points[0].timestamp;
+  const last = points[points.length - 1];
+  const dateCount = points.length > 1 ? 4 : 1;
+  for (let i = 0; i < dateCount; i++) {
+    const at = dateCount === 1 ? first : first + ((last.timestamp - first) * i) / (dateCount - 1);
+    ctx.fillStyle = muted;
+    ctx.textAlign = i === 0 ? 'left' : i === dateCount - 1 ? 'right' : 'center';
+    ctx.fillText(formatDate(at, language), x(at), CHART_HEIGHT - 12);
+  }
+
+  // Drawdown: the distance from the highest point so far down to the curve.
+  let peak = 0;
   ctx.beginPath();
-  ctx.moveTo(padLeft, zeroY);
-  ctx.lineTo(padLeft + chartW, zeroY);
-  ctx.stroke();
-
-  // X-axis labels
-  ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(255,255,255,0.3)';
-  const labelCount = Math.min(6, points.length);
-  for (let i = 0; i < labelCount; i++) {
-    const idx = labelCount === 1
-      ? 0
-      : Math.round((i / (labelCount - 1)) * (points.length - 1));
-    const p = points[idx];
-    const x = toX(p.timestamp);
-    ctx.fillText(formatDate(p.timestamp, language), x, h - 6);
+  points.forEach((point, i) => {
+    peak = Math.max(peak, point.cumulativePnl);
+    if (i === 0) ctx.moveTo(x(point.timestamp), y(peak));
+    else ctx.lineTo(x(point.timestamp), y(peak));
+  });
+  for (let i = points.length - 1; i >= 0; i--) {
+    ctx.lineTo(x(points[i].timestamp), y(points[i].cumulativePnl));
   }
-
-  // Build path segments — split into positive and negative for coloring
-  // Draw area fills first, then line on top
-
-  // Positive area fill (above zero line)
-  const greenGrad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
-  greenGrad.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
-  greenGrad.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
-
-  const redGrad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
-  redGrad.addColorStop(0, 'rgba(239, 68, 68, 0.0)');
-  redGrad.addColorStop(1, 'rgba(239, 68, 68, 0.20)');
-
-  // Draw filled area from line to zero line
-  ctx.beginPath();
-  ctx.moveTo(toX(points[0].timestamp), zeroY);
-  for (const p of points) {
-    ctx.lineTo(toX(p.timestamp), toY(p.cumulativePnl));
-  }
-  ctx.lineTo(toX(points[points.length - 1].timestamp), zeroY);
   ctx.closePath();
+  ctx.globalAlpha = 0.14;
+  ctx.fillStyle = token('--color-down');
+  ctx.fill();
+  ctx.globalAlpha = 1;
 
-  // Use green if overall positive, red if negative, split fill
-  // Simple approach: clip above/below zero and fill separately
-  ctx.save();
-  ctx.clip();
-  // Green fill above zero
-  ctx.fillStyle = greenGrad;
-  ctx.fillRect(padLeft, padTop, chartW, zeroY - padTop);
-  // Red fill below zero
-  ctx.fillStyle = redGrad;
-  ctx.fillRect(padLeft, zeroY, chartW, padTop + chartH - zeroY);
-  ctx.restore();
-
-  // Draw the line in two batched passes (green for segments above zero,
-  // red for below). 2500+ individual stroke calls drop to 2 — same visual,
-  // far less canvas overhead.
+  const outcome = last.cumulativePnl < 0 ? token('--color-down') : token('--color-up');
+  ctx.beginPath();
+  points.forEach((point, i) => {
+    if (i === 0) ctx.moveTo(x(point.timestamp), y(point.cumulativePnl));
+    else ctx.lineTo(x(point.timestamp), y(point.cumulativePnl));
+  });
+  ctx.strokeStyle = outcome;
   ctx.lineWidth = 2;
   ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
+  ctx.stroke();
 
-  const greenPath = new Path2D();
-  const redPath = new Path2D();
+  // The result, written at the end of the line.
+  const endX = x(last.timestamp);
+  const endY = y(last.cumulativePnl);
+  ctx.beginPath();
+  ctx.arc(endX, endY, 5, 0, Math.PI * 2);
+  ctx.fillStyle = outcome;
+  ctx.fill();
+  const label = percent(language, last.cumulativePnl, 2, 'always');
+  ctx.font = `600 15px ${style.fontFamily}`;
+  ctx.textAlign = 'right';
+  const labelY = endY > CHART_HEIGHT / 2 ? endY - 18 : endY + 20;
+  ctx.lineWidth = 5;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = token('--lab-plate');
+  ctx.strokeText(label, endX + 4, labelY);
+  ctx.fillStyle = ink;
+  ctx.fillText(label, endX + 4, labelY);
+}
 
-  for (let i = 1; i < points.length; i++) {
-    const prev = points[i - 1];
-    const curr = points[i];
-    const x1 = toX(prev.timestamp);
-    const y1 = toY(prev.cumulativePnl);
-    const x2 = toX(curr.timestamp);
-    const y2 = toY(curr.cumulativePnl);
-
-    const midVal = (prev.cumulativePnl + curr.cumulativePnl) / 2;
-    const target = midVal >= 0 ? greenPath : redPath;
-    target.moveTo(x1, y1);
-    target.lineTo(x2, y2);
-  }
-
-  ctx.strokeStyle = '#10B981';
-  ctx.stroke(greenPath);
-  ctx.strokeStyle = '#EF4444';
-  ctx.stroke(redPath);
-
-  // Per-point dots only at low density. Above ~500 points they visually
-  // merge into the line anyway and each arc is an expensive path op.
-  if (points.length <= 500) {
-    for (const p of points) {
-      const x = toX(p.timestamp);
-      const y = toY(p.cumulativePnl);
-      ctx.beginPath();
-      ctx.arc(x, y, 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = p.cumulativePnl >= 0 ? '#10B981' : '#EF4444';
-      ctx.fill();
-    }
-  }
-
-  // Hover handler
-  const handleMouseMove = (e: MouseEvent) => {
-    const bounds = canvas.getBoundingClientRect();
-    const mx = e.clientX - bounds.left;
-
-    if (mx < padLeft || mx > padLeft + chartW) {
-      onHover(null);
-      return;
-    }
-
-    // Find closest point
-    let closest = points[0];
-    let closestDist = Infinity;
-    let closestIdx = 0;
-    for (let i = 0; i < points.length; i++) {
-      const px = toX(points[i].timestamp);
-      const dist = Math.abs(px - mx);
-      if (dist < closestDist) {
-        closestDist = dist;
-        closest = points[i];
-        closestIdx = i;
-      }
-    }
-
-    onHover({
-      x: toX(closest.timestamp),
-      y: toY(closest.cumulativePnl),
-      date: formatDateTime(closest.timestamp, language),
-      signalCount: closestIdx + 1,
-      cumulativePnl: closest.cumulativePnl,
-      symbol: closest.symbol,
-      direction: closest.direction,
-    });
-  };
-
-  const handleMouseLeave = () => {
-    onHover(null);
-  };
-
-  canvas.addEventListener('mousemove', handleMouseMove);
-  canvas.addEventListener('mouseleave', handleMouseLeave);
-
-  return () => {
-    canvas.removeEventListener('mousemove', handleMouseMove);
-    canvas.removeEventListener('mouseleave', handleMouseLeave);
-  };
+/** One figure with its unit, explanation and context; every figure is one size. */
+function Figure({
+  label,
+  hint,
+  hintLabel,
+  value,
+  detail,
+  tone = 'neutral',
+}: {
+  label: string;
+  hint: string;
+  hintLabel: string;
+  value: string;
+  detail?: React.ReactNode;
+  tone?: 'up' | 'down' | 'neutral';
+}) {
+  const color = tone === 'up'
+    ? 'text-[var(--color-up)]'
+    : tone === 'down' ? 'text-[var(--color-down)]' : '';
+  return (
+    <div className="border-t border-[var(--border)] py-3">
+      <dt className="flex items-center gap-1 text-[var(--text-secondary)]">
+        {label}
+        <InfoHint text={hint} label={hintLabel} />
+      </dt>
+      <dd>
+        <bdi dir="ltr" className={`block text-xl font-semibold tabular-nums ${color}`}>{value}</bdi>
+        {detail && <span className="block text-xs text-[var(--text-secondary)]">{detail}</span>}
+      </dd>
+    </div>
+  );
 }
 
 type EquityScope = 'pro' | 'broadcast';
@@ -380,15 +321,16 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
   const { locale } = useLocale();
   const t = getTrackRecordWidgetTranslations(locale).equity;
   const language = getHtmlLanguage(locale);
+  const { resolvedTheme } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [plotRef, width] = useWidth<HTMLDivElement>();
   const [points, setPoints] = useState<EquityPoint[]>([]);
   const [summary, setSummary] = useState<EquitySummary | null>(null);
   const [smoothMeta, setSmoothMeta] = useState<SmoothMeta | null>(null);
-  const [tooltip, setTooltip] = useState<TooltipData | null>(null);
+  const [active, setActive] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
-  // Smooth mode is off by default — the raw curve is the truth. Toggle is
-  // a marketing affordance: shows what the path looks like with outliers
-  // (in both directions) clipped at 2× median trade size.
+  // Smooth mode is off by default: the raw curve is the truth. The toggle shows
+  // the same path with outliers clipped in both directions.
   const [smooth, setSmooth] = useState(false);
 
   useEffect(() => {
@@ -402,6 +344,7 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
         const res = await fetch(`/api/signals/equity?${params.toString()}`);
         if (!res.ok) return;
         const data = await res.json();
+        setActive(null);
         setPoints(data.points ?? []);
         setSummary(data.summary ?? null);
         setSmoothMeta(data.smooth ?? null);
@@ -414,27 +357,17 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
     load();
   }, [period, scope, category, band, smooth]);
 
-  const handleHover = useCallback((data: TooltipData | null) => {
-    setTooltip(data);
-  }, []);
+  const view = useMemo(() => curveView(points, width), [points, width]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || loading) return;
-
-    let cleanup = drawChart(canvas, points, handleHover, language, t.chartEmpty);
-
-    const handleResize = () => {
-      cleanup?.();
-      cleanup = drawChart(canvas, points, handleHover, language, t.chartEmpty);
-    };
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      cleanup?.();
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [points, loading, handleHover, language, t.chartEmpty]);
+    if (!canvas || loading || width === 0) return;
+    // One frame later, so the theme class has already changed the tokens.
+    const frame = requestAnimationFrame(() => {
+      drawChart(canvas, points, view, width, language, t.chartEmpty);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [points, view, width, loading, language, t.chartEmpty, resolvedTheme]);
 
   const currentValue = summary
     ? +(HYPOTHETICAL_START * (1 + summary.totalReturn / 100)).toFixed(0)
@@ -499,44 +432,34 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
     maximumFractionDigits: 0,
   });
 
+  const lastIndex = points.length - 1;
+  const shown = points[Math.min(active ?? lastIndex, lastIndex)] ?? null;
+  const shownNumber = shown ? Math.min(active ?? lastIndex, lastIndex) + 1 : 0;
+  const readout = shown
+    ? [
+        formatDateTime(shown.timestamp, language),
+        formatMessage(t.tooltipSignal, { count: number(language, shownNumber) }),
+        shown.symbol,
+        shown.direction,
+      ]
+    : [];
+  const signTone = (value: number | null | undefined) =>
+    value == null || value === 0 ? 'neutral' as const : value > 0 ? 'up' as const : 'down' as const;
+  const movePointer = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (points.length === 0) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    setActive(view.indexAt(event.clientX - box.left));
+  };
+
   return (
-    <section
-      className={`glass-card rounded-2xl p-5 mb-6 border-s-2 ${
-        isBroadcast ? 'border-[var(--border-strong)]' : 'border-emerald-500/50'
-      }`}
-    >
-      {/* Header */}
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+    <section className="mb-10">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-[var(--foreground)] tracking-tight flex items-center gap-2">
-            {t.title}
-            <span
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-mono font-semibold ${
-                isBroadcast
-                  ? 'bg-[var(--surface-raised)] text-[var(--foreground)]'
-                  : 'bg-emerald-500/15 text-[var(--color-up)]'
-              }`}
-            >
-              {isBroadcast ? t.broadcastSubset : t.eligibleStream}
-            </span>
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            <TemplateMessage
-              template={summaryTemplate}
-              values={summaryValues}
-              plainKeys={['date']}
-            />
-          </p>
-          {summary && summary.sizedTrades !== undefined && summary.sizedTrades > 0 && (
-            <p className="text-xs text-[var(--text-secondary)] mt-1">
-              <TemplateMessage
-                template={summary.sizedTrades === 1 ? t.sizedSignalsOne : t.sizedSignalsMany}
-                values={{ count: number(language, summary.sizedTrades) }}
-              />
-            </p>
-          )}
+          <h3 className="text-lg font-semibold">
+            {isBroadcast ? t.broadcastSubset : t.eligibleStream}
+          </h3>
           {smooth && smoothMeta?.capR !== null && smoothMeta?.capR !== undefined && (
-            <p className="text-xs text-[var(--warn)] mt-1 font-mono">
+            <p className="text-[var(--warn)]">
               <TemplateMessage
                 template={t.smoothedSummary}
                 values={{ cap: rCap(language, smoothMeta.capR) }}
@@ -544,25 +467,16 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
             </p>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {/* Band toggle — All vs Premium-only. Lets viewers see what the
-              high-confidence filter (conf ≥ 85) looked like vs the eligible
-              stream in the same window. Only shown when caller wired
-              an onBandChange so the parent decides whether the toggle is
-              meaningful for its scope. */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Confidence band: all eligible signals, or confidence 85 and above. */}
           {onBandChange && (
-            <div className="inline-flex overflow-hidden rounded-md border border-[var(--border)]">
+            <div className="segmented">
               {(['all', 'premium'] as const).map(value => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => onBandChange(value)}
                   aria-pressed={band === value}
-                  className={`px-2 py-1 text-xs font-mono transition-colors ${
-                    band === value
-                      ? 'bg-emerald-500/15 text-[var(--color-up)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
-                  }`}
                   title={value === 'premium' ? t.bandPremiumTitle : t.bandAllTitle}
                 >
                   {value === 'all' ? t.bandAll : t.bandPremium}
@@ -570,286 +484,247 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
               ))}
             </div>
           )}
-          {/* Smooth toggle — opt-in marketing view. Off by default so the
-              headline numbers match the raw paper-trade outcome. */}
-          {hasSizedEvidence && <button
-            type="button"
-            onClick={() => setSmooth(s => !s)}
-            aria-pressed={smooth}
-            className={`rounded-md border px-2 py-1 text-xs font-mono transition-colors ${
-              smooth
-                ? 'border-amber-500/40 bg-amber-500/10 text-[var(--warn)]'
-                : 'border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
-            }`}
-            title={t.smoothTitle}
-          >
-            {smooth ? t.smoothActive : t.smoothInactive}
-          </button>}
+          {/* Off by default, so the figures match the raw modeled path. */}
+          {hasSizedEvidence && (
+            <div className="segmented">
+              <button
+                type="button"
+                onClick={() => setSmooth(s => !s)}
+                aria-pressed={smooth}
+                title={t.smoothTitle}
+              >
+                {smooth ? t.smoothActive : t.smoothInactive}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Persistent smoothed-curve banner — when the P95 clip is ACTIVE the
-         curve is NOT the raw paper-trade path. The tiny toggle label alone is
-         easy to miss in a shared or embedded screenshot, so surface a visible
-         amber banner whenever smooth mode is on, regardless of whether a cap
-         was computed. */}
+      {/* A clipped curve is not the raw path; say so next to the picture, so a
+         shared screenshot carries the warning too. */}
       {smooth && hasSizedEvidence && (
-        <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-[var(--warn)]">
-          <span aria-hidden="true" className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-amber-400" />
-          <span>
-            <TemplateMessage
-              template={smoothMeta?.capR != null ? t.smoothBannerWithCap : t.smoothBannerWithoutCap}
-              values={smoothMeta?.capR != null ? { cap: rCap(language, smoothMeta.capR) } : {}}
-            />
-          </span>
-        </div>
+        <p className="note mb-3">
+          <TemplateMessage
+            template={smoothMeta?.capR != null ? t.smoothBannerWithCap : t.smoothBannerWithoutCap}
+            values={smoothMeta?.capR != null ? { cap: rCap(language, smoothMeta.capR) } : {}}
+          />
+        </p>
       )}
 
-      {/* Stats overlay — Total Return and Max Drawdown are presented as a
-         barbell, equal weight. Win-rate-only or return-only framing hides
-         the path. A +308% return with -67% drawdown is not a flat ride. */}
       {summary && !loading && !hasSizedEvidence && (
-        <div className="mb-4 rounded-lg border border-[var(--border)] px-4 py-5 text-center text-xs text-[var(--text-secondary)]">
-          {t.noEvidence}
-        </div>
-      )}
-      {summary && !loading && hasSizedEvidence && (
-        <>
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <div className="rounded-lg py-3 px-4 border border-[var(--border)]">
-              <div className="text-xs text-[var(--text-secondary)] mb-1 inline-flex items-center gap-1">
-                {t.sequentialResult}
-                <InfoHint text={t.sequentialHint} label={t.sequentialHintLabel} />
-              </div>
-              <div className={`text-2xl font-mono font-semibold tabular-nums ${
-                summary.totalReturn >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'
-              }`}>
-                <bdi dir="ltr">{percent(language, summary.totalReturn, 2, 'always')}</bdi>
-              </div>
-              <div className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
-                <TemplateMessage
-                  template={t.hypotheticalPath}
-                  values={{ start: usd.format(HYPOTHETICAL_START), end: usd.format(currentValue) }}
-                />
-              </div>
-            </div>
-            <div className="rounded-lg py-3 px-4 border border-[var(--border)]">
-              <div className="text-xs text-[var(--text-secondary)] mb-1 inline-flex items-center gap-1">
-                {t.simulatedMaxDrawdown}
-                <InfoHint text={t.maxDrawdownHint} label={t.maxDrawdownHintLabel} />
-              </div>
-              <div className="text-2xl font-mono font-semibold text-[var(--color-down)] tabular-nums">
-                <bdi dir="ltr">{percent(language, -Math.abs(summary.maxDrawdown))}</bdi>
-              </div>
-              <div className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
-                {t.deepestDrop}
-              </div>
-            </div>
-          </div>
-          {/* Win-rate sits next to its break-even line so a sub-50% number
-              reads as "above/below the bar this system needs," not as a
-              standalone failure. The 50% threshold is meaningless for any
-              system with asymmetric R:R. */}
-          <div className="grid grid-cols-3 gap-3 mb-3">
-            <div className="rounded-lg py-2 px-3">
-              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
-                {t.winRate}
-                <InfoHint text={t.winRateHint} label={t.winRateHintLabel} />
-              </div>
-              <div className={`text-xs font-mono font-semibold tabular-nums ${
-                summary.breakEvenWinRate !== null
-                  ? summary.winRate >= summary.breakEvenWinRate
-                    ? 'text-[var(--color-up)]'
-                    : 'text-[var(--color-down)]'
-                  : summary.winRate >= 50
-                    ? 'text-[var(--color-up)]'
-                    : 'text-[var(--color-down)]'
-              }`}>
-                <bdi dir="ltr">{percent(language, summary.winRate)}</bdi>
-              </div>
-              {summary.breakEvenWinRate !== null && (
-                <div className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
-                  <TemplateMessage
-                    template={t.breakEven}
-                    values={{ value: percent(language, summary.breakEvenWinRate) }}
-                  />
-                </div>
-              )}
-            </div>
-            <div className="rounded-lg py-2 px-3">
-              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
-                {t.resolvedSignals}
-                <InfoHint text={t.resolvedHint} label={t.resolvedHintLabel} />
-              </div>
-              <div className="text-xs font-mono font-semibold text-[var(--text-secondary)] tabular-nums">
-                <bdi dir="ltr">{number(language, summary.totalSignals)}</bdi>
-              </div>
-            </div>
-            <div className="rounded-lg py-2 px-3">
-              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
-                {t.sharpeAnnualized}
-                <InfoHint text={t.sharpeHint} label={t.sharpeHintLabel} />
-              </div>
-              <div className="text-xs font-mono font-semibold text-[var(--text-secondary)] tabular-nums">
-                <bdi dir="ltr">
-                  {summary.sharpeRatio !== null
-                    ? number(language, summary.sharpeRatio, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })
-                    : '—'}
-                </bdi>
-              </div>
-              <div className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
-                <TemplateMessage
-                  template={summary.sharpeRatio !== null
-                    ? sharpeDays === 1 ? t.sharpeDaysOne : t.sharpeDaysMany
-                    : t.sharpeNeedsDays}
-                  values={{ count: number(language, sharpeDays) }}
-                />
-              </div>
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-3 mb-4">
-            <div className="rounded-lg py-2 px-3">
-              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
-                {t.avgRWin}
-                <InfoHint text={t.avgRWinHint} label={t.avgRWinHintLabel} />
-              </div>
-              <div className="text-xs font-mono font-semibold text-[var(--color-up)] tabular-nums">
-                <bdi dir="ltr">
-                  {summary.avgRWin !== null ? rMultiple(language, summary.avgRWin, 'always') : '—'}
-                </bdi>
-              </div>
-            </div>
-            <div className="rounded-lg py-2 px-3">
-              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
-                {t.avgRLoss}
-                <InfoHint text={t.avgRLossHint} label={t.avgRLossHintLabel} />
-              </div>
-              <div className="text-xs font-mono font-semibold text-[var(--color-down)] tabular-nums">
-                <bdi dir="ltr">
-                  {summary.avgRLoss !== null ? rMultiple(language, summary.avgRLoss) : '—'}
-                </bdi>
-              </div>
-            </div>
-            <div className="rounded-lg py-2 px-3">
-              <div className="text-xs text-[var(--text-secondary)] mb-0.5 inline-flex items-center gap-1">
-                {t.expectancyNet}
-                <InfoHint text={t.expectancyHint} label={t.expectancyHintLabel} />
-              </div>
-              <div className={`text-xs font-mono font-semibold tabular-nums ${
-                expectancyShown != null && expectancyShown > 0
-                  ? 'text-[var(--color-up)]'
-                  : expectancyShown != null && expectancyShown < 0
-                    ? 'text-[var(--color-down)]'
-                    : 'text-[var(--text-secondary)]'
-              }`}>
-                {expectancyShown != null
-                  ? <bdi dir="ltr">{rMultiple(language, expectancyShown, 'always')}</bdi>
-                  : '—'}
-              </div>
-              {summary.netExpectancyR != null && summary.expectancyR !== null && summary.avgCostR != null && (
-                <div className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
-                  <TemplateMessage
-                    template={t.grossMinusCost}
-                    values={{
-                      gross: rMultiple(language, summary.expectancyR, 'always'),
-                      cost: rMultiple(language, summary.avgCostR),
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-          {/* R-stat denominator note — avg R per win/loss, expectancy and the
-             break-even win-rate come from the SIZED-TRADE subset (rows with an
-             SL so R is defined), which can differ from resolved signals. Show
-             that N so a thin R-stat isn't mistaken for a deep one. */}
-          {summary.sizedTrades !== undefined && (
-            <p className="text-xs text-[var(--text-secondary)] -mt-2 mb-4 font-mono">
-              <TemplateMessage
-                template={summary.sizedTrades !== summary.totalSignals
-                  ? summary.sizedTrades === 1 ? t.rStatsExcludedOne : t.rStatsExcludedMany
-                  : summary.sizedTrades === 1 ? t.rStatsAllOne : t.rStatsAllMany}
-                values={{
-                  sized: number(language, summary.sizedTrades),
-                  resolved: number(language, summary.totalSignals),
-                }}
-              />
-              {rangeLabel && (
-                <>
-                  {' · '}
-                  <bdi dir="ltr">{formatMessage(t.dateRange, { range: rangeLabel })}</bdi>
-                </>
-              )}
-            </p>
-          )}
-        </>
+        <p className="lab-plate px-4 py-10 text-center text-base">{t.noEvidence}</p>
       )}
 
-      {/* Chart */}
-      {(loading || hasSizedEvidence) && <div className="relative" style={{ height: 220 }}>
-        {loading && (
+      {(loading || hasSizedEvidence) && (
+        <div className="lab-plate p-3 sm:p-4">
           <div
-            className="absolute inset-0 flex items-center justify-center"
-            role="status"
-            aria-label={t.loading}
-          >
-            <div
-              className="h-5 w-5 rounded-full border-2 border-emerald-500/30 border-t-emerald-400 animate-spin"
-              aria-hidden="true"
-            />
-          </div>
-        )}
-        <canvas
-          ref={canvasRef}
-          className="w-full h-full"
-          style={{ display: loading ? 'none' : 'block' }}
-          role="img"
-          aria-label={t.chartLabel}
-        />
-
-        {/* Tooltip */}
-        {tooltip && (
-          <div
-            className="absolute pointer-events-none z-10 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs font-mono"
-            style={{
-              left: Math.min(tooltip.x + 12, (canvasRef.current?.getBoundingClientRect().width ?? 300) - 180),
-              top: Math.max(tooltip.y - 60, 4),
+            ref={plotRef}
+            className="relative cursor-crosshair touch-pan-y select-none"
+            style={{ height: CHART_HEIGHT }}
+            dir="ltr"
+            {...(loading || !shown ? {} : {
+              role: 'slider',
+              tabIndex: 0,
+              'aria-label': t.chartLabel,
+              'aria-valuemin': 1,
+              'aria-valuemax': points.length,
+              'aria-valuenow': shownNumber,
+              'aria-valuetext': `${readout.join(', ')}: ${formatMessage(t.tooltipCumulative, {
+                value: percent(language, shown.cumulativePnl, 2, 'always'),
+              })}`,
+            })}
+            onPointerMove={movePointer}
+            onPointerDown={movePointer}
+            onPointerLeave={(event) => {
+              if (event.pointerType === 'mouse') setActive(null);
+            }}
+            onKeyDown={(event) => {
+              const at = active ?? lastIndex;
+              const step = Math.max(1, Math.round(points.length / 50));
+              const next: Record<string, number> = {
+                ArrowLeft: at - step,
+                ArrowDown: at - step,
+                ArrowRight: at + step,
+                ArrowUp: at + step,
+                PageDown: at - step * 5,
+                PageUp: at + step * 5,
+                Home: 0,
+                End: lastIndex,
+              };
+              if (event.key === 'Escape') setActive(null);
+              if (!(event.key in next) || lastIndex < 0) return;
+              event.preventDefault();
+              setActive(Math.max(0, Math.min(lastIndex, next[event.key])));
             }}
           >
-            <div className="text-[var(--text-secondary)] mb-1"><bdi dir="ltr">{tooltip.date}</bdi></div>
-            <div className="flex items-center gap-2">
-              <span className="text-[var(--text-secondary)]">
-                <TemplateMessage
-                  template={t.tooltipSignal}
-                  values={{ count: number(language, tooltip.signalCount) }}
+            {loading && (
+              <p className="absolute inset-0 flex items-center justify-center text-[var(--text-secondary)]" role="status">
+                {t.loading}
+              </p>
+            )}
+            <canvas
+              ref={canvasRef}
+              className="h-full w-full"
+              style={{ display: loading ? 'none' : 'block' }}
+              aria-hidden="true"
+            />
+            {active !== null && shown && !loading && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute w-px bg-[var(--foreground)]"
+                  style={{ left: view.x(shown.timestamp), top: view.pad.top, height: view.plotH }}
                 />
-              </span>
-              <bdi dir="ltr" className="text-[var(--text-secondary)]">{tooltip.symbol}</bdi>
-              <span className={tooltip.direction === 'BUY' ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}>
-                <bdi dir="ltr">{tooltip.direction}</bdi>
-              </span>
-            </div>
-            <div className={`font-semibold mt-0.5 ${tooltip.cumulativePnl >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
-              <TemplateMessage
-                template={t.tooltipCumulative}
-                values={{ value: percent(language, tooltip.cumulativePnl, 2, 'always') }}
-              />
-            </div>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--foreground)]"
+                  style={{ left: view.x(shown.timestamp), top: view.y(shown.cumulativePnl) }}
+                />
+              </>
+            )}
           </div>
-        )}
+          {shown && !loading && (
+            <p className="mt-1 flex min-h-10 flex-wrap content-start gap-x-4 text-xs sm:min-h-5">
+              {readout.map((part) => (
+                <bdi key={part} dir="ltr" className="text-[var(--text-secondary)]">{part}</bdi>
+              ))}
+              <strong className="font-semibold">
+                <TemplateMessage
+                  template={t.tooltipCumulative}
+                  values={{ value: percent(language, shown.cumulativePnl, 2, 'always') }}
+                />
+              </strong>
+            </p>
+          )}
+        </div>
+      )}
 
-        {/* Crosshair line */}
-        {tooltip && canvasRef.current && (
-          <div
-            className="absolute top-0 bottom-8 w-px bg-[var(--surface-raised)] pointer-events-none"
-            style={{ left: tooltip.x }}
+      {summary && !loading && hasSizedEvidence && (
+        <dl className="mt-4 grid grid-cols-2 gap-x-6 border-b border-[var(--border)] sm:grid-cols-4">
+          <Figure
+            label={t.sequentialResult}
+            hint={t.sequentialHint}
+            hintLabel={t.sequentialHintLabel}
+            value={percent(language, summary.totalReturn, 2, 'always')}
+            tone={signTone(summary.totalReturn)}
+            detail={
+              <TemplateMessage
+                template={t.hypotheticalPath}
+                values={{ start: usd.format(HYPOTHETICAL_START), end: usd.format(currentValue) }}
+              />
+            }
           />
-        )}
-      </div>}
+          <Figure
+            label={t.simulatedMaxDrawdown}
+            hint={t.maxDrawdownHint}
+            hintLabel={t.maxDrawdownHintLabel}
+            value={percent(language, -Math.abs(summary.maxDrawdown))}
+            tone="down"
+            detail={t.deepestDrop}
+          />
+          <Figure
+            label={t.expectancyNet}
+            hint={t.expectancyHint}
+            hintLabel={t.expectancyHintLabel}
+            value={expectancyShown != null ? rMultiple(language, expectancyShown, 'always') : '—'}
+            tone={signTone(expectancyShown)}
+            detail={summary.netExpectancyR != null && summary.expectancyR !== null && summary.avgCostR != null && (
+              <TemplateMessage
+                template={t.grossMinusCost}
+                values={{
+                  gross: rMultiple(language, summary.expectancyR, 'always'),
+                  cost: rMultiple(language, summary.avgCostR),
+                }}
+              />
+            )}
+          />
+          {/* The win rate sits beside its break-even line: 50% means nothing
+             for rules whose average win and average loss differ. */}
+          <Figure
+            label={t.winRate}
+            hint={t.winRateHint}
+            hintLabel={t.winRateHintLabel}
+            value={percent(language, summary.winRate)}
+            detail={summary.breakEvenWinRate !== null && (
+              <TemplateMessage
+                template={t.breakEven}
+                values={{ value: percent(language, summary.breakEvenWinRate) }}
+              />
+            )}
+          />
+          <Figure
+            label={t.avgRWin}
+            hint={t.avgRWinHint}
+            hintLabel={t.avgRWinHintLabel}
+            value={summary.avgRWin !== null ? rMultiple(language, summary.avgRWin, 'always') : '—'}
+            tone={signTone(summary.avgRWin)}
+          />
+          <Figure
+            label={t.avgRLoss}
+            hint={t.avgRLossHint}
+            hintLabel={t.avgRLossHintLabel}
+            value={summary.avgRLoss !== null ? rMultiple(language, summary.avgRLoss, 'always') : '—'}
+            tone={signTone(summary.avgRLoss)}
+          />
+          <Figure
+            label={t.sharpeAnnualized}
+            hint={t.sharpeHint}
+            hintLabel={t.sharpeHintLabel}
+            value={summary.sharpeRatio !== null
+              ? number(language, summary.sharpeRatio, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+              : '—'}
+            detail={
+              <TemplateMessage
+                template={summary.sharpeRatio !== null
+                  ? sharpeDays === 1 ? t.sharpeDaysOne : t.sharpeDaysMany
+                  : t.sharpeNeedsDays}
+                values={{ count: number(language, sharpeDays) }}
+              />
+            }
+          />
+          <Figure
+            label={t.resolvedSignals}
+            hint={t.resolvedHint}
+            hintLabel={t.resolvedHintLabel}
+            value={number(language, summary.totalSignals)}
+          />
+        </dl>
+      )}
 
+      <div className="mt-4 max-w-[75ch] space-y-2 text-[var(--text-secondary)]">
+        <p>
+          <TemplateMessage template={summaryTemplate} values={summaryValues} plainKeys={['date']} />
+        </p>
+        {summary && summary.sizedTrades !== undefined && summary.sizedTrades > 0 && (
+          <p>
+            <TemplateMessage
+              template={summary.sizedTrades === 1 ? t.sizedSignalsOne : t.sizedSignalsMany}
+              values={{ count: number(language, summary.sizedTrades) }}
+            />
+          </p>
+        )}
+        {/* R figures cover only trades with a recorded stop, which can be fewer
+           than the resolved signals; show that count. */}
+        {summary && !loading && hasSizedEvidence && summary.sizedTrades !== undefined && (
+          <p>
+            <TemplateMessage
+              template={summary.sizedTrades !== summary.totalSignals
+                ? summary.sizedTrades === 1 ? t.rStatsExcludedOne : t.rStatsExcludedMany
+                : summary.sizedTrades === 1 ? t.rStatsAllOne : t.rStatsAllMany}
+              values={{
+                sized: number(language, summary.sizedTrades),
+                resolved: number(language, summary.totalSignals),
+              }}
+            />
+            {rangeLabel && (
+              <>
+                {' '}
+                <bdi dir="ltr">{formatMessage(t.dateRange, { range: rangeLabel })}</bdi>
+              </>
+            )}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

@@ -68,65 +68,61 @@ function formatInteger(value: number): string {
 }
 
 function statusTone(report: D1AlphaReport): string {
-  if (report.status === 'eligible-for-review') {
-    return 'border-emerald-500/35 bg-emerald-500/10 text-[var(--color-up)]';
-  }
-  if (report.status === 'failed-gate') {
-    return 'border-rose-500/35 bg-rose-500/10 text-[var(--color-down)]';
-  }
-  return 'border-amber-500/35 bg-amber-500/10 text-[var(--warn)]';
+  if (report.status === 'eligible-for-review') return 'text-[var(--color-up)]';
+  if (report.status === 'failed-gate') return 'text-[var(--color-down)]';
+  return 'text-[var(--warn)]';
 }
 
-function MetricCard({
-  label,
-  value,
-  detail,
-  tone = 'neutral',
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  tone?: 'positive' | 'negative' | 'neutral';
-}) {
-  const toneClass = tone === 'positive'
-    ? 'text-[var(--color-up)]'
-    : tone === 'negative'
-      ? 'text-[var(--color-down)]'
-      : 'text-[var(--foreground)]';
+function Definition({ label, value, code = false }: { label: string; value: string; code?: boolean }) {
   return (
-    <div className="glass-card rounded-xl p-4">
-      <div className="text-xs text-[var(--text-secondary)]">{label}</div>
-      <div className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${toneClass}`}>
-        <bdi dir="ltr">{value}</bdi>
-      </div>
-      <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{detail}</p>
+    <div>
+      <dt className="text-xs text-[var(--text-secondary)]">{label}</dt>
+      <dd className={code ? 'break-all font-mono text-xs' : 'tabular-nums'}>{value}</dd>
     </div>
   );
 }
 
-function GateCard({
+/** One predeclared condition: how much has been observed of what is needed. */
+function GateRow({
   label,
   current,
   minimum,
   passed,
+  isLimit = false,
 }: {
   label: string;
-  current: string;
-  minimum: string;
+  current: number;
+  minimum: number;
   passed: boolean;
+  /** A limit is met by staying at or under it, so it has no progress bar. */
+  isLimit?: boolean;
 }) {
+  const share = minimum > 0 ? Math.min(1, current / minimum) : 0;
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-inset)] px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-[var(--text-secondary)]">{label}</span>
-        <span className={`font-mono text-xs font-semibold ${passed ? 'text-[var(--color-up)]' : 'text-[var(--warn)]'}`}>
-          {passed ? 'PASS' : 'OPEN'}
-        </span>
-      </div>
-      <div className="mt-2 font-mono text-lg font-semibold tabular-nums text-[var(--foreground)]">
-        {current} <span className="text-xs font-normal text-[var(--text-secondary)]">/ {minimum}</span>
-      </div>
-    </div>
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 border-t border-[var(--lab-line)] py-3 sm:grid-cols-[13rem_minmax(0,1fr)_9rem_3rem]">
+      <span>{label}</span>
+      <span className="order-last col-span-2 h-2 border border-[var(--lab-line)] sm:order-none sm:col-span-1" aria-hidden="true">
+        {!isLimit && <span className="block h-full bg-[var(--brand)]" style={{ width: `${share * 100}%` }} />}
+      </span>
+      <span className="text-end text-lg font-semibold tabular-nums">
+        {formatInteger(current)}{' '}
+        <span className="text-sm font-normal text-[var(--text-secondary)]">/ {formatInteger(minimum)}</span>
+      </span>
+      <span className={`text-end font-medium ${passed ? 'text-[var(--color-up)]' : 'text-[var(--warn)]'}`}>
+        {passed ? 'Pass' : 'Open'}
+      </span>
+    </li>
+  );
+}
+
+function SignedCell({ value }: { value: number | null }) {
+  const tone = value === null || value === 0
+    ? ''
+    : value > 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]';
+  return (
+    <td className={`text-end text-lg font-semibold tabular-nums ${tone}`}>
+      <bdi dir="ltr">{formatPercent(value)}</bdi>
+    </td>
   );
 }
 
@@ -150,227 +146,221 @@ export default async function D1AlphaTrackRecordPage() {
   const strategyReturn = metrics?.strategyNetReturn ?? null;
   const activeReturn = metrics?.activeReturn ?? null;
 
+  const observed = metrics?.calendarDays ?? 0;
+  const needed = report.gate.minimums.calendarDays;
+
   return (
-    <div className="premium-product-shell relative isolate min-h-[100dvh] overflow-hidden text-[var(--foreground)]">
+    <div className="premium-product-shell min-h-[100dvh] text-[var(--foreground)]">
       <PageNavBar />
 
-      <main className="mx-auto max-w-5xl px-4 py-8 pb-20 md:pb-8">
+      <main className="mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6">
         <EvidenceSurfaceNav active="alpha" />
 
-        <section className="relative isolate mb-7">
-          <div className="relative z-10">
-            <div className="mb-2 font-mono text-xs font-semibold text-[var(--text-secondary)]">
-              Prospective modeled-cost evidence / frozen D1 rule
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                Prospective D1 Alpha Ledger
-              </h1>
-              <span className={`rounded border px-3 py-1 font-mono text-xs font-semibold ${statusTone(report)}`}>
-                {report.label}
-              </span>
-            </div>
-            <p className="mt-3 max-w-4xl text-sm leading-relaxed text-[var(--text-secondary)]">
-              This append-only ledger measures the frozen BTCUSD + ETHUSD D1 slow-gate candidate
-              only from its first post-deployment snapshot. It starts flat, never backfills a
-              historical position, and compares liquidation-adjusted modeled NAV with a same-cost
-              50/50 buy-and-hold benchmark.
-            </p>
-            <p className="mt-4 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-xs leading-relaxed text-amber-100/80">
-              <strong className="text-[var(--warn)]">Not the current strategy.</strong>{' '}
-              The rule is frozen and cannot be optimized after prospective outcomes arrive. Even a
-              cleared gate produces only “eligible for review”; promotion requires a separate owner
-              decision and cannot delete or relabel the losing historical archive.
-            </p>
-          </div>
-        </section>
-
-        <section aria-labelledby="observation-gate" className="glass-card mb-6 rounded-2xl p-5 sm:p-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="font-mono text-xs text-[var(--text-secondary)]">
-                Predeclared minimum / return-independent
-              </p>
-              <h2 id="observation-gate" className="mt-1 text-xl font-semibold">Observation gate</h2>
-            </div>
-            <span className="font-mono text-xs text-[var(--text-secondary)]">
-              PROMOTION: {report.promotion.toUpperCase()}
+        <header className="mb-8">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            Prospective D1 Alpha Ledger
+          </h1>
+          <p className="mt-2 text-xl">
+            <span className={`font-semibold ${statusTone(report)}`}>{report.label}</span>
+            <span className="text-[var(--text-secondary)]">
+              {`, ${formatInteger(observed)} of ${formatInteger(needed)} calendar days`}
             </span>
-          </div>
+          </p>
+          <p className="mt-3 max-w-[75ch] text-base text-[var(--text-secondary)]">
+            This append-only ledger measures the frozen BTCUSD + ETHUSD D1 slow-gate candidate
+            only from its first post-deployment snapshot. It starts flat, never backfills a
+            historical position, and compares liquidation-adjusted modeled NAV with a same-cost
+            50/50 buy-and-hold benchmark.
+          </p>
+        </header>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <GateCard
+        <section aria-labelledby="observation-gate" className="lab-plate mb-6 p-4 sm:p-6">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 id="observation-gate" className="text-xl font-semibold">Observation gate</h2>
+            <p className="text-[var(--text-secondary)]">
+              Predeclared minimum / return-independent. Promotion: {report.promotion}
+            </p>
+          </div>
+          <ul>
+            <GateRow
               label="Calendar days"
-              current={formatInteger(metrics?.calendarDays ?? 0)}
-              minimum={formatInteger(report.gate.minimums.calendarDays)}
+              current={observed}
+              minimum={needed}
               passed={report.gate.observationChecks.calendarDays}
             />
-            <GateCard
+            <GateRow
               label="Consecutive snapshots"
-              current={formatInteger(metrics?.snapshots ?? 0)}
-              minimum={formatInteger(report.gate.minimums.snapshots)}
+              current={metrics?.snapshots ?? 0}
+              minimum={report.gate.minimums.snapshots}
               passed={report.gate.observationChecks.snapshots}
             />
-            <GateCard
+            <GateRow
               label="Closed sleeve trades"
-              current={formatInteger(metrics?.closedTrades ?? 0)}
-              minimum={formatInteger(report.gate.minimums.closedTrades)}
+              current={metrics?.closedTrades ?? 0}
+              minimum={report.gate.minimums.closedTrades}
               passed={report.gate.observationChecks.closedTrades}
             />
-            <GateCard
+            <GateRow
               label="Unresolved cadence gaps"
-              current={formatInteger(report.integrity.unresolvedCadenceGaps)}
-              minimum="0"
+              current={report.integrity.unresolvedCadenceGaps}
+              minimum={0}
               passed={report.gate.observationChecks.cadence}
+              isLimit
             />
-          </div>
-
-          <p className="mt-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+          </ul>
+          <p className="mt-2 max-w-[90ch] border-t border-[var(--lab-line)] pt-3 text-[var(--text-secondary)]">
             All four observation checks plus fingerprint and hash-chain integrity must pass before
             returns are judged. The later performance gate requires positive strategy return,
             positive active return, no worse drawdown, and Calmar at least equal to the benchmark.
           </p>
         </section>
 
-        <section aria-labelledby="prospective-metrics" className="mb-6">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="font-mono text-xs text-[var(--text-secondary)]">
-                Preliminary / not a promotion claim
-              </p>
-              <h2 id="prospective-metrics" className="mt-1 text-xl font-semibold">Prospective evidence</h2>
-            </div>
-            <span className="text-xs text-[var(--text-secondary)]">
-              Empty evidence is shown as {EMPTY}, never +0%.
-            </span>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <MetricCard
-              label="Strategy net return"
-              value={formatPercent(strategyReturn)}
-              detail="Liquidation-adjusted modeled NAV from the prospective epoch."
-              tone={strategyReturn !== null && strategyReturn > 0 ? 'positive' : strategyReturn !== null && strategyReturn < 0 ? 'negative' : 'neutral'}
-            />
-            <MetricCard
-              label="Benchmark net return"
-              value={formatPercent(metrics?.benchmarkNetReturn)}
-              detail="50/50 BTC/ETH, same entry, exit, and funding assumptions."
-            />
-            <MetricCard
-              label="Active return"
-              value={formatPercent(activeReturn)}
-              detail="Strategy return minus benchmark return."
-              tone={activeReturn !== null && activeReturn > 0 ? 'positive' : activeReturn !== null && activeReturn < 0 ? 'negative' : 'neutral'}
-            />
-            <MetricCard
-              label="Strategy max drawdown"
-              value={formatUnsignedPercent(metrics?.strategyMaxDrawdown)}
-              detail="Peak-to-trough prospective modeled drawdown."
-              tone={metrics && metrics.strategyMaxDrawdown > 0 ? 'negative' : 'neutral'}
-            />
-            <MetricCard
-              label="Benchmark max drawdown"
-              value={formatUnsignedPercent(metrics?.benchmarkMaxDrawdown)}
-              detail="Same-window benchmark peak-to-trough drawdown."
-            />
-            <MetricCard
-              label="Calmar / benchmark"
-              value={metrics ? `${formatNumber(metrics.strategyCalmar, 2)} / ${formatNumber(metrics.benchmarkCalmar, 2)}` : EMPTY}
-              detail="Annualized return divided by maximum drawdown."
-            />
+        <p className="note mb-10 max-w-[90ch]">
+          <strong className="text-[var(--warn)]">Not the current strategy.</strong>{' '}
+          The rule is frozen and cannot be optimized after prospective outcomes arrive. Even a
+          cleared gate produces only “eligible for review”; promotion requires a separate owner
+          decision and cannot delete or relabel the losing historical archive.
+        </p>
+
+        <section aria-labelledby="prospective-metrics" className="mb-10">
+          <h2 id="prospective-metrics" className="text-xl font-semibold">Prospective evidence</h2>
+          <p className="mb-3 text-[var(--text-secondary)]">
+            Preliminary / not a promotion claim. Empty evidence is shown as {EMPTY}, never +0%.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Measure</th>
+                  <th scope="col" className="!text-end">Strategy</th>
+                  <th scope="col" className="!text-end">Benchmark</th>
+                  <th scope="col" className="hidden md:table-cell">How it is measured</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" className="!text-[var(--foreground)]">Net return</th>
+                  <SignedCell value={strategyReturn} />
+                  <SignedCell value={metrics?.benchmarkNetReturn ?? null} />
+                  <td className="hidden text-[var(--text-secondary)] md:table-cell">
+                    Liquidation-adjusted modeled NAV from the prospective epoch. The benchmark is
+                    50/50 BTC/ETH, same entry, exit, and funding assumptions.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" className="!text-[var(--foreground)]">Active return</th>
+                  <SignedCell value={activeReturn} />
+                  <td className="text-end text-[var(--text-secondary)]">reference</td>
+                  <td className="hidden text-[var(--text-secondary)] md:table-cell">
+                    Strategy return minus benchmark return.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" className="!text-[var(--foreground)]">Max drawdown</th>
+                  <td className="text-end text-lg font-semibold tabular-nums">
+                    {formatUnsignedPercent(metrics?.strategyMaxDrawdown)}
+                  </td>
+                  <td className="text-end text-lg font-semibold tabular-nums">
+                    {formatUnsignedPercent(metrics?.benchmarkMaxDrawdown)}
+                  </td>
+                  <td className="hidden text-[var(--text-secondary)] md:table-cell">
+                    Peak-to-trough prospective modeled drawdown, same window.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" className="!text-[var(--foreground)]">Calmar</th>
+                  <td className="text-end text-lg font-semibold tabular-nums">
+                    {metrics ? formatNumber(metrics.strategyCalmar, 2) : EMPTY}
+                  </td>
+                  <td className="text-end text-lg font-semibold tabular-nums">
+                    {metrics ? formatNumber(metrics.benchmarkCalmar, 2) : EMPTY}
+                  </td>
+                  <td className="hidden text-[var(--text-secondary)] md:table-cell">
+                    Annualized return divided by maximum drawdown.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </section>
 
-        <section className="mb-6 grid gap-4 lg:grid-cols-2">
-          <div className="glass-card rounded-2xl p-5">
-            <h2 className="text-sm font-semibold">Current prospective state</h2>
-            <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-inset)] p-3">
-                <dt className="text-xs text-[var(--text-secondary)]">BTCUSD</dt>
-                <dd className="mt-1 font-mono font-semibold">{report.positions.BTCUSD ?? EMPTY}</dd>
-              </div>
-              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-inset)] p-3">
-                <dt className="text-xs text-[var(--text-secondary)]">ETHUSD</dt>
-                <dd className="mt-1 font-mono font-semibold">{report.positions.ETHUSD ?? EMPTY}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[var(--text-secondary)]">Strategy NAV</dt>
-                <dd className="mt-1 font-mono">{latest ? formatNumber(latest.payload.strategyLiquidationNav) : EMPTY}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[var(--text-secondary)]">Benchmark NAV</dt>
-                <dd className="mt-1 font-mono">{latest ? formatNumber(latest.payload.benchmarkLiquidationNav) : EMPTY}</dd>
-              </div>
+        <section className="mb-10 grid gap-x-12 gap-y-8 lg:grid-cols-2">
+          <div>
+            <h2 className="mb-3 border-b border-[var(--border)] pb-2 text-lg font-semibold">Current prospective state</h2>
+            <dl className="grid grid-cols-2 gap-4">
+              <Definition label="BTCUSD" value={report.positions.BTCUSD ?? EMPTY} />
+              <Definition label="ETHUSD" value={report.positions.ETHUSD ?? EMPTY} />
+              <Definition
+                label="Strategy NAV"
+                value={latest ? formatNumber(latest.payload.strategyLiquidationNav) : EMPTY}
+              />
+              <Definition
+                label="Benchmark NAV"
+                value={latest ? formatNumber(latest.payload.benchmarkLiquidationNav) : EMPTY}
+              />
             </dl>
           </div>
-          <div className="glass-card rounded-2xl p-5">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold">Ledger integrity</h2>
-              <span className={`font-mono text-xs font-semibold ${report.integrity.status === 'pass' ? 'text-[var(--color-up)]' : report.integrity.status === 'not-started' ? 'text-[var(--warn)]' : 'text-[var(--color-down)]'}`}>
-                {report.integrity.status}
-              </span>
-            </div>
-            <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
+          <div>
+            <h2 className="mb-3 border-b border-[var(--border)] pb-2 text-lg font-semibold">Ledger integrity</h2>
+            <dl className="grid grid-cols-2 gap-4">
               <div>
-                <dt className="text-xs text-[var(--text-secondary)]">Verified rows</dt>
-                <dd className="mt-1 font-mono">{formatInteger(report.integrity.verifiedRows)}</dd>
+                <dt className="text-xs text-[var(--text-secondary)]">Status</dt>
+                <dd className={`font-medium ${report.integrity.status === 'pass' ? 'text-[var(--color-up)]' : report.integrity.status === 'not-started' ? 'text-[var(--warn)]' : 'text-[var(--color-down)]'}`}>
+                  {report.integrity.status}
+                </dd>
               </div>
-              <div>
-                <dt className="text-xs text-[var(--text-secondary)]">Latest commit</dt>
-                <dd className="mt-1 font-mono text-xs">{report.observation.latestCommittedAt ?? EMPTY}</dd>
-              </div>
+              <Definition label="Verified rows" value={formatInteger(report.integrity.verifiedRows)} />
+              <Definition label="Latest commit" value={report.observation.latestCommittedAt ?? EMPTY} />
             </dl>
             {report.integrity.errors.length > 0 && (
-              <p className="mt-3 rounded-md border border-rose-500/20 bg-rose-500/[0.05] p-3 text-xs text-[var(--color-down)]">
+              <p className="note mt-3">
                 Evidence is fail-closed: {report.integrity.errors[0]}
               </p>
             )}
           </div>
         </section>
 
-        <section aria-labelledby="recent-alpha-rows" className="glass-card mb-6 overflow-hidden rounded-2xl">
-          <div className="border-b border-[var(--border)] p-5">
-            <h2 id="recent-alpha-rows" className="text-sm font-semibold">Recent append-only snapshots</h2>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Newest first. Each row commits both symbols as one hash-chained portfolio observation.
-            </p>
-          </div>
+        <section aria-labelledby="recent-alpha-rows" className="mb-10">
+          <h2 id="recent-alpha-rows" className="text-lg font-semibold">Recent append-only snapshots</h2>
+          <p className="mb-3 text-[var(--text-secondary)]">
+            Newest first. Each row commits both symbols as one hash-chained portfolio observation.
+          </p>
           {report.recentSnapshots.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[var(--text-secondary)]">
+            <p className="border-y border-[var(--border)] py-6">
               {EMPTY} No post-deployment snapshot has been committed.
-            </div>
+            </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full text-left text-xs">
-                <thead className="bg-[var(--surface-inset)] text-[var(--text-secondary)]">
+              <table className="data-table">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 font-medium">UTC bar</th>
-                    <th className="px-4 py-3 font-medium">BTC / ETH close</th>
-                    <th className="px-4 py-3 font-medium">Transitions</th>
-                    <th className="px-4 py-3 font-medium">Positions</th>
-                    <th className="px-4 py-3 font-medium">Strategy / benchmark NAV</th>
-                    <th className="px-4 py-3 font-medium">Row hash</th>
+                    <th scope="col">UTC bar</th>
+                    <th scope="col">BTC / ETH close</th>
+                    <th scope="col">Transitions</th>
+                    <th scope="col">Positions</th>
+                    <th scope="col">Strategy / benchmark NAV</th>
+                    <th scope="col">Row hash</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)]">
+                <tbody>
                   {report.recentSnapshots.map((snapshot) => (
                     <tr key={snapshot.rowHash}>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono">
+                      <td className="whitespace-nowrap tabular-nums">
                         {new Date(snapshot.payload.barTimestamp).toISOString().slice(0, 10)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono">
+                      <td className="whitespace-nowrap tabular-nums">
                         {formatNumber(snapshot.payload.btc.close, 2)} / {formatNumber(snapshot.payload.eth.close, 2)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono">
+                      <td className="whitespace-nowrap tabular-nums">
                         {transitionLabel(snapshot, 'btc')} / {transitionLabel(snapshot, 'eth')}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono">
+                      <td className="whitespace-nowrap tabular-nums">
                         {snapshot.payload.btc.prospectivePosition} / {snapshot.payload.eth.prospectivePosition}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono">
+                      <td className="whitespace-nowrap tabular-nums">
                         {formatNumber(snapshot.payload.strategyLiquidationNav)} / {formatNumber(snapshot.payload.benchmarkLiquidationNav)}
                       </td>
-                      <td className="px-4 py-3 font-mono text-[var(--text-secondary)]" title={snapshot.rowHash}>
+                      <td className="font-mono text-xs text-[var(--text-secondary)]" title={snapshot.rowHash}>
                         {snapshot.rowHash.slice(0, 12)}…
                       </td>
                     </tr>
@@ -381,30 +371,32 @@ export default async function D1AlphaTrackRecordPage() {
           )}
         </section>
 
-        <section className="glass-card rounded-2xl border-s-2 border-emerald-500/50 p-5">
-          <h2 className="text-sm font-semibold">Frozen protocol and evidence boundaries</h2>
-          <dl className="mt-4 grid gap-x-6 gap-y-3 text-xs sm:grid-cols-2">
-            <div><dt className="text-xs text-[var(--text-secondary)]">Version</dt><dd className="mt-1 font-mono text-xs">{report.strategyVersion}</dd></div>
-            <div><dt className="text-xs text-[var(--text-secondary)]">Rule</dt><dd className="mt-1">{report.protocol.rule}</dd></div>
-            <div><dt className="text-xs text-[var(--text-secondary)]">OHLCV source</dt><dd className="mt-1 font-mono text-xs">{report.protocol.dataSource}</dd></div>
-            <div><dt className="text-xs text-[var(--text-secondary)]">Rule SHA-256</dt><dd className="mt-1 break-all font-mono text-xs">{report.fingerprints.ruleSha256}</dd></div>
-            <div><dt className="text-xs text-[var(--text-secondary)]">Artifact SHA-256</dt><dd className="mt-1 break-all font-mono text-xs">{report.fingerprints.artifactSha256}</dd></div>
+        <section className="border-t border-[var(--border)] pt-6">
+          <h2 className="text-lg font-semibold">Frozen protocol and evidence boundaries</h2>
+          <dl className="mt-3 grid gap-x-12 gap-y-4 sm:grid-cols-2">
+            <Definition label="Version" value={report.strategyVersion} code />
+            <Definition label="OHLCV source" value={report.protocol.dataSource} code />
+            <div className="sm:col-span-2">
+              <Definition label="Rule" value={report.protocol.rule} />
+            </div>
+            <Definition label="Rule SHA-256" value={report.fingerprints.ruleSha256} code />
+            <Definition label="Artifact SHA-256" value={report.fingerprints.artifactSha256} code />
           </dl>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/track-record" className="rounded-lg bg-emerald-500/15 px-4 py-2 text-xs font-medium text-[var(--color-up)] hover:bg-emerald-500/25">
+            <Link href="/track-record" className="premium-button-secondary">
               Losing observed archive
             </Link>
-            <Link href="/track-record/study" className="rounded-lg bg-[var(--surface-raised)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-raised)]">
+            <Link href="/track-record/study" className="premium-button-secondary">
               Retrospective studies
             </Link>
-            <a href="/api/track-record/alpha" className="rounded-lg bg-[var(--surface-raised)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-raised)]">
+            <a href="/api/track-record/alpha" className="premium-button-secondary">
               Raw ledger JSON
             </a>
             <a
               href="https://github.com/naimkatiman/tradeclaw/blob/main/docs/plans/2026-08-10-d1-alpha-ledger.md"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg px-4 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]"
+              className="premium-button-secondary"
             >
               Predeclared protocol
             </a>

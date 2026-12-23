@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { ChevronDown } from 'lucide-react';
 import { EquityCurve } from '@/app/components/equity-curve';
 import { TrailingWeekBandCallout } from '@/app/components/trailing-week-band-callout';
 import { PageNavBar } from '@/components/PageNavBar';
@@ -131,20 +132,21 @@ function metricToneClass(tone: StrategyStudyMetric['tone']): string {
   return 'text-[var(--foreground)]';
 }
 
-function statusClasses(status: StrategyStudyStatus, selected = false): string {
-  if (status === 'paper-pass') {
-    return selected
-      ? 'border-emerald-400/55 bg-emerald-500/[0.12] text-[var(--color-up)]'
-      : 'border-emerald-500/25 bg-emerald-500/[0.06] text-[var(--color-up)]';
-  }
-  if (status === 'inconclusive') {
-    return selected
-      ? 'border-amber-400/45 bg-amber-500/[0.1] text-[var(--warn)]'
-      : 'border-amber-500/20 bg-amber-500/[0.05] text-[var(--warn)]';
-  }
-  return selected
-    ? 'border-rose-400/45 bg-rose-500/[0.09] text-[var(--color-down)]'
-    : 'border-[var(--border)] text-[var(--text-secondary)]';
+/** The verdict is a word first; colour and a filled or open mark repeat it. */
+function VerdictMark({ status, label }: { status: StrategyStudyStatus; label: string }) {
+  const color = status === 'paper-pass'
+    ? 'text-[var(--color-up)]'
+    : status === 'inconclusive' ? 'text-[var(--warn)]' : 'text-[var(--color-down)]';
+  return (
+    <span className={`inline-flex items-center gap-2 font-medium ${color}`}>
+      <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75">
+        {status === 'paper-pass' && <path d="M1.5 6.5 4.5 9.5 10.5 2.5" />}
+        {status === 'inconclusive' && <path d="M1.5 6h9" />}
+        {status !== 'paper-pass' && status !== 'inconclusive' && <path d="m2 2 8 8M10 2 2 10" />}
+      </svg>
+      {label}
+    </span>
+  );
 }
 
 export function SignalStudyClient() {
@@ -260,43 +262,32 @@ export function SignalStudyClient() {
     : null;
 
   return (
-    <div className="premium-product-shell relative isolate min-h-[100dvh] overflow-hidden text-[var(--foreground)]">
+    <div className="premium-product-shell min-h-[100dvh] text-[var(--foreground)]">
       <PageNavBar />
 
-      <main className="mx-auto max-w-5xl px-4 py-8 pb-20 md:pb-8">
+      <main className="mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6">
         <EvidenceSurfaceNav active="study" />
 
-        <section className="relative isolate mb-7">
-          <div className="relative z-10">
-            <div className="mb-2 font-mono text-xs font-semibold text-[var(--text-secondary)]">
-              Modeled strategy studies / retrospective catalog
-            </div>
-            <h1 className="text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
+        <header className="mb-8 grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
               Strategy Study Catalog
             </h1>
-            <p className="mt-3 max-w-4xl text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-3 max-w-[70ch] text-base text-[var(--text-secondary)]">
               Seven fixed, artifact-backed strategy records are shown together. The default is the
               highest-evidence paper-pass, not the highest return found after testing. Failed, thin,
               superseded, and diagnostic runs remain in the experiment shelf below.
             </p>
-
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <CatalogCount label="Featured records" value={FEATURED_STRATEGY_STUDIES.length} />
-              <CatalogCount label="Committed JSON artifacts" value={EXPERIMENT_SHELF.length} />
-              <CatalogCount
-                label="Frozen-gate paper-passes"
-                value={FEATURED_STRATEGY_STUDIES.filter((study) => study.status === 'paper-pass').length}
-                tone="positive"
-              />
-            </div>
-
-            <p className="mt-4 rounded-md border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2 text-xs leading-relaxed text-amber-100/80">
-              <strong className="font-semibold text-[var(--warn)]">Selection rule:</strong>{' '}
-              {STRATEGY_STUDY_SELECTION_POLICY} This catalog was assembled after the historical
-              outcomes were known, so it is explicitly retrospective.
-            </p>
           </div>
-        </section>
+          <dl className="flex flex-wrap gap-x-8 gap-y-3">
+            <CatalogCount label="Featured records" value={FEATURED_STRATEGY_STUDIES.length} />
+            <CatalogCount
+              label="Frozen-gate paper-passes"
+              value={FEATURED_STRATEGY_STUDIES.filter((study) => study.status === 'paper-pass').length}
+            />
+            <CatalogCount label="Committed JSON artifacts" value={EXPERIMENT_SHELF.length} />
+          </dl>
+        </header>
 
         <StrategyCatalog
           language={language}
@@ -308,24 +299,22 @@ export function SignalStudyClient() {
 
         <section
           id="aggregate-signal-stream"
-          className="mt-10 border-t border-[var(--border)] pt-10"
+          className="mt-14 border-t border-[var(--border-strong)] pt-8"
           aria-labelledby="aggregate-study-title"
         >
           <div className="mb-5">
-            <p className="font-mono text-xs text-[var(--color-down)]">
-              Adverse result retained
-            </p>
-            <h2 id="aggregate-study-title" className="mt-2 text-xl font-semibold tracking-tight">
+            <h2 id="aggregate-study-title" className="text-2xl font-semibold tracking-tight">
               {studyT.title}
             </h2>
-            <p className="mt-2 max-w-4xl text-xs leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-2 font-medium text-[var(--color-down)]">Adverse result retained</p>
+            <p className="mt-1 max-w-[75ch] text-[var(--text-secondary)]">
               This is the existing aggregate eligible-signal simulation, not the selected strategy
               above. It stays on the page so changing the default cannot erase the losing record.
               {` ${studyT.sequentialHint}`}
             </p>
           </div>
 
-          <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="mb-8 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
             <StudyMetric
               label={studyT.sequentialResult}
               value={hasSizedStudy && summary ? signedPercent(language, summary.totalReturn) : '—'}
@@ -351,7 +340,7 @@ export function SignalStudyClient() {
               loading={loading}
               detail={sizedTradeNote ?? undefined}
             />
-          </div>
+          </dl>
 
           <EvidenceFilters
             period={period}
@@ -363,7 +352,7 @@ export function SignalStudyClient() {
             onCategoryChange={setCategory}
             t={t}
           />
-          <p className="mb-4 text-xs text-[var(--text-secondary)]">{categoryCaption}</p>
+          <p className="mb-6 text-[var(--text-secondary)]">{categoryCaption}</p>
 
           {scope === 'pro' && <TrailingWeekBandCallout category={category} />}
 
@@ -376,23 +365,17 @@ export function SignalStudyClient() {
           />
         </section>
 
-        <section className="glass-card mb-8 rounded-2xl border-s-2 border-emerald-500/50 p-5">
-          <h2 className="text-sm font-semibold">Evidence boundaries</h2>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+        <section className="border-t border-[var(--border)] pt-6">
+          <h2 className="text-lg font-semibold">Evidence boundaries</h2>
+          <p className="mt-1 max-w-[75ch] text-[var(--text-secondary)]">
             Strategy cards are historical modeled studies. The observed record remains the complete,
             source-backed signal population; the research ledger holds full specifications and verdicts.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link
-              href="/track-record"
-              className="rounded-lg bg-emerald-500/15 px-4 py-2 text-sm font-medium text-[var(--color-up)] transition-colors hover:bg-emerald-500/25"
-            >
+            <Link href="/track-record" className="premium-button-secondary">
               {t.surfaces.recordLabel}
             </Link>
-            <Link
-              href="/research"
-              className="rounded-lg bg-[var(--surface-raised)] px-4 py-2 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-raised)]"
-            >
+            <Link href="/research" className="premium-button-secondary">
               {t.surfaces.researchLabel}
             </Link>
           </div>
@@ -402,23 +385,11 @@ export function SignalStudyClient() {
   );
 }
 
-function CatalogCount({
-  label,
-  value,
-  tone = 'neutral',
-}: {
-  label: string;
-  value: number;
-  tone?: 'positive' | 'neutral';
-}) {
+function CatalogCount({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-inset)] px-4 py-3">
-      <div className={`font-mono text-2xl font-semibold tabular-nums ${tone === 'positive' ? 'text-[var(--color-up)]' : 'text-[var(--foreground)]'}`}>
-        {value}
-      </div>
-      <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
-        {label}
-      </div>
+    <div className="flex flex-col-reverse">
+      <dt className="text-xs text-[var(--text-secondary)]">{label}</dt>
+      <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -434,132 +405,112 @@ function StrategyCatalog({
 }) {
   return (
     <section aria-labelledby="featured-strategy-studies">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-mono text-xs text-[var(--text-secondary)]">
-            Fixed featured set / 7 of 7 visible
-          </p>
-          <h2 id="featured-strategy-studies" className="mt-1 text-xl font-semibold tracking-tight">
-            Compare the study records
-          </h2>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 id="featured-strategy-studies" className="text-xl font-semibold">
+          Compare the study records
+        </h2>
+        <p className="text-[var(--text-secondary)]">
+          Fixed featured set / 7 of 7 visible, <span className="lowercase">DEFAULT: EVIDENCE RANK</span>
+        </p>
+      </div>
+
+      <div className="grid border-y border-[var(--border-strong)] lg:grid-cols-[23rem_minmax(0,1fr)]">
+        <div className="divide-y divide-[var(--border)] lg:border-e lg:border-[var(--border)]">
+          {FEATURED_STRATEGY_STUDIES.map((study) => {
+            const selected = study.id === selectedStudy.id;
+            return (
+              <button
+                key={study.id}
+                type="button"
+                aria-pressed={selected}
+                data-study-id={study.id}
+                onClick={() => onSelect(study)}
+                className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 border-s-[3px] py-3 pe-4 ps-3 text-start transition-colors focus-visible:outline-offset-[-2px] ${
+                  selected
+                    ? 'border-s-[var(--brand)] bg-[var(--surface-inset)]'
+                    : 'border-s-transparent hover:bg-[var(--surface-inset)]'
+                }`}
+              >
+                <span>
+                  <span className="block font-semibold">{study.shortName}</span>
+                  <span className="mt-0.5 block text-xs">
+                    <VerdictMark status={study.status} label={study.statusLabel} />
+                  </span>
+                </span>
+                <span className="max-w-36 text-end">
+                  <span className={`block text-lg font-semibold tabular-nums ${metricToneClass(study.headline.tone)}`}>
+                    <bdi dir="ltr">{formatStudyMetric(language, study.headline)}</bdi>
+                  </span>
+                  <span className="block text-xs text-[var(--text-secondary)]">{study.headline.label}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
-        <span className="rounded border border-[var(--border)] px-3 py-1 font-mono text-xs text-[var(--text-secondary)]">
-          DEFAULT: EVIDENCE RANK
-        </span>
-      </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {FEATURED_STRATEGY_STUDIES.map((study) => {
-          const selected = study.id === selectedStudy.id;
-          return (
-            <button
-              key={study.id}
-              type="button"
-              aria-pressed={selected}
-              data-study-id={study.id}
-              onClick={() => onSelect(study)}
-              className={`min-h-36 rounded-xl border p-4 text-start transition-colors ${statusClasses(study.status, selected)}`}
-            >
-              <span className="block text-xs font-semibold opacity-80">
-                {study.statusLabel}
-              </span>
-              <span className="mt-2 block text-sm font-semibold text-[var(--foreground)]">
-                {study.shortName}
-              </span>
-              <span className={`mt-3 block font-mono text-xl font-semibold tabular-nums ${metricToneClass(study.headline.tone)}`}>
-                <bdi dir="ltr">{formatStudyMetric(language, study.headline)}</bdi>
-              </span>
-              <span className="mt-1 block text-xs leading-relaxed text-[var(--text-secondary)]">
-                {study.headline.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+        <article
+          className="border-t border-[var(--border-strong)] py-5 lg:border-t-0 lg:ps-8"
+          data-testid="selected-strategy-study"
+          aria-live="polite"
+        >
+          <VerdictMark status={selectedStudy.status} label={selectedStudy.statusLabel} />
+          <h3 className="mt-1 text-2xl font-semibold tracking-tight">{selectedStudy.name}</h3>
+          <p className="text-[var(--text-secondary)]">{selectedStudy.evidence}</p>
 
-      <article
-        className={`mt-4 rounded-2xl border p-5 sm:p-6 ${statusClasses(selectedStudy.status, true)}`}
-        data-testid="selected-strategy-study"
-        aria-live="polite"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs opacity-80">
-              {selectedStudy.evidence}
-            </p>
-            <h3 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--foreground)]">
-              {selectedStudy.name}
-            </h3>
-            <p className="mt-1 text-xs font-semibold ">
-              {selectedStudy.statusLabel}
-            </p>
-          </div>
-          <div className="text-end">
-            <div className={`font-mono text-3xl font-semibold tabular-nums sm:text-4xl ${metricToneClass(selectedStudy.headline.tone)}`}>
+          <p className="mt-5">
+            <span className={`block text-5xl font-semibold tabular-nums tracking-tight ${metricToneClass(selectedStudy.headline.tone)}`}>
               <bdi dir="ltr">{formatStudyMetric(language, selectedStudy.headline)}</bdi>
-            </div>
-            <div className="mt-1 text-xs text-[var(--text-secondary)]">
-              {selectedStudy.headline.label}
-            </div>
-          </div>
-        </div>
+            </span>
+            <span className="mt-1 block text-[var(--text-secondary)]">{selectedStudy.headline.label}</span>
+          </p>
 
-        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {selectedStudy.metrics.map((metric) => (
-            <div key={metric.label} className="rounded-lg border border-[var(--border)] bg-[var(--surface-inset)] px-3 py-3">
-              <div className="text-xs text-[var(--text-secondary)]">
-                {metric.label}
+          <dl className="mt-5 grid grid-cols-2 gap-x-6 sm:grid-cols-4">
+            {selectedStudy.metrics.map((metric) => (
+              <div key={metric.label} className="flex flex-col border-t border-[var(--border)] py-3">
+                <dt className="grow text-xs text-[var(--text-secondary)]">{metric.label}</dt>
+                <dd className={`text-lg font-semibold tabular-nums ${metricToneClass(metric.tone)}`}>
+                  <bdi dir="ltr">{formatStudyMetric(language, metric)}</bdi>
+                </dd>
               </div>
-              <div className={`mt-1 font-mono text-base font-semibold tabular-nums ${metricToneClass(metric.tone)}`}>
-                <bdi dir="ltr">{formatStudyMetric(language, metric)}</bdi>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </dl>
 
-        <dl className="mt-5 grid gap-x-6 gap-y-3 text-xs sm:grid-cols-2">
-          <StudyDefinition label="Universe" value={selectedStudy.universe} />
-          <StudyDefinition label="Window" value={selectedStudy.window} />
-          <StudyDefinition label="Rule" value={selectedStudy.rule} />
-          <StudyDefinition label="Modeled costs" value={selectedStudy.costs} />
-        </dl>
-
-        <div className="mt-5 grid gap-3 lg:grid-cols-2">
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-inset)] p-4">
-            <div className="text-xs font-semibold text-[var(--text-secondary)]">
-              Frozen decision
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-[var(--foreground)]">
-              {selectedStudy.decision}
-            </p>
+          <div className="note mt-3">
+            <h4 className="font-semibold text-[var(--warn)]">Claim boundary</h4>
+            <p>{selectedStudy.caveat}</p>
           </div>
-          <div className="rounded-lg border border-amber-500/20 bg-amber-500/[0.05] p-4">
-            <div className="text-xs font-semibold text-[var(--warn)]">
-              Claim boundary
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-amber-50/75">
-              {selectedStudy.caveat}
-            </p>
-          </div>
-        </div>
 
-        <div className="mt-5 flex flex-wrap gap-3">
-          <a
-            href={strategyArtifactUrl(selectedStudy.artifactFile)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-lg bg-[var(--surface-raised)] px-4 py-2 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-raised)]"
-          >
-            Inspect source JSON
-          </a>
-          <Link
-            href="/research"
-            className="rounded-lg px-4 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]"
-          >
-            Read the full verdict
-          </Link>
-        </div>
-      </article>
+          <dl className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            <StudyDefinition label="Universe" value={selectedStudy.universe} />
+            <StudyDefinition label="Window" value={selectedStudy.window} />
+            <StudyDefinition label="Rule" value={selectedStudy.rule} />
+            <StudyDefinition label="Modeled costs" value={selectedStudy.costs} />
+            <div className="sm:col-span-2">
+              <StudyDefinition label="Frozen decision" value={selectedStudy.decision} />
+            </div>
+          </dl>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <a
+              href={strategyArtifactUrl(selectedStudy.artifactFile)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="premium-button-secondary"
+            >
+              Inspect source JSON
+            </a>
+            <Link href="/research" className="premium-button-secondary">
+              Read the full verdict
+            </Link>
+          </div>
+        </article>
+      </div>
+
+      <p className="mt-4 max-w-[90ch] text-[var(--text-secondary)]">
+        <strong className="font-semibold text-[var(--foreground)]">Selection rule:</strong>{' '}
+        {STRATEGY_STUDY_SELECTION_POLICY} This catalog was assembled after the historical
+        outcomes were known, so it is explicitly retrospective.
+      </p>
     </section>
   );
 }
@@ -567,77 +518,64 @@ function StrategyCatalog({
 function StudyDefinition({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="font-mono text-xs text-[var(--text-secondary)]">
-        {label}
-      </dt>
-      <dd className="mt-1 leading-relaxed text-[var(--foreground)]">{value}</dd>
+      <dt className="text-xs text-[var(--text-secondary)]">{label}</dt>
+      <dd className="mt-0.5">{value}</dd>
     </div>
   );
 }
 
 function ExperimentShelf() {
   return (
-    <details
-      className="group mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface-inset)]"
-      data-testid="experiment-shelf"
-    >
-      <summary className="cursor-pointer list-none px-5 py-4 marker:hidden sm:px-6">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <span className="block text-sm font-semibold text-[var(--foreground)]">
-              Experiment shelf - all {EXPERIMENT_SHELF.length} committed JSON artifacts
-            </span>
-            <span className="mt-1 block text-xs leading-relaxed text-[var(--text-secondary)]">
-              Failures, diagnostics, duplicate predecessors, and zero-cost references stay one click away.
-            </span>
-          </div>
-          <span aria-hidden="true" className="font-mono text-lg text-[var(--text-secondary)] transition-transform group-open:rotate-45">
-            +
+    <details className="group mt-8 border-y border-[var(--border)]" data-testid="experiment-shelf">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 marker:hidden">
+        <span>
+          <span className="block font-semibold">
+            Experiment shelf - all {EXPERIMENT_SHELF.length} committed JSON artifacts
           </span>
-        </div>
+          <span className="block text-[var(--text-secondary)]">
+            Failures, diagnostics, duplicate predecessors, and zero-cost references stay one click away.
+          </span>
+        </span>
+        <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--text-secondary)] group-open:rotate-180" />
       </summary>
 
-      <div className="border-t border-[var(--border)] px-5 py-2 sm:px-6">
-        <ul className="divide-y divide-[var(--border)]">
-          {EXPERIMENT_SHELF.map((entry) => (
-            <li key={entry.file} className="grid gap-2 py-4 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-start">
-              <div className="font-mono text-xs text-[var(--text-secondary)]">{entry.runDate}</div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-[var(--foreground)]">{entry.label}</span>
-                  <span className={`rounded border px-2 py-0.5 font-mono text-xs ${entry.disposition === 'featured-source' ? 'border-emerald-500/25 text-[var(--color-up)]' : 'border-[var(--border)] text-[var(--text-secondary)]'}`}>
-                    {entry.disposition === 'featured-source' ? 'featured source' : 'shelved'}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {entry.reason}
-                </p>
-              </div>
-              <a
-                href={strategyArtifactUrl(entry.file)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-medium text-[var(--color-up)] underline decoration-emerald-500/30 underline-offset-4 hover:text-[var(--color-up)]"
-              >
-                JSON
-              </a>
-            </li>
-          ))}
-        </ul>
-        <p className="border-t border-[var(--border)] py-4 text-xs leading-relaxed text-[var(--text-secondary)]">
-          Shelf order is reverse chronological, not return-ranked. Individual variants that share one
-          artifact remain inspectable inside that JSON. The append-only ledger is on the{' '}
-          <a
-            href="https://github.com/naimkatiman/tradeclaw/blob/main/docs/research/experiments/REGISTRY.md"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[var(--color-up)] underline decoration-emerald-500/30 underline-offset-4"
-          >
-            experiment registry
-          </a>
-          .
-        </p>
-      </div>
+      <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+        {EXPERIMENT_SHELF.map((entry) => (
+          <li key={entry.file} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[7rem_minmax(0,1fr)_auto]">
+            <span className="tabular-nums text-[var(--text-secondary)]">{entry.runDate}</span>
+            <div>
+              <span className="font-medium">{entry.label}</span>
+              <span className="text-[var(--text-secondary)]">
+                {' · '}
+                {entry.disposition === 'featured-source' ? 'featured source' : 'shelved'}
+              </span>
+              <p className="max-w-[75ch] text-[var(--text-secondary)]">{entry.reason}</p>
+            </div>
+            <a
+              href={strategyArtifactUrl(entry.file)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`JSON: ${entry.label}`}
+              className="text-link inline-flex min-h-11 items-center self-start sm:min-h-0"
+            >
+              JSON
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="max-w-[90ch] border-t border-[var(--border)] py-4 text-[var(--text-secondary)]">
+        Shelf order is reverse chronological, not return-ranked. Individual variants that share one
+        artifact remain inspectable inside that JSON. The append-only ledger is on the{' '}
+        <a
+          href="https://github.com/naimkatiman/tradeclaw/blob/main/docs/research/experiments/REGISTRY.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-link"
+        >
+          experiment registry
+        </a>
+        .
+      </p>
     </details>
   );
 }
@@ -662,16 +600,14 @@ function StudyMetric({
       : 'text-[var(--foreground)]';
 
   return (
-    <div className="glass-card rounded-xl p-4">
-      <div className="text-xs text-[var(--text-secondary)]">{label}</div>
-      {loading ? (
-        <div className="mt-2 h-7 w-24 animate-pulse rounded bg-[var(--surface-raised)]" />
-      ) : (
-        <div className={`mt-1 text-2xl font-semibold tabular-nums ${toneClass}`}>
-          <bdi dir="ltr">{value}</bdi>
-        </div>
-      )}
-      {detail && <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{detail}</p>}
+    <div className="flex flex-col border-t border-[var(--border)] pt-3">
+      <dt className="text-[var(--text-secondary)]">{label}</dt>
+      <dd>
+        <bdi dir="ltr" className={`block text-3xl font-semibold tabular-nums ${loading ? 'opacity-40' : toneClass}`}>
+          {loading ? '…' : value}
+        </bdi>
+        {detail && <span className="block text-xs text-[var(--text-secondary)]">{detail}</span>}
+      </dd>
     </div>
   );
 }

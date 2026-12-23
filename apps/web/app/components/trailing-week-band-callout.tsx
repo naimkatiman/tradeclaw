@@ -150,10 +150,10 @@ export function TrailingWeekBandCallout({ category = 'all' }: { category?: Categ
   const cmp = classifyBandComparison(a, p);
   const badgeTone =
     cmp.tone === 'positive'
-      ? 'bg-emerald-500/15 text-[var(--color-up)]'
+      ? 'text-[var(--color-up)]'
       : cmp.tone === 'neutral'
-        ? 'bg-amber-500/15 text-[var(--warn)]'
-        : 'bg-rose-500/15 text-[var(--color-down)]';
+        ? 'text-[var(--warn)]'
+        : 'text-[var(--color-down)]';
 
   const allTime = data.allTime;
   const allTimeCmp = allTime?.all && allTime.premium
@@ -174,24 +174,24 @@ export function TrailingWeekBandCallout({ category = 'all' }: { category?: Categ
 
   return (
     <section
-      className="glass-card mb-4 rounded-2xl border-s-2 border-emerald-500/50 p-5"
+      className="mb-8 border-t border-[var(--border)] pt-5"
       aria-label={t.aria}
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-semibold tracking-tight text-[var(--foreground)]">
+          <h3 className="flex items-center gap-2 text-lg font-semibold">
             {t.title}
             <InfoHint
               text={t.info}
               label={t.infoLabel}
             />
           </h3>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+          <p className="max-w-[75ch] text-[var(--text-secondary)]">
             {t.disclosure}
           </p>
         </div>
         <span
-          className={`shrink-0 rounded-md px-2 py-1 font-mono text-xs font-semibold ${badgeTone}`}
+          className={`font-semibold ${badgeTone}`}
         >
           <TemplateMessage
             template={badgeTemplate}
@@ -204,16 +204,16 @@ export function TrailingWeekBandCallout({ category = 'all' }: { category?: Categ
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <BandCard label={t.eligibleLabel} data={a} accent="zinc" t={t} language={language} />
-        <BandCard label={t.premiumLabel} data={p} accent="emerald" t={t} language={language} />
+      <div className="grid gap-x-8 sm:grid-cols-2">
+        <BandCard label={t.eligibleLabel} data={a} t={t} language={language} />
+        <BandCard label={t.premiumLabel} data={p} t={t} language={language} />
       </div>
 
       {/* All-time context — the 7-day gap is regime-dependent; show the full
          record so a single chop week can't stand in for the long run. */}
       {allTime?.all && allTime.premium && allTimeCmp
         && (allTime.all.totalSignals > 0 || allTime.premium.totalSignals > 0) && (
-        <p className="mt-3 text-xs font-mono text-[var(--text-secondary)]">
+        <p className="mt-2 max-w-[75ch]">
           <span className="text-[var(--text-secondary)]">{t.currentArchive}</span>{' '}
           <span className={
             allTimeCmp.tone === 'positive' ? 'text-[var(--color-up)]'
@@ -241,25 +241,23 @@ export function TrailingWeekBandCallout({ category = 'all' }: { category?: Categ
 interface BandCardProps {
   label: string;
   data: BandSummary;
-  accent: 'zinc' | 'emerald';
   t: TrackRecordWidgetTranslations['trailingWeek'];
   language: string;
 }
 
-function BandCard({ label, data, accent, t, language }: BandCardProps) {
-  const border = accent === 'emerald' ? 'border-emerald-500/20' : 'border-[var(--border)]';
+function BandCard({ label, data, t, language }: BandCardProps) {
   const tone =
     data.totalReturn >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]';
   return (
-    <div className={`rounded-lg border p-3 ${border}`}>
-      <div className="mb-1 text-xs text-[var(--text-secondary)]">
+    <div className="border-t border-[var(--border)] py-3">
+      <div className="font-medium">
         {label}
       </div>
-      <div className={`font-mono text-2xl font-semibold tabular-nums ${tone}`}>
+      <div className={`text-2xl font-semibold tabular-nums ${tone}`}>
         <bdi dir="ltr">{signedPercent(language, data.totalReturn)}</bdi>
       </div>
-      <div className="text-xs font-mono text-[var(--text-secondary)]">{t.sequentialSimulation}</div>
-      <div className="mt-1.5 grid grid-cols-3 gap-2 text-xs font-mono text-[var(--text-secondary)]">
+      <div className="text-xs text-[var(--text-secondary)]">{t.sequentialSimulation}</div>
+      <div className="mt-1.5 grid grid-cols-3 gap-2 text-xs text-[var(--text-secondary)]">
         <div>
           <div className="text-xs text-[var(--text-secondary)]">{t.win}</div>
           <div
@@ -289,7 +287,7 @@ function BandCard({ label, data, accent, t, language }: BandCardProps) {
       </div>
       {/* Break-even context: a sub-50% win-rate with asymmetric R:R can still
          be profitable. Show the bar the win-rate is being judged against. */}
-      <div className="mt-1.5 text-xs font-mono text-[var(--text-secondary)]">
+      <div className="mt-1.5 text-xs text-[var(--text-secondary)]">
         {data.breakEvenWinRate !== null
           ? (
               <TemplateMessage
