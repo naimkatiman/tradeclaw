@@ -115,6 +115,24 @@ function GateRow({
   );
 }
 
+const HOW_MEASURED = {
+  netReturn:
+    'Liquidation-adjusted modeled NAV from the prospective epoch. The benchmark is 50/50 BTC/ETH, same entry, exit, and funding assumptions.',
+  activeReturn: 'Strategy return minus benchmark return.',
+  maxDrawdown: 'Peak-to-trough prospective modeled drawdown, same window.',
+  calmar: 'Annualized return divided by maximum drawdown.',
+} as const;
+
+/** The measure, with how it is measured under it where that column has no room. */
+function MeasureName({ name, how }: { name: string; how: string }) {
+  return (
+    <th scope="row" className="border-b border-[var(--border)] !align-middle !text-[var(--foreground)]">
+      {name}
+      <span className="mt-0.5 block font-normal text-[var(--text-secondary)] md:hidden">{how}</span>
+    </th>
+  );
+}
+
 function SignedCell({ value }: { value: number | null }) {
   const tone = value === null || value === 0
     ? ''
@@ -157,6 +175,9 @@ export default async function D1AlphaTrackRecordPage() {
         <EvidenceSurfaceNav active="alpha" />
 
         <header className="mb-8">
+          <p className="mb-1 text-[var(--text-secondary)]">
+            Prospective modeled-cost evidence / frozen D1 rule
+          </p>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             Prospective D1 Alpha Ledger
           </h1>
@@ -239,45 +260,36 @@ export default async function D1AlphaTrackRecordPage() {
               </thead>
               <tbody>
                 <tr>
-                  <th scope="row" className="!text-[var(--foreground)]">Net return</th>
+                  <MeasureName name="Net return" how={HOW_MEASURED.netReturn} />
                   <SignedCell value={strategyReturn} />
                   <SignedCell value={metrics?.benchmarkNetReturn ?? null} />
-                  <td className="hidden text-[var(--text-secondary)] md:table-cell">
-                    Liquidation-adjusted modeled NAV from the prospective epoch. The benchmark is
-                    50/50 BTC/ETH, same entry, exit, and funding assumptions.
-                  </td>
+                  <td className="hidden text-[var(--text-secondary)] md:table-cell">{HOW_MEASURED.netReturn}</td>
                 </tr>
                 <tr>
-                  <th scope="row" className="!text-[var(--foreground)]">Active return</th>
+                  <MeasureName name="Active return" how={HOW_MEASURED.activeReturn} />
                   <SignedCell value={activeReturn} />
                   <td className="text-end text-[var(--text-secondary)]">reference</td>
-                  <td className="hidden text-[var(--text-secondary)] md:table-cell">
-                    Strategy return minus benchmark return.
-                  </td>
+                  <td className="hidden text-[var(--text-secondary)] md:table-cell">{HOW_MEASURED.activeReturn}</td>
                 </tr>
                 <tr>
-                  <th scope="row" className="!text-[var(--foreground)]">Max drawdown</th>
-                  <td className="text-end text-lg font-semibold tabular-nums">
+                  <MeasureName name="Max drawdown" how={HOW_MEASURED.maxDrawdown} />
+                  <td className={`text-end text-lg font-semibold tabular-nums ${metrics && metrics.strategyMaxDrawdown > 0 ? 'text-[var(--color-down)]' : ''}`}>
                     {formatUnsignedPercent(metrics?.strategyMaxDrawdown)}
                   </td>
                   <td className="text-end text-lg font-semibold tabular-nums">
                     {formatUnsignedPercent(metrics?.benchmarkMaxDrawdown)}
                   </td>
-                  <td className="hidden text-[var(--text-secondary)] md:table-cell">
-                    Peak-to-trough prospective modeled drawdown, same window.
-                  </td>
+                  <td className="hidden text-[var(--text-secondary)] md:table-cell">{HOW_MEASURED.maxDrawdown}</td>
                 </tr>
                 <tr>
-                  <th scope="row" className="!text-[var(--foreground)]">Calmar</th>
+                  <MeasureName name="Calmar" how={HOW_MEASURED.calmar} />
                   <td className="text-end text-lg font-semibold tabular-nums">
                     {metrics ? formatNumber(metrics.strategyCalmar, 2) : EMPTY}
                   </td>
                   <td className="text-end text-lg font-semibold tabular-nums">
                     {metrics ? formatNumber(metrics.benchmarkCalmar, 2) : EMPTY}
                   </td>
-                  <td className="hidden text-[var(--text-secondary)] md:table-cell">
-                    Annualized return divided by maximum drawdown.
-                  </td>
+                  <td className="hidden text-[var(--text-secondary)] md:table-cell">{HOW_MEASURED.calmar}</td>
                 </tr>
               </tbody>
             </table>
