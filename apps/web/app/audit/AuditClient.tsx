@@ -4,14 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   channelFromInput,
   demoCandles,
+  describeLevels,
+  newLedger,
   demoTelegramExport,
   parseCallsCsv,
   parseTelegramExport,
+  readLedger,
   readPublicChannel,
   redFlags,
   renderBadge,
   renderHtml,
   runAuditCore,
+  updateLedger,
   verdict,
 } from 'tradeclaw-signal-audit/browser';
 import { createAuditFetcher, type AuditCandle as Candle } from '../../lib/audit-candles';
@@ -23,6 +27,45 @@ type FetchCandles = NonNullable<Parameters<typeof runAuditCore>[1]>['fetchCandle
 const MAX_CALLS = 500;
 /** About 20 posts a page: the newest ~600 posts of a channel. */
 const MAX_CHANNEL_PAGES = 30;
+
+type Ledger = ReturnType<typeof newLedger>;
+type WatchResult = ReturnType<typeof updateLedger>;
+/** What the last read needs to start watching it. */
+type ReadForWatch = { key: string; name: string; calls: Parsed['calls']; ids: number[]; coveredFrom?: number };
+
+const LEDGER_PREFIX = 'tradeclaw-audit-watch:';
+
+function loadLedger(key: string): Ledger | null {
+  try {
+    return readLedger(window.localStorage.getItem(LEDGER_PREFIX + key) ?? '', key) as Ledger | null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLedger(ledger: Ledger): boolean {
+  try {
+    window.localStorage.setItem(LEDGER_PREFIX + ledger.key, JSON.stringify(ledger));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const fmtTime = (t: number) => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
+const fmtDay = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/**
+ * If this channel is watched, compare this read with what was saved, save the
+ * new state, and return the calls to score: as first seen, deleted ones included.
+ */
+function applyWatch(read: ReadForWatch, p: Parsed): { p: Parsed; watch: WatchResult | null } {
+  const ledger = loadLedger(read.key);
+  if (!ledger) return { p, watch: null };
+  const watch = updateLedger(ledger, read.calls, read.ids, Date.now(), { coveredFrom: read.coveredFrom }) as WatchResult;
+  saveLedger(ledger);
+  return { p: { ...p, calls: watch.auditCalls as Parsed['calls'] }, watch };
+}
 
 type ChannelPage = { title: string | null; before: number | null; messages: unknown[]; albumIds: number[] };
 
@@ -80,6 +123,9 @@ export default function AuditClient() {
   const [readCount, setReadCount] = useState(0);
   const [source, setSource] = useState<{ name: string; posts: number; complete: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [readForWatch, setReadForWatch] = useState<ReadForWatch | null>(null);
+  const [watching, setWatching] = useState(false);
+  const [watch, setWatch] = useState<WatchResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const run = useCallback(
@@ -125,16 +171,28 @@ export default function AuditClient() {
         if (file.size > 60 * 1024 * 1024) throw new Error('File is over 60 MB. Export without photos and videos.');
         const text = await file.text();
         let p: Parsed;
+        let read: ReadForWatch | null = null;
         if (/\.json$/i.test(file.name) || text.trimStart().startsWith('{')) {
-          p = parseTelegramExport(JSON.parse(text)) as Parsed;
+          const json = JSON.parse(text);
+          p = parseTelegramExport(json) as Parsed;
+          const channelName = typeof p.channel?.name === 'string' ? p.channel.name : '';
+          if (channelName && Array.isArray(json.messages)) {
+            const ids = (json.messages as { id?: unknown }[]).map((m) => Number(m.id)).filter(Number.isFinite);
+            // An export holds the whole history, so a missing id is a deleted post.
+            read = { key: `export:${channelName}`, name: channelName, calls: p.calls, ids, coveredFrom: 0 };
+          }
         } else {
           const offset = Math.round(Number(tz) * 60) || 0;
           p = { ...parseCallsCsv(text, { tzOffsetMinutes: offset }), channel: {} } as Parsed;
         }
         const name = typeof p.channel?.name === 'string' && p.channel.name ? p.channel.name : file.name;
         setWaiting(false);
+        const watched = read ? applyWatch(read, p) : { p, watch: null };
+        setReadForWatch(read);
+        setWatching(Boolean(watched.watch));
+        setWatch(watched.watch);
         const prices = createAuditFetcher({ onWaiting: setWaiting });
-        await run(p, name, false, prices.fetchCandles, prices.stoppedBecause);
+        await run(watched.p, name, false, prices.fetchCandles, prices.stoppedBecause);
       } catch (err) {
         setStage('error');
         setError(err instanceof Error ? err.message : String(err));
@@ -146,6 +204,9 @@ export default function AuditClient() {
   const onDemo = useCallback(async () => {
     setError('');
     setSource(null);
+    setReadForWatch(null);
+    setWatch(null);
+    setWatching(false);
     const candles = demoCandles() as Candle[];
     const p = parseTelegramExport(demoTelegramExport(candles)) as Parsed;
     await run(p, 'Demo Gold Signals (synthetic)', true, async (_m: unknown, s: number, e: number) => ({
@@ -181,9 +242,21 @@ export default function AuditClient() {
         const url = new URL(window.location.href);
         url.searchParams.set('channel', target.name);
         window.history.replaceState(null, '', url.toString());
-        const prices = createAuditFetcher({ onWaiting: setWaiting });
         const name = typeof p.channel?.name === 'string' && p.channel.name ? p.channel.name : target.name;
-        await run(p, name, false, prices.fetchCandles, prices.stoppedBecause);
+        const read: ReadForWatch = {
+          key: `t.me/${target.name.toLowerCase()}`,
+          name,
+          calls: p.calls,
+          ids: (data.messages as { id: number }[]).map((m) => m.id),
+          // Read back to the first post: a missing id anywhere is a deleted post.
+          coveredFrom: data.complete ? 0 : undefined,
+        };
+        const watched = applyWatch(read, p);
+        setReadForWatch(read);
+        setWatching(Boolean(watched.watch));
+        setWatch(watched.watch);
+        const prices = createAuditFetcher({ onWaiting: setWaiting });
+        await run(watched.p, name, false, prices.fetchCandles, prices.stoppedBecause);
         setSource({ name: target.name, posts, complete: Boolean(data.complete) });
       } catch (err) {
         setStage('error');
@@ -204,6 +277,25 @@ export default function AuditClient() {
       void onChannel(name);
     }
   }, [onChannel]);
+
+  const startWatching = useCallback(() => {
+    if (!readForWatch) return;
+    const ledger = newLedger(readForWatch.key, readForWatch.name) as Ledger;
+    updateLedger(ledger, readForWatch.calls, readForWatch.ids, Date.now(), { coveredFrom: readForWatch.coveredFrom });
+    if (saveLedger(ledger)) setWatching(true);
+    else setError('This browser would not save the channel (private browsing?), so it can not be watched here.');
+  }, [readForWatch]);
+
+  const stopWatching = useCallback(() => {
+    if (!readForWatch) return;
+    try {
+      window.localStorage.removeItem(LEDGER_PREFIX + readForWatch.key);
+    } catch {
+      /* nothing saved */
+    }
+    setWatching(false);
+    setWatch(null);
+  }, [readForWatch]);
 
   const meta = useMemo(
     () => ({ title, channel: parsed?.channel ?? {}, skipped: parsed?.skipped ?? [], demo: isDemo }),
@@ -392,6 +484,9 @@ export default function AuditClient() {
               </button>
             </p>
           )}
+          {readForWatch && (
+            <WatchPanel watching={watching} watch={watch} onStart={startWatching} onStop={stopWatching} />
+          )}
           {audit.feedErrors.length > 0 && (
             <p className="mt-4 text-[15px] font-semibold text-[var(--foreground)]">
               Incomplete: there was no price data for {audit.feedErrors.length} of {s.calls} calls, so they are not in this
@@ -461,6 +556,88 @@ export default function AuditClient() {
           </p>
         </section>
       )}
+    </div>
+  );
+}
+
+function WatchPanel({
+  watching,
+  watch,
+  onStart,
+  onStop,
+}: {
+  watching: boolean;
+  watch: WatchResult | null;
+  onStart: () => void;
+  onStop: () => void;
+}) {
+  const box = 'mt-6 rounded-[var(--radius-card)] border border-[var(--border-strong)] p-5 text-[15px]';
+  const btn = 'min-h-11 rounded-md border border-[var(--border-strong)] px-4 text-[14px] text-[var(--foreground)]';
+  if (!watching) {
+    return (
+      <div className={box}>
+        <p className="text-[var(--foreground)]">
+          A channel can delete a losing call, or edit its stop, after you have seen it. Watch this channel and every call is
+          kept in this browser as it is now. Next time you check it here, you&apos;ll see what was deleted or changed, and the
+          score will count those calls as first posted.
+        </p>
+        <button type="button" onClick={onStart} className={`mt-4 ${btn}`}>
+          Watch this channel
+        </button>
+      </div>
+    );
+  }
+  if (!watch || watch.firstVisit) {
+    return (
+      <div className={box}>
+        <p className="text-[var(--foreground)]">
+          Watching. Every call is kept in this browser. Come back to this page later to see what changed.
+        </p>
+        <button type="button" onClick={onStop} className={`mt-4 ${btn}`}>
+          Stop watching
+        </button>
+      </div>
+    );
+  }
+  const changed = watch.deleted.length + watch.edited.length + watch.notCalls.length;
+  const items: { label: string; text: string }[] = [
+    ...watch.deleted.map((d) => ({ label: 'Deleted', text: `${fmtTime(d.time)} UTC, ${describeLevels(d.first)}` })),
+    ...watch.edited.map((e) => ({ label: 'Changed', text: `${fmtTime(e.time)} UTC, ${describeLevels(e.first)} → now ${describeLevels(e.now)}` })),
+    ...watch.notCalls.map((e) => ({ label: 'Rewritten as a non-call', text: `${fmtTime(e.time)} UTC, ${describeLevels(e.first)}` })),
+  ];
+  return (
+    <div className={box}>
+      <p className="font-semibold text-[var(--foreground)]">
+        Since your last check{watch.since ? ` on ${fmtDay(watch.since)}` : ''}: {watch.newCalls.length} new call
+        {watch.newCalls.length === 1 ? '' : 's'}
+        {changed
+          ? `, and ${changed} call${changed === 1 ? '' : 's'} deleted or changed after you first saw ${changed === 1 ? 'it' : 'them'}.`
+          : ', and nothing deleted or changed.'}
+      </p>
+      {changed > 0 && (
+        <>
+          <ul className="mt-3 space-y-1 font-mono text-[13px] text-[var(--text-secondary)]">
+            {items.slice(0, 12).map((it, i) => (
+              <li key={i}>
+                <span className="text-[var(--foreground)]">{it.label}:</span> {it.text}
+              </li>
+            ))}
+          </ul>
+          {items.length > 12 && <p className="mt-1 text-[13px] text-[var(--text-secondary)]">and {items.length - 12} more in the report below.</p>}
+          <p className="mt-3 text-[14px] text-[var(--text-secondary)]">
+            The score above counts these calls as you first saw them.
+          </p>
+        </>
+      )}
+      {watch.olderThanRead > 0 && (
+        <p className="mt-2 text-[13px] text-[var(--text-secondary)]">
+          {watch.olderThanRead} saved call{watch.olderThanRead === 1 ? ' is' : 's are'} older than the posts read this time, so
+          {watch.olderThanRead === 1 ? ' it was' : ' they were'} not checked.
+        </p>
+      )}
+      <button type="button" onClick={onStop} className={`mt-4 ${btn}`}>
+        Stop watching
+      </button>
     </div>
   );
 }

@@ -48,6 +48,16 @@ A public channel shows its newest posts on a web page (`t.me/s/channelname`), so
 
 The same works in the browser at [tradeclaw.win/audit](https://tradeclaw.win/audit), on a phone too, and `tradeclaw.win/audit?channel=channelname` opens a ready audit you can send to someone.
 
+### Watch a channel
+
+A channel can delete a losing call, or move its stop, after you have seen it. Telegram keeps only the latest version, so one audit can see that a post was edited but not what it said. Watching fixes that:
+
+```bash
+node packages/signal-audit/bin/audit.mjs t.me/channelname --watch
+```
+
+The first run keeps every call as it is now in `tradeclaw-audit/watch.json`. Each later run lists the calls deleted or changed since you first saw them, before and after, and scores them as first posted. On [tradeclaw.win/audit](https://tradeclaw.win/audit) the same is a "Watch this channel" button, kept in your own browser. Nothing is stored on a server.
+
 ### Get a Telegram export
 
 Telegram Desktop → open the channel → ⋮ → **Export chat history** → untick photos and videos → **Format: Machine-readable JSON** → Export. Point the audit at the `result.json` it saves.
