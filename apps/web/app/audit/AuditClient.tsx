@@ -1,11 +1,13 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  channelFromInput,
   demoCandles,
   demoTelegramExport,
   parseCallsCsv,
   parseTelegramExport,
+  readPublicChannel,
   redFlags,
   renderBadge,
   renderHtml,
@@ -19,6 +21,33 @@ type Parsed = { calls: Parameters<typeof runAuditCore>[0]; skipped: { ref: strin
 type FetchCandles = NonNullable<Parameters<typeof runAuditCore>[1]>['fetchCandles'];
 
 const MAX_CALLS = 500;
+/** About 20 posts a page: the newest ~600 posts of a channel. */
+const MAX_CHANNEL_PAGES = 30;
+
+type ChannelPage = { title: string | null; before: number | null; messages: unknown[]; albumIds: number[] };
+
+/** One page of a public channel from our API, waiting out the request limit. */
+async function fetchChannelPage(name: string, before: number | null, onWaiting: (w: boolean) => void): Promise<ChannelPage> {
+  const url = `/api/audit/channel?name=${encodeURIComponent(name)}${before ? `&before=${before}` : ''}`;
+  for (let waits = 0; ; waits++) {
+    let res: Response;
+    try {
+      res = await fetch(url);
+    } catch {
+      throw new Error('Could not reach tradeclaw.win. Check your connection and try again.');
+    }
+    if (res.status === 429 && waits < 10) {
+      onWaiting(true);
+      const seconds = Math.min(120, Math.max(5, Number(res.headers.get('retry-after')) || 60));
+      await new Promise((r) => setTimeout(r, seconds * 1000));
+      onWaiting(false);
+      continue;
+    }
+    const body = (await res.json().catch(() => ({}))) as Partial<ChannelPage> & { error?: string };
+    if (!res.ok) throw new Error(body.error === 'rate_limited' ? 'Too many requests. Please try again in a few minutes.' : body.error || `Reading the channel failed (${res.status}).`);
+    return { title: body.title ?? null, before: body.before ?? null, messages: body.messages ?? [], albumIds: body.albumIds ?? [] };
+  }
+}
 
 const r2 = (x: number | null | undefined) => (x == null ? '–' : `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(2)}R`);
 const pct = (x: number | null | undefined) => (x == null ? '–' : `${Math.round(x * 100)}%`);
@@ -34,7 +63,7 @@ function download(name: string, body: string, type: string) {
 }
 
 export default function AuditClient() {
-  const [stage, setStage] = useState<'idle' | 'parsing' | 'fetching' | 'done' | 'error'>('idle');
+  const [stage, setStage] = useState<'idle' | 'parsing' | 'reading' | 'fetching' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [waiting, setWaiting] = useState(false);
@@ -47,6 +76,10 @@ export default function AuditClient() {
   const [tz, setTz] = useState('0');
   const [manage, setManage] = useState<'tp1' | 'ladder'>('tp1');
   const [drag, setDrag] = useState(false);
+  const [link, setLink] = useState('');
+  const [readCount, setReadCount] = useState(0);
+  const [source, setSource] = useState<{ name: string; posts: number; complete: boolean } | null>(null);
+  const [copied, setCopied] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const run = useCallback(
@@ -86,6 +119,7 @@ export default function AuditClient() {
   const onFile = useCallback(
     async (file: File) => {
       setError('');
+      setSource(null);
       setStage('parsing');
       try {
         if (file.size > 60 * 1024 * 1024) throw new Error('File is over 60 MB. Export without photos and videos.');
@@ -111,6 +145,7 @@ export default function AuditClient() {
 
   const onDemo = useCallback(async () => {
     setError('');
+    setSource(null);
     const candles = demoCandles() as Candle[];
     const p = parseTelegramExport(demoTelegramExport(candles)) as Parsed;
     await run(p, 'Demo Gold Signals (synthetic)', true, async (_m: unknown, s: number, e: number) => ({
@@ -121,6 +156,55 @@ export default function AuditClient() {
     }));
   }, [run]);
 
+  const onChannel = useCallback(
+    async (input: string) => {
+      setError('');
+      setSource(null);
+      const target = channelFromInput(input);
+      if ('error' in target) {
+        setStage('error');
+        setError(target.error);
+        return;
+      }
+      setStage('reading');
+      setReadCount(0);
+      setWaiting(false);
+      try {
+        const data = await readPublicChannel(target.name, {
+          maxPages: MAX_CHANNEL_PAGES,
+          fetchPage: (name: string, before: number | null) => fetchChannelPage(name, before, setWaiting),
+          onPage: (_pages: number, count: number) => setReadCount(count),
+        });
+        const p = parseTelegramExport(data) as Parsed;
+        const posts = Number(p.channel?.messages) || 0;
+        // Put the channel in the address bar, so the link reruns this audit for anyone who opens it.
+        const url = new URL(window.location.href);
+        url.searchParams.set('channel', target.name);
+        window.history.replaceState(null, '', url.toString());
+        const prices = createAuditFetcher({ onWaiting: setWaiting });
+        const name = typeof p.channel?.name === 'string' && p.channel.name ? p.channel.name : target.name;
+        await run(p, name, false, prices.fetchCandles, prices.stoppedBecause);
+        setSource({ name: target.name, posts, complete: Boolean(data.complete) });
+      } catch (err) {
+        setStage('error');
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [run],
+  );
+
+  // /audit?channel=name runs that channel's audit straight away.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const name = new URLSearchParams(window.location.search).get('channel');
+    if (name) {
+      setLink(name);
+      void onChannel(name);
+    }
+  }, [onChannel]);
+
   const meta = useMemo(
     () => ({ title, channel: parsed?.channel ?? {}, skipped: parsed?.skipped ?? [], demo: isDemo }),
     [title, parsed, isDemo],
@@ -128,10 +212,43 @@ export default function AuditClient() {
   const html = useMemo(() => (audit ? renderHtml(audit, meta) : ''), [audit, meta]);
   const flags = useMemo(() => (audit ? (redFlags(audit, meta.channel) as string[]) : []), [audit, meta]);
   const s = audit?.scorecard;
-  const busy = stage === 'parsing' || stage === 'fetching';
+  const busy = stage === 'parsing' || stage === 'reading' || stage === 'fetching';
 
   return (
     <div className="mt-10">
+      <form
+        className="mb-6 flex flex-col gap-3 sm:flex-row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy) void onChannel(link);
+        }}
+      >
+        <label htmlFor="audit-link" className="sr-only">
+          Public channel link
+        </label>
+        <input
+          id="audit-link"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          placeholder="Paste a public channel link, like t.me/channelname"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          inputMode="url"
+          className="min-h-12 flex-1 rounded-md border border-[var(--border-strong)] bg-transparent px-4 text-[16px] text-[var(--foreground)] placeholder:text-[var(--text-secondary)]"
+        />
+        <button
+          type="submit"
+          disabled={busy || !link.trim()}
+          className="min-h-12 rounded-md bg-[var(--foreground)] px-6 text-[15px] font-semibold text-[var(--background)] disabled:opacity-50"
+        >
+          Audit this channel
+        </button>
+      </form>
+      <p className="mb-6 max-w-prose text-[13px] leading-relaxed text-[var(--text-secondary)]">
+        Works on a phone. We read the channel&apos;s newest posts from its public Telegram page. For a private channel, or
+        older posts, use an export below.
+      </p>
       <section
         onDragOver={(e) => {
           e.preventDefault();
@@ -218,6 +335,12 @@ export default function AuditClient() {
         </details>
       </section>
 
+      {stage === 'reading' && (
+        <p className="mt-6 font-mono text-[14px] tabular-nums text-[var(--text-secondary)]" aria-live="polite">
+          Reading the channel: {readCount} posts
+          {waiting ? '. Waiting for the request limit to reset.' : ''}
+        </p>
+      )}
       {stage === 'fetching' && (
         <p className="mt-6 font-mono text-[14px] tabular-nums text-[var(--text-secondary)]" aria-live="polite">
           Downloading prices: {progress.done} of {progress.total} calls
@@ -238,10 +361,37 @@ export default function AuditClient() {
             </p>
           )}
           <h2 className="text-[clamp(1.4rem,3vw,2rem)] font-bold leading-tight text-[var(--foreground)]">{verdict(audit)}</h2>
+          {s.follower.withR > 0 && s.follower.withR < 30 && (
+            <p className="mt-2 text-[14px] text-[var(--text-secondary)]">
+              Only {s.follower.withR} scored call{s.follower.withR === 1 ? '' : 's'}, so treat this as a first look, not a
+              settled result.
+            </p>
+          )}
           <p className="mt-2 text-[14px] text-[var(--text-secondary)]">
             {title} · {s.calls} calls
             {parsed?.calls && parsed.calls.length > MAX_CALLS ? ` (newest ${MAX_CALLS} of ${parsed.calls.length})` : ''}
           </p>
+          {source && (
+            <p className="mt-1 text-[14px] text-[var(--text-secondary)]">
+              {source.complete
+                ? `Every post on t.me/${source.name}'s public page (${source.posts} posts).`
+                : `The newest ${source.posts} posts on t.me/${source.name}'s public page. Older calls are not in this score.`}{' '}
+              This measures those posts under the assumptions in the report below, as of today. It says nothing about the
+              people who run the channel.{' '}
+              <button
+                type="button"
+                className="underline underline-offset-4"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(window.location.href).then(() => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  });
+                }}
+              >
+                {copied ? 'Link copied' : 'Copy a link to this audit'}
+              </button>
+            </p>
+          )}
           {audit.feedErrors.length > 0 && (
             <p className="mt-4 text-[15px] font-semibold text-[var(--foreground)]">
               Incomplete: there was no price data for {audit.feedErrors.length} of {s.calls} calls, so they are not in this

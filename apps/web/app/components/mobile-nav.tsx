@@ -75,6 +75,7 @@ const MENU_SECTIONS: NavSection[] = [
   {
     labelKey: 'lab',
     items: [
+      { href: '/audit', label: 'Signal audit', icon: icons.tool },
       { href: '/dashboard', labelKey: 'dashboard', icon: icons.tool },
       { href: '/screener', labelKey: 'screener', icon: icons.tool },
       { href: '/backtest', labelKey: 'backtest', icon: icons.tool },
