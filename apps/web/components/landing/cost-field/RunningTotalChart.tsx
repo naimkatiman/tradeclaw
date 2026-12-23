@@ -21,7 +21,7 @@ import { useWidth } from '../../../lib/hooks/use-width';
 
 /** Room kept clear above and below the lines, so the end labels never sit on them. */
 const LABEL_ROOM = 24;
-const LABEL_WIDTH = 170;
+const LABEL_WIDTH = 225;
 
 export function RunningTotalChart({ data, height }: { data: CostFieldData; height: number }) {
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -208,15 +208,16 @@ export function RunningTotalChart({ data, height }: { data: CostFieldData; heigh
             <circle cx={endX} cy={y(totals.net[last])} r={5} fill={outcome} stroke="var(--lab-plate)" strokeWidth={2} />
             <g fontSize={13} textAnchor="end" fill="var(--foreground)">
               <text x={endX} y={labelAbove}>
-                Before costs <tspan fontWeight={600}>{formatR(totals.gross[last])}</tspan>
+                Before modeled costs <tspan fontWeight={600}>{formatR(totals.gross[last])}</tspan>
               </text>
               {gapPx > 90 && (
-                <text x={endX - 12} y={y((totals.net[last] + totals.gross[last]) / 2) + 4}>
-                  − costs <tspan fontWeight={600}>{formatR(totals.cost[last], 1, false)}</tspan>
+                /* Higher up on phones, where the gap is wide enough for the words. */
+                <text x={endX - 12} y={y(totals.gross[last] + (totals.net[last] - totals.gross[last]) * (narrow ? 0.3 : 0.5)) + 4}>
+                  − modeled costs <tspan fontWeight={600}>{formatR(totals.cost[last], 1, false)}</tspan>
                 </text>
               )}
               <text x={endX} y={labelBelow}>
-                = after costs <tspan fontWeight={600}>{formatR(totals.net[last])}</tspan>
+                = after modeled costs <tspan fontWeight={600}>{formatR(totals.net[last])}</tspan>
               </text>
             </g>
 
@@ -244,7 +245,7 @@ export function RunningTotalChart({ data, height }: { data: CostFieldData; heigh
           {day}, trade {(shown + 1).toLocaleString('en-US')}
         </span>
         <span>
-          {before} before − {cost} costs = <strong className="font-semibold">{after} after</strong>
+          {before} before − {cost} modeled costs = <strong className="font-semibold">{after} after</strong>
         </span>
       </p>
     </div>

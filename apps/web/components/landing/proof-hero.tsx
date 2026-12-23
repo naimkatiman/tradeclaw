@@ -211,11 +211,22 @@ export async function ProofHero() {
         </div>
       </div>
 
+      {/* Before the figures on phones, beside them on wide screens. */}
+      <div>
+        <p className="max-w-[56ch] text-base text-[var(--text-secondary)]">
+          <HeroDescription ledgerState={ledgerState} trades={trades} />
+        </p>
+        <p className="mt-2 text-sm sm:mt-4 text-[var(--text-secondary)]">
+          Self-hosted, MIT licensed, open data.
+        </p>
+      </div>
+
       <div className="lab-plate -mx-4 border-x-0 sm:mx-0 sm:border-x lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <h2 className="px-4 pt-3 text-base font-semibold sm:px-6 sm:pt-5">What costs did to the record</h2>
 
         {eq && hasMeasuredTrades ? (
           <>
+            <p className="px-4 text-sm sm:px-6">R = the amount planned to risk on one trade.</p>
             <dl
               aria-label="Before modeled costs minus modeled fees and slippage equals after modeled costs"
               className="mt-1 px-4 pb-2 sm:mt-3 sm:pb-4 sm:grid sm:grid-cols-[1fr_1.25fr_1fr] sm:gap-x-4 sm:px-6"
@@ -261,8 +272,7 @@ export async function ProofHero() {
               </p>
             </div>
             <div className="border-t border-[var(--lab-line)] px-4 py-3 text-sm sm:px-6">
-              <p>R = the amount planned to risk on one trade.</p>
-              <p className="mt-1 flex flex-wrap items-center gap-x-5 text-xs text-[var(--text-secondary)]">
+              <p className="flex flex-wrap items-center gap-x-5 text-xs text-[var(--text-secondary)]">
                 <a href="/methodology" className="text-link inline-flex min-h-11 items-center pointer-fine:min-h-6">
                   Calculation methodology
                 </a>
@@ -302,16 +312,6 @@ export async function ProofHero() {
             instead of placeholder results.
           </p>
         )}
-      </div>
-
-      {/* After the evidence on phones, beside it on wide screens. */}
-      <div>
-        <p className="max-w-[56ch] text-base text-[var(--text-secondary)]">
-          <HeroDescription ledgerState={ledgerState} trades={trades} />
-        </p>
-        <p className="mt-4 text-sm text-[var(--text-secondary)]">
-          Self-hosted, MIT licensed, open data.
-        </p>
       </div>
     </section>
   );
