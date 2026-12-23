@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { FileX2, PencilLine, Trash2 } from 'lucide-react';
 import {
   channelFromInput,
   demoCandles,
@@ -208,6 +209,27 @@ export default function AuditClient() {
   const [watch, setWatch] = useState<WatchResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const reportRef = useRef<HTMLHeadingElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  /** Set by the watch buttons, so focus follows the panel when it changes. */
+  const focusPanelRef = useRef(false);
+
+  /** A new read starts clean: the last channel's report never stands beside it. */
+  const clearReport = useCallback(() => {
+    setError('');
+    setAudit(null);
+    setSource(null);
+    setReadForWatch(null);
+    setWatch(null);
+    setWatching(false);
+  }, []);
+
+  // The report and the reason for a stop both land above the controls: go there.
+  useEffect(() => {
+    if (stage === 'done') reportRef.current?.focus();
+    if (stage === 'error') errorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [stage]);
+
   const run = useCallback(
     async (p: Parsed, name: string, demo: boolean, fetchCandles: FetchCandles, stoppedBecause?: () => string) => {
       setParsed(p);
@@ -244,8 +266,7 @@ export default function AuditClient() {
 
   const onFile = useCallback(
     async (file: File) => {
-      setError('');
-      setSource(null);
+      clearReport();
       setStage('parsing');
       try {
         if (file.size > 60 * 1024 * 1024) throw new Error('File is over 60 MB. Export without photos and videos.');
@@ -278,15 +299,11 @@ export default function AuditClient() {
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [run, tz],
+    [clearReport, run, tz],
   );
 
   const onDemo = useCallback(async () => {
-    setError('');
-    setSource(null);
-    setReadForWatch(null);
-    setWatch(null);
-    setWatching(false);
+    clearReport();
     const candles = demoCandles() as Candle[];
     const p = parseTelegramExport(demoTelegramExport(candles)) as Parsed;
     await run(p, 'Demo Gold Signals (synthetic)', true, async (_m: unknown, s: number, e: number) => ({
@@ -295,12 +312,11 @@ export default function AuditClient() {
       resolution: '1m',
       proxy: false,
     }));
-  }, [run]);
+  }, [clearReport, run]);
 
   const onChannel = useCallback(
     async (input: string) => {
-      setError('');
-      setSource(null);
+      clearReport();
       const target = channelFromInput(input);
       if ('error' in target) {
         setStage('error');
@@ -343,7 +359,7 @@ export default function AuditClient() {
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [run],
+    [clearReport, run],
   );
 
   // /audit?channel=name runs that channel's audit straight away.
@@ -362,6 +378,8 @@ export default function AuditClient() {
     if (!readForWatch) return;
     const ledger = newLedger(readForWatch.key, readForWatch.name) as Ledger;
     updateLedger(ledger, readForWatch.calls, readForWatch.ids, Date.now(), { coveredFrom: readForWatch.coveredFrom });
+    setError('');
+    focusPanelRef.current = true;
     if (saveLedger(ledger)) setWatching(true);
     else setError('This browser would not save the channel (private browsing?), so it can not be watched here.');
   }, [readForWatch]);
@@ -373,6 +391,7 @@ export default function AuditClient() {
     } catch {
       /* nothing saved */
     }
+    focusPanelRef.current = true;
     setWatching(false);
     setWatch(null);
   }, [readForWatch]);
@@ -385,6 +404,19 @@ export default function AuditClient() {
   const flags = useMemo(() => (audit ? (redFlags(audit, meta.channel) as string[]) : []), [audit, meta]);
   const s = audit?.scorecard;
   const busy = stage === 'parsing' || stage === 'reading' || stage === 'fetching';
+  // What changed since the last check is a finding and follows the score. The
+  // offer to watch, and the note that it is on, come after the evidence.
+  const hasFindings = watching && watch != null && !watch.firstVisit;
+  const watchPanel = readForWatch && (
+    <WatchPanel
+      watching={watching}
+      watch={watch}
+      problem={stage === 'done' ? error : ''}
+      focusPanelRef={focusPanelRef}
+      onStart={startWatching}
+      onStop={stopWatching}
+    />
+  );
 
   return (
     <div className="mt-10">
@@ -401,7 +433,7 @@ export default function AuditClient() {
         </p>
       )}
       {stage === 'error' && (
-        <p className="mb-6 max-w-[70ch] border-s-2 border-[var(--color-down)] ps-4 text-base" role="alert">
+        <p ref={errorRef} className="mb-6 max-w-[70ch] scroll-mt-24 border-s-2 border-[var(--color-down)] ps-4 text-base" role="alert">
           <strong className="font-semibold text-[var(--color-down)]">Not scored.</strong> {error}
         </p>
       )}
@@ -414,7 +446,7 @@ export default function AuditClient() {
               Synthetic demo: invented calls on generated prices. It shows what a report looks like, not any real channel.
             </p>
           )}
-          <h2 className="max-w-[32ch] text-[clamp(1.5rem,3vw,2.25rem)] font-semibold leading-tight tracking-tight">{verdict(audit)}</h2>
+          <h2 ref={reportRef} tabIndex={-1} className="max-w-[32ch] scroll-mt-24 outline-none text-[clamp(1.5rem,3vw,2.25rem)] font-semibold leading-tight tracking-tight">{verdict(audit)}</h2>
           {s.follower.withR > 0 && s.follower.withR < 30 && (
             <p className="mt-2">
               Only {s.follower.withR} scored call{s.follower.withR === 1 ? '' : 's'}, so treat this as a first look, not a
@@ -434,7 +466,7 @@ export default function AuditClient() {
               people who run the channel.{' '}
               <button
                 type="button"
-                className="text-link"
+                className="text-link pointer-coarse:py-2.5"
                 onClick={() => {
                   void navigator.clipboard?.writeText(window.location.href).then(() => {
                     setCopied(true);
@@ -446,9 +478,7 @@ export default function AuditClient() {
               </button>
             </p>
           )}
-          {readForWatch && (
-            <WatchPanel watching={watching} watch={watch} onStart={startWatching} onStop={stopWatching} />
-          )}
+          {hasFindings && watchPanel}
           {audit.feedErrors.length > 0 && (
             <p className="note mt-4 font-semibold">
               Incomplete: there was no price data for {audit.feedErrors.length} of {s.calls} calls, so they are not in this
@@ -487,6 +517,7 @@ export default function AuditClient() {
             </table>
           </div>
           </div>
+          {!hasFindings && watchPanel}
           {flags.length > 0 && (
             <>
               <h3 className="mt-10 text-lg font-semibold">Red flags</h3>
@@ -641,28 +672,59 @@ export default function AuditClient() {
   );
 }
 
+/** The levels as text, with the parts that moved since the first look in bold. */
+function Levels({ text, comparedWith }: { text: string; comparedWith?: string }) {
+  const before = new Set(comparedWith?.split(', '));
+  return (
+    <span className="tabular-nums">
+      {text.split(', ').map((part, i) => (
+        <span key={i}>
+          {i > 0 ? ', ' : ''}
+          {comparedWith && !before.has(part) ? <strong className="font-semibold">{part}</strong> : part}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function WatchPanel({
   watching,
   watch,
+  problem,
+  focusPanelRef,
   onStart,
   onStop,
 }: {
   watching: boolean;
   watch: WatchResult | null;
+  /** Why the channel could not be watched, if it could not. */
+  problem: string;
+  focusPanelRef: RefObject<boolean>;
   onStart: () => void;
   onStop: () => void;
 }) {
-  const box = 'mt-6 max-w-[75ch] border-s-2 border-[var(--brand)] ps-4';
-  const btn = 'premium-button-secondary';
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focusPanelRef.current) return;
+    focusPanelRef.current = false;
+    panelRef.current?.focus();
+  }, [watching, focusPanelRef]);
+
+  const box = 'mt-8 border-y border-[var(--border-strong)] py-5 outline-none';
   if (!watching) {
     return (
-      <div className={box}>
-        <p className="text-[var(--foreground)]">
+      <div ref={panelRef} tabIndex={-1} className={box}>
+        <p className="max-w-[75ch]">
           A channel can delete a losing call, or edit its stop, after you have seen it. Watch this channel and every call is
           kept in this browser as it is now. Next time you check it here, you&apos;ll see what was deleted or changed, and the
           score will count those calls as first posted.
         </p>
-        <button type="button" onClick={onStart} className={`mt-4 ${btn}`}>
+        {problem && (
+          <p role="alert" className="note mt-4 max-w-[75ch]">
+            {problem}
+          </p>
+        )}
+        <button type="button" onClick={onStart} className="premium-button-secondary mt-4">
           Watch this channel
         </button>
       </div>
@@ -670,44 +732,63 @@ function WatchPanel({
   }
   if (!watch || watch.firstVisit) {
     return (
-      <div className={box}>
-        <p className="text-[var(--foreground)]">
+      <div ref={panelRef} tabIndex={-1} className={box}>
+        <p className="max-w-[75ch]">
           Watching. Every call is kept in this browser. Come back to this page later to see what changed.
         </p>
-        <button type="button" onClick={onStop} className={`mt-4 ${btn}`}>
+        <button type="button" onClick={onStop} className="premium-button-secondary mt-4">
           Stop watching
         </button>
       </div>
     );
   }
   const changed = watch.deleted.length + watch.edited.length + watch.notCalls.length;
-  const items: { label: string; text: string }[] = [
-    ...watch.deleted.map((d) => ({ label: 'Deleted', text: `${fmtTime(d.time)} UTC, ${describeLevels(d.first)}` })),
-    ...watch.edited.map((e) => ({ label: 'Changed', text: `${fmtTime(e.time)} UTC, ${describeLevels(e.first)} → now ${describeLevels(e.now)}` })),
-    ...watch.notCalls.map((e) => ({ label: 'Rewritten as a non-call', text: `${fmtTime(e.time)} UTC, ${describeLevels(e.first)}` })),
+  const items = [
+    ...watch.deleted.map((d) => ({ label: 'Deleted', Icon: Trash2, time: d.time, first: describeLevels(d.first), now: '' })),
+    ...watch.edited.map((e) => ({ label: 'Changed', Icon: PencilLine, time: e.time, first: describeLevels(e.first), now: describeLevels(e.now) })),
+    ...watch.notCalls.map((e) => ({ label: 'Rewritten as a non-call', Icon: FileX2, time: e.time, first: describeLevels(e.first), now: '' })),
   ];
   return (
-    <div className={box}>
-      <p className="font-semibold text-[var(--foreground)]">
+    <div ref={panelRef} tabIndex={-1} className={box}>
+      <h3 className="max-w-[60ch] text-lg font-semibold leading-snug">
         Since your last check{watch.since ? ` on ${fmtDay(watch.since)}` : ''}: {watch.newCalls.length} new call
         {watch.newCalls.length === 1 ? '' : 's'}
         {changed
           ? `, and ${changed} call${changed === 1 ? '' : 's'} deleted or changed after you first saw ${changed === 1 ? 'it' : 'them'}.`
           : ', and nothing deleted or changed.'}
-      </p>
+      </h3>
       {changed > 0 && (
         <>
-          <ul className="mt-3 space-y-1 text-sm text-[var(--text-secondary)]">
-            {items.slice(0, 12).map((it, i) => (
-              <li key={i}>
-                <span className="text-[var(--foreground)]">{it.label}:</span> {it.text}
+          <ul className="mt-4 border-t border-[var(--border)]">
+            {items.slice(0, 12).map(({ label, Icon, time, first, now }, i) => (
+              <li
+                key={i}
+                className="grid gap-x-6 gap-y-1 border-b border-[var(--border)] py-3 sm:grid-cols-[13rem_minmax(0,1fr)]"
+              >
+                <div>
+                  <p className="flex items-center gap-2 font-semibold text-[var(--warn)]">
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {label}
+                  </p>
+                  <p className="text-sm tabular-nums text-[var(--text-secondary)]">{fmtTime(time)} UTC</p>
+                </div>
+                <div>
+                  <p className={now ? 'text-[var(--text-secondary)]' : undefined}>
+                    <Levels text={first} />
+                  </p>
+                  {now && (
+                    <p>
+                      → now <Levels text={now} comparedWith={first} />
+                    </p>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
-          {items.length > 12 && <p className="mt-1 text-sm text-[var(--text-secondary)]">and {items.length - 12} more in the report below.</p>}
-          <p className="mt-3 text-sm text-[var(--text-secondary)]">
-            The score above counts these calls as you first saw them.
-          </p>
+          {items.length > 12 && (
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">and {items.length - 12} more in the report below.</p>
+          )}
+          <p className="mt-3">The score above counts these calls as you first saw them.</p>
         </>
       )}
       {watch.olderThanRead > 0 && (
@@ -716,7 +797,7 @@ function WatchPanel({
           {watch.olderThanRead === 1 ? ' it was' : ' they were'} not checked.
         </p>
       )}
-      <button type="button" onClick={onStop} className={`mt-4 ${btn}`}>
+      <button type="button" onClick={onStop} className="premium-button-secondary mt-4">
         Stop watching
       </button>
     </div>

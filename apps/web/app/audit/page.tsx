@@ -31,7 +31,8 @@ export default function AuditPage() {
     <>
       <Navbar />
       <main className="pt-24">
-        <article className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+        {/* This page is in English only, so it keeps English direction inside a right-to-left shell. */}
+        <article lang="en" dir="ltr" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
           <header>
             <h1 className="max-w-[20ch] text-[clamp(2rem,5vw,3.25rem)] font-semibold leading-[1.05] tracking-tight">
               Check a signal channel before you pay for it.
