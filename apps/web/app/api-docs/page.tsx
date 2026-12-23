@@ -105,15 +105,15 @@ export default function ApiDocsPage() {
               >
                 <button
                   onClick={() => setExpanded(isOpen ? null : key)}
-                  className="w-full flex items-center gap-4 px-4 py-3 hover:bg-[var(--surface-raised)] transition"
+                  className="w-full flex flex-wrap items-center gap-x-4 gap-y-1 text-start px-4 py-3 hover:bg-[var(--surface-raised)] transition"
                 >
                   <span
                     className={`px-2 py-1 text-xs font-semibold rounded ${methodColors[ep.method] || 'bg-zinc-600'}`}
                   >
                     {ep.method}
                   </span>
-                  <code className="text-sm text-[var(--text-secondary)] flex-1 text-left">{ep.path}</code>
-                  <span className="text-[var(--text-secondary)] text-sm">{ep.summary}</span>
+                  <code className="text-sm text-[var(--text-secondary)] flex-1 text-left [overflow-wrap:anywhere]">{ep.path}</code>
+                  <span className="text-[var(--text-secondary)] text-sm max-sm:w-full">{ep.summary}</span>
                   <span className="text-[var(--text-secondary)]">{isOpen ? '▲' : '▼'}</span>
                 </button>
 
@@ -130,7 +130,7 @@ export default function ApiDocsPage() {
                           {ep.parameters.map(p => (
                             <div
                               key={p.name}
-                              className="flex items-start gap-3 text-sm bg-[var(--surface-raised)] rounded px-3 py-2"
+                              className="flex flex-wrap items-start gap-3 text-sm bg-[var(--surface-raised)] rounded px-3 py-2"
                             >
                               <code className="text-[var(--color-up)]">{p.name}</code>
                               <span className="text-[var(--text-secondary)]">({p.in})</span>

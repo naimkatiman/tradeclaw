@@ -732,32 +732,33 @@ export default function BacktestPage() {
               </div>
             )}
 
-            {comparisonResults.length > 1 && !running && (
+            {singleResult && !running && isDrilldown && (
+              <dl className="mt-6 grid grid-cols-2 gap-x-6 border-b border-[var(--border)] sm:grid-cols-5">
+                <MetricCard label="Max Drawdown" value={`−${displayMaxDrawdown}%`} tooltip={STAT_HINTS.maxDrawdown} />
+                <MetricCard label="Win Rate" value={`${displayWinRate}%`} tooltip={STAT_HINTS.winRate24h} />
+                <MetricCard
+                  label="Profit Factor"
+                  value={Number.isFinite(singleResult.profitFactor) ? `${singleResult.profitFactor.toFixed(2)}x` : '∞'}
+                  tooltip={STAT_HINTS.backtestProfitFactor}
+                />
+                <MetricCard label="Sharpe Ratio" value={singleResult.sharpeRatio.toFixed(2).replace('-', '−')} tooltip={STAT_HINTS.backtestSharpe} />
+                <MetricCard
+                  label="Completed trades"
+                  value={`${singleResult.totalTrades}`}
+                  tooltip="Completed modeled round trips after the disclosed entry, exit, and cost assumptions."
+                />
+              </dl>
+            )}
+
+            {comparisonResults.length > 0 && !running && (
               <section className="mt-8">
                 <h2 className="mb-2 text-lg font-semibold">Strategy Comparison</h2>
                 <MetricsTable results={comparisonResults} presetNames={presetNames} />
               </section>
             )}
 
-            {singleResult && !running && isDrilldown && (
-              <>
-                <dl className="mt-6 grid grid-cols-2 gap-x-6 border-b border-[var(--border)] sm:grid-cols-5">
-                  <MetricCard label="Max Drawdown" value={`−${displayMaxDrawdown}%`} tooltip={STAT_HINTS.maxDrawdown} />
-                  <MetricCard label="Win Rate" value={`${displayWinRate}%`} tooltip={STAT_HINTS.winRate24h} />
-                  <MetricCard
-                    label="Profit Factor"
-                    value={Number.isFinite(singleResult.profitFactor) ? `${singleResult.profitFactor.toFixed(2)}x` : '∞'}
-                    tooltip={STAT_HINTS.backtestProfitFactor}
-                  />
-                  <MetricCard label="Sharpe Ratio" value={singleResult.sharpeRatio.toFixed(2).replace('-', '−')} tooltip={STAT_HINTS.backtestSharpe} />
-                  <MetricCard
-                    label="Completed trades"
-                    value={`${singleResult.totalTrades}`}
-                    tooltip="Completed modeled round trips after the disclosed entry, exit, and cost assumptions."
-                  />
-                </dl>
-                {drilldown && <MonthlyHeatmap monthlyReturns={drilldown.monthlyReturns} />}
-              </>
+            {drilldown && singleResult && !running && isDrilldown && (
+              <MonthlyHeatmap monthlyReturns={drilldown.monthlyReturns} />
             )}
           </div>
         </div>

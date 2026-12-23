@@ -478,7 +478,7 @@ export default function ScreenerClient() {
     <div className="premium-product-shell min-h-[100dvh] text-[var(--foreground)]">
       <PageNavBar />
 
-      <main className="mx-auto max-w-[1360px] px-4 pb-20 pt-8 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-[1360px] px-4 pb-20 pt-8 sm:px-6 lg:px-10">
         <header>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{copy.title}</h1>
           <p className="mt-2 max-w-[75ch] text-base text-[var(--text-secondary)]">
@@ -774,7 +774,7 @@ export default function ScreenerClient() {
             {copy.footer.watchHint}
           </p>
         )}
-      </main>
+      </div>
     </div>
   );
 }
