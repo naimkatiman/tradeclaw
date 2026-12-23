@@ -74,7 +74,7 @@ function EquationTerm({
         ? 'text-[var(--color-up)]'
         : 'text-[var(--foreground)]';
   return (
-    <div className="flex items-baseline justify-between gap-4 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:gap-0">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 sm:row-span-3 sm:grid-cols-1 sm:grid-rows-subgrid sm:gap-0">
       <dt className="text-xs text-[var(--text-secondary)] sm:self-end">
         {operator ? `${operator} ` : ''}
         {label}
@@ -89,7 +89,9 @@ function EquationTerm({
         )}
         {value}
       </dd>
-      {detail && <dd className="hidden text-xs text-[var(--text-secondary)] sm:block">{detail}</dd>}
+      {detail && (
+        <dd className="col-span-2 text-end text-xs text-[var(--text-secondary)] sm:col-span-1 sm:text-start">{detail}</dd>
+      )}
     </div>
   );
 }
