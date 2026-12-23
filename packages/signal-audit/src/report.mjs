@@ -1,4 +1,5 @@
 import { DEFAULT_ROUND_TRIP_COST_PCT } from './costs.mjs';
+import { edgeSentence } from './edge.mjs';
 
 /**
  * Render an audit: terminal text, a self-contained HTML report, an SVG badge.
@@ -59,7 +60,9 @@ export function verdict(audit) {
   const tail = `over ${f.withR} scored calls (win rate ${pct(f.winRate)})`;
   if (Math.abs(f.avgNetR) < 0.02) return `Following these calls roughly broke even after costs (${r2(f.avgNetR)} per call), ${tail}.`;
   const word = f.avgNetR >= 0 ? 'made' : 'lost';
-  return `Following these calls ${word} ${Math.abs(f.avgNetR).toFixed(2)}R per call after costs, ${tail}.`;
+  const result = `Following these calls ${word} ${Math.abs(f.avgNetR).toFixed(2)}R per call after costs, ${tail}.`;
+  // A winning record is the claim a channel sells, so say whether it could be luck.
+  return f.avgNetR > 0 ? `${result} ${edgeSentence(f.evidence)}` : result;
 }
 
 /**
@@ -111,8 +114,9 @@ export function renderText(audit, { title = 'Signal audit', channel = {}, skippe
 export function renderBadge(audit) {
   const f = audit.scorecard.follower;
   const left = 'audited after costs';
-  const right = f.withR ? `${r2(f.avgNetR)}/call · ${f.withR} calls` : 'not enough data';
-  const color = !f.withR ? '#6b7280' : f.avgNetR >= 0 ? '#059669' : '#dc2626';
+  const luck = f.withR > 0 && f.avgNetR > 0 && f.evidence.status !== 'proven';
+  const right = f.withR ? `${r2(f.avgNetR)}/call · ${f.withR} calls${luck ? ' · could be luck' : ''}` : 'not enough data';
+  const color = !f.withR ? '#6b7280' : luck ? '#b45309' : f.avgNetR >= 0 ? '#059669' : '#dc2626';
   const w = (t) => Math.round(t.length * 6.6 + 14);
   const lw = w(left);
   const rw = w(right);
@@ -152,6 +156,7 @@ export function renderHtml(audit, { title = 'Signal audit', channel = {}, skippe
   const s = audit.scorecard;
   const flags = redFlags(audit, channel);
   const followerBad = (s.follower.avgNetR ?? 0) < 0;
+  const mayBeLuck = !followerBad && s.follower.withR > 0 && s.follower.evidence.status !== 'proven';
   const rows = audit.rows.map(({ call, result, feed }) => {
     const p = result.posted, f = result.follower;
     const lvl = [call.entryRange ? `${call.entryRange[0]}–${call.entryRange[1]}` : call.entry ?? 'market', call.sl ?? '<span class="bad">none</span>', call.tps.join(' / ') || '–'];
@@ -176,7 +181,7 @@ export function renderHtml(audit, { title = 'Signal audit', channel = {}, skippe
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:980px;margin:0 auto;padding:32px 20px 64px}h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:36px 0 10px}
 .mut{color:var(--mut)}.small{font-size:12px}.demo{border:1px dashed var(--neg);color:var(--neg);padding:8px 12px;border-radius:8px;margin:12px 0}
-.verdict{font-size:20px;margin:20px 0;padding:16px 18px;border-left:4px solid ${followerBad ? 'var(--neg)' : 'var(--pos)'};background:var(--card);border-radius:6px}
+.verdict{font-size:20px;margin:20px 0;padding:16px 18px;border-left:4px solid ${followerBad ? 'var(--neg)' : mayBeLuck ? 'var(--mut)' : 'var(--pos)'};background:var(--card);border-radius:6px}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:500}
 .big td{font-size:15px}.big td:not(:first-child),.big th:not(:first-child){text-align:right}
 .win{color:var(--pos)}.loss,.bad{color:var(--neg)}.timeout,.stale,.open,.no-data,.not-filled{color:var(--mut)}
@@ -209,6 +214,7 @@ ${rows}</table></div>
 <li>Costs: ${audit.options.costPct != null ? `${audit.options.costPct}% round trip on every call` : `typical retail round trip as a share of the position: ${Object.entries(DEFAULT_ROUND_TRIP_COST_PCT).map(([k, v]) => `${k} ${v}%`).join(', ')}`}. Swap and funding are not charged.</li>
 <li>Prices: ${feeds.map(esc).join('; ')}. Futures proxies (e.g. COMEX gold for XAUUSD) are shifted by the median gap between the channel's entries and the feed, which can hide part of any lateness.</li>
 <li>Calls without a stop loss have no R and are left out of the averages, but counted above.</li>
+<li>Luck test: bet a fixed share on every call in turn. If the calls have no edge after costs, the chance of that money ever growing 20 times over is at most 5%, however often you check and whatever the win rate. Calls open at the same time count as one bet. It assumes a loss is normally no worse than 2R.</li>
 <li>Input fingerprint (SHA-256 of the parsed calls): <code>${audit.inputHash}</code>. Re-run the audit on the same export and you get the same fingerprint.</li>
 </ul>
 <p class="mut small">Made with <a href="https://github.com/naimkatiman/tradeclaw">TradeClaw</a>, open source (MIT). Not financial advice. Past calls say nothing certain about future ones.</p>

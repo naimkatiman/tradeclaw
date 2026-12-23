@@ -8,6 +8,7 @@ export { buildCall, normaliseSide } from './calls.mjs';
 export { resolveSymbol, cleanTicker } from './symbols.mjs';
 export { resolveCall } from './resolve.mjs';
 export { scorecard } from './score.mjs';
+export { edgeTest, edgeSentence } from './edge.mjs';
 export { runAuditCore, hashCalls } from './core.mjs';
 export { renderText, renderHtml, renderBadge, redFlags, verdict } from './report.mjs';
 export { DEFAULT_ROUND_TRIP_COST_PCT, roundTripCostPct } from './costs.mjs';

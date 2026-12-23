@@ -1,6 +1,7 @@
 /**
  * Aggregate resolved calls into a scorecard.
  */
+import { edgeTest } from './edge.mjs';
 
 const SCORED = new Set(['win', 'loss', 'timeout']);
 
@@ -57,6 +58,7 @@ export function scorecard(rows, opts = {}) {
       avgCostR: withR.length ? costR / withR.length : null,
       avgNetR: withR.length ? netR / withR.length : null,
       totalNetR: netR,
+      evidence: edgeTest(withR.map((x) => ({ net: x.leg.netR, from: x.leg.entryTime, to: x.leg.exitTime }))),
       profitFactor: negR > 0 ? posR / negR : null,
       equityEnd: equity,
       maxDrawdown: maxDd,

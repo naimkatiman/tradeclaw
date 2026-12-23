@@ -92,6 +92,8 @@ R is the result divided by the distance from entry to stop, so a call that risks
 
 ## Share the result
 
+When a channel ends above zero, the report also says whether that could be luck. A channel with no skill ends above zero about half the time, so the badge stays amber ("could be luck") until luck alone would explain the result less than 5% of the time. Calls that overlap count as one bet.
+
 `badge.svg` is a small image for a README, a review or a channel bio. Every report carries a SHA-256 fingerprint of the parsed calls, so anyone with the same export can re-run the audit and check they get the same calls and the same numbers.
 
 ## Use it as a library
