@@ -98,7 +98,13 @@ test('one deadline covers every source and retry when a feed hangs', async () =>
   };
   const started = Date.now();
   const io = { fetchImpl, cacheDir: null, signal: AbortSignal.timeout(300) };
-  await assert.rejects(networkCandles(resolveSymbol('XAUUSD'), started - 9 * 86_400_000, started - 86_400_000, io));
+  // A real request keeps the process alive while it hangs; this fake one needs help.
+  const alive = setInterval(() => {}, 50);
+  try {
+    await assert.rejects(networkCandles(resolveSymbol('XAUUSD'), started - 9 * 86_400_000, started - 86_400_000, io));
+  } finally {
+    clearInterval(alive);
+  }
   assert.equal(asked, 1);
   assert.ok(Date.now() - started < 3000);
 });
