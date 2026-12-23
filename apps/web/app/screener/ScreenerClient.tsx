@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Search, Star } from 'lucide-react';
 import type { ScreenerResult, ScreenerMeta } from '../api/screener/route';
 import { SYMBOLS } from '../lib/symbol-config';
-import { SparklineChart } from '../components/charts';
 import { PageNavBar } from '../../components/PageNavBar';
 import { useLocale } from '../components/locale-provider';
 import { formatMessage } from '../../lib/product-i18n/format';
@@ -45,48 +45,26 @@ function fmtPrice(n: number, language: string): string {
   }).format(n);
 }
 
-function confColor(v: number): string {
-  if (isHighRuleScore(v)) return 'from-emerald-500 to-emerald-400';
-  if (v >= 60) return 'from-zinc-500 to-zinc-400';
-  return 'from-rose-500 to-rose-400';
-}
-
-function confTextColor(v: number): string {
-  if (isHighRuleScore(v)) return 'text-[var(--color-up)]';
-  if (v >= 60) return 'text-[var(--text-secondary)]';
-  return 'text-[var(--color-down)]';
-}
-
-// ─── Sparkline (lightweight-charts) ──────────────────────────
-
-// ─── Sort Icon ────────────────────────────────────────────────
-
-function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
+/** Recent closes as one thin line, ending at the latest price. */
+function PriceLine({ prices, label }: { prices: number[]; label: string }) {
+  if (prices.length < 2) return <span className="text-[var(--text-secondary)]">—</span>;
+  const lo = Math.min(...prices);
+  const span = Math.max(...prices) - lo || 1;
+  const points = prices.map((price, i) => [
+    2 + (i / (prices.length - 1)) * 104,
+    4 + (1 - (price - lo) / span) * 24,
+  ]);
+  const [endX, endY] = points[points.length - 1];
   return (
-    <span aria-hidden="true" className={`ms-1 text-xs inline-block ${active ? 'text-[var(--color-up)]' : 'text-[var(--text-secondary)]'}`}>
-      {active ? (dir === 'asc' ? '▲' : '▼') : '⬍'}
-    </span>
+    <svg width="112" height="32" role="img" aria-label={label} className="block">
+      <polyline points={points.map((point) => point.join(',')).join(' ')} fill="none" stroke="var(--text-secondary)" strokeWidth="1.5" strokeLinejoin="round" />
+      <circle cx={endX} cy={endY} r="2.5" fill="var(--foreground)" />
+    </svg>
   );
 }
 
-// ─── MACD Mini Bar ────────────────────────────────────────────
-
-function MACDBar({ value }: { value: number }) {
-  const abs = Math.min(Math.abs(value) * 2000, 100);
-  const color = value > 0 ? 'bg-emerald-400' : 'bg-rose-400';
-  return (
-    <div className="flex items-center gap-1">
-      <div className="relative h-3 w-12 bg-[var(--glass-bg)] rounded-sm overflow-hidden flex items-center">
-        <div
-          className={`absolute h-full rounded-sm ${color} transition-all duration-300`}
-          style={{ width: `${abs}%` }}
-        />
-      </div>
-      <bdi dir="ltr" className={`text-xs font-mono tabular-nums ${value > 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
-        {value >= 0 ? '+' : ''}{value.toFixed(4)}
-      </bdi>
-    </div>
-  );
+function signedMacd(value: number): string {
+  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(4)}`;
 }
 
 const STARTER_FILTERS: Filters = {
@@ -106,7 +84,6 @@ function SortableHeader({
   direction,
   onSort,
   align = 'start',
-  className = '',
 }: {
   label: string;
   value: SortKey;
@@ -114,101 +91,59 @@ function SortableHeader({
   direction: SortDir;
   onSort: (value: SortKey) => void;
   align?: 'start' | 'end';
-  className?: string;
 }) {
   const active = activeValue === value;
+  const Icon = active ? (direction === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
   return (
     <th
       scope="col"
       aria-sort={active ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={`px-4 py-3 text-xs text-[var(--text-secondary)] font-medium ${className}`}
+      className={align === 'end' ? '!text-end' : ''}
     >
       <button
         type="button"
         onClick={() => onSort(value)}
-        className={`inline-flex w-full items-center hover:text-[var(--foreground)] ${align === 'end' ? 'justify-end' : 'justify-start'}`}
+        className={`inline-flex min-h-8 items-center gap-1 hover:text-[var(--foreground)] ${active ? 'text-[var(--foreground)]' : ''}`}
       >
         {label}
-        <SortIcon active={active} dir={direction} />
+        <Icon className={`h-3.5 w-3.5 ${active ? '' : 'opacity-60'}`} aria-hidden="true" />
       </button>
     </th>
   );
 }
 
-// ─── Confidence Bar ───────────────────────────────────────────
-
-function ConfidenceBar({
-  value,
-  copy,
-  showExplainer = false,
-}: {
+/** Rule score as a length on a 0 to 100 rule, with the high mark at 80. */
+function ScoreBar({ value, copy, showExplainer = false }: {
   value: number;
   copy: ScreenerTranslations['score'];
   showExplainer?: boolean;
 }) {
-  const explainer = isHighRuleScore(value)
-    ? copy.high
-    : value >= 60
-      ? copy.mid
-      : copy.low;
+  const explainer = isHighRuleScore(value) ? copy.high : value >= 60 ? copy.mid : copy.low;
   return (
     <div>
-      <div className="flex items-center gap-2 min-w-[90px]">
-        <div className="relative flex-1 h-1.5 rounded-full bg-[var(--glass-bg)] overflow-hidden">
-          <div
-            className={`absolute h-full rounded-full bg-gradient-to-r ${confColor(value)} transition-all duration-700`}
-            style={{ width: `${value}%` }}
-          />
+      <div className="flex min-w-36 items-center gap-3">
+        <div className="relative h-1.5 flex-1 bg-[var(--surface-raised)]">
+          <div className="absolute inset-y-0 start-0 bg-[var(--brand)]" style={{ width: `${value}%` }} />
+          <div className="absolute -inset-y-1 w-px bg-[var(--text-secondary)]" style={{ insetInlineStart: '80%' }} />
         </div>
-        <bdi dir="ltr" className={`text-xs font-mono font-semibold tabular-nums w-12 text-end ${confTextColor(value)}`}>
-          {value}/100
-        </bdi>
+        <bdi dir="ltr" className="w-14 text-end font-semibold tabular-nums">{value}/100</bdi>
       </div>
-      {showExplainer && (
-        <p className="text-xs text-[var(--text-secondary)] mt-1 font-mono">{explainer}</p>
-      )}
+      {showExplainer && <p className="mt-1 text-xs text-[var(--text-secondary)]">{explainer}</p>}
     </div>
   );
 }
 
-// ─── Signal Badge ─────────────────────────────────────────────
-
-function DirectionCaseBadge({
-  direction,
-  copy,
-}: {
+function DirectionCase({ direction, copy }: {
   direction: 'BUY' | 'SELL';
   copy: Pick<ScreenerTranslations['options'], 'bullish' | 'bearish'>;
 }) {
-  if (direction === 'BUY') {
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-[var(--color-up)] text-xs font-semibold">
-        <span aria-hidden="true">▲</span>
-        <span>{copy.bullish}</span>
-      </span>
-    );
-  }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-[var(--color-down)] text-xs font-semibold">
-      <span aria-hidden="true">▼</span>
-      <span>{copy.bearish}</span>
+    <span className="whitespace-nowrap">
+      <span aria-hidden="true">{direction === 'BUY' ? '▲' : '▼'}</span>{' '}
+      {direction === 'BUY' ? copy.bullish : copy.bearish}
     </span>
   );
 }
-
-// ─── Stats Card ───────────────────────────────────────────────
-
-function StatCard({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) {
-  return (
-    <div className="glass-card rounded-xl p-3 flex flex-col gap-1">
-      <div className="text-xs text-[var(--text-secondary)] ">{label}</div>
-      <bdi dir="auto" className={`text-base font-semibold font-mono tabular-nums ${color ?? 'text-[var(--foreground)]'}`}>{value}</bdi>
-      {sub && <bdi dir="auto" className="text-xs text-[var(--text-secondary)]">{sub}</bdi>}
-    </div>
-  );
-}
-
-// ─── Slider ──────────────────────────────────────────────────
 
 function RangeSlider({
   label, minAriaLabel, maxAriaLabel, min, max, valueMin, valueMax, onChangeMin, onChangeMax,
@@ -218,52 +153,65 @@ function RangeSlider({
   onChangeMin: (v: number) => void; onChangeMax: (v: number) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-[var(--text-secondary)] ">{label}</span>
-        <bdi dir="ltr" className="text-xs font-mono text-[var(--text-secondary)]">{valueMin}–{valueMax}</bdi>
+    <div>
+      <div className="flex items-baseline justify-between text-[var(--text-secondary)]">
+        <span>{label}</span>
+        <bdi dir="ltr" className="font-medium tabular-nums text-[var(--foreground)]">{valueMin}–{valueMax}</bdi>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex gap-3">
         <input
           type="range" min={min} max={max} value={valueMin}
           aria-label={minAriaLabel}
           onChange={e => onChangeMin(parseInt(e.target.value))}
-          className="flex-1 accent-emerald-500 h-1"
+          className="h-11 min-w-0 flex-1 accent-[var(--brand)]"
         />
         <input
           type="range" min={min} max={max} value={valueMax}
           aria-label={maxAriaLabel}
           onChange={e => onChangeMax(parseInt(e.target.value))}
-          className="flex-1 accent-emerald-500 h-1"
+          className="h-11 min-w-0 flex-1 accent-[var(--brand)]"
         />
       </div>
     </div>
   );
 }
 
-// ─── Filter Pill ─────────────────────────────────────────────
-
-function FilterPill<T extends string>({
-  value, options, onChange, ariaLabel,
-}: {
-  value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; ariaLabel: string;
+function Choice<T extends string>({ value, options, onChange, label }: {
+  value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string;
 }) {
   return (
-    <div role="group" aria-label={ariaLabel} className="flex flex-wrap gap-1 rounded-lg p-1 border border-[var(--border)]">
-      {options.map(o => (
-        <button
-          key={o.value}
-          onClick={() => onChange(o.value)}
-          className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all duration-150 ${
-            value === o.value
-              ? 'bg-emerald-500/15 text-[var(--color-up)] border border-emerald-500/20'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div className="min-w-0">
+      <p className="mb-1 text-[var(--text-secondary)]">{label}</p>
+      <div role="group" aria-label={label} className="segmented">
+        {options.map(o => (
+          <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
     </div>
+  );
+}
+
+function WatchButton({ symbol, watched, onToggle, copy, text = false }: {
+  symbol: string; watched: boolean; onToggle: (symbol: string) => void; copy: ScreenerTranslations; text?: boolean;
+}) {
+  const label = formatMessage(
+    watched ? copy.aria.removeSymbolFromWatchlist : copy.aria.addSymbolToWatchlist,
+    { symbol },
+  );
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(symbol)}
+      aria-label={label}
+      aria-pressed={watched}
+      title={label}
+      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--foreground)] md:min-h-8"
+    >
+      <Star className="h-4 w-4" fill={watched ? 'currentColor' : 'none'} aria-hidden="true" />
+      {text && copy.actions.watch}
+    </button>
   );
 }
 
@@ -279,120 +227,53 @@ function translateEmaStatus(status: string, copy: ScreenerTranslations['emaStatu
   }
 }
 
-function ScreenerCard({
-  r,
-  watchlist,
-  toggleWatchlist,
-  copy,
-  language,
-}: {
+function ScreenerCard({ r, watched, toggleWatchlist, copy, language }: {
   r: ScreenerResult;
-  watchlist: Set<string>;
+  watched: boolean;
   toggleWatchlist: (s: string) => void;
   copy: ScreenerTranslations;
   language: string;
 }) {
-  const watchlistLabel = formatMessage(
-    watchlist.has(r.symbol) ? copy.aria.removeSymbolFromWatchlist : copy.aria.addSymbolToWatchlist,
-    { symbol: r.symbol },
-  );
-
   return (
-    <div className="glass-card rounded-xl p-4">
-      {/* Row 1: Symbol + Signal + Watchlist */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div>
-            <bdi dir="ltr" className="text-sm font-mono font-semibold text-[var(--foreground)]">{r.symbol}</bdi>
-            <bdi dir="auto" className="text-xs text-[var(--text-secondary)] ms-1.5">{r.name}</bdi>
-          </div>
-          <DirectionCaseBadge direction={r.direction} copy={copy.options} />
+    <li className="border-b border-[var(--border)] py-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <bdi dir="ltr" className="text-lg font-semibold">{r.symbol}</bdi>
+          <bdi dir="auto" className="ms-2 text-[var(--text-secondary)]">{r.name}</bdi>
+          <p><DirectionCase direction={r.direction} copy={copy.options} />, <bdi dir="ltr">{r.timeframe}</bdi></p>
         </div>
-        <button
-          onClick={() => toggleWatchlist(r.symbol)}
-          aria-label={watchlistLabel}
-          title={watchlistLabel}
-          className={`w-8 h-8 flex items-center justify-center rounded-lg transition-colors ${
-            watchlist.has(r.symbol) ? 'text-[var(--text-secondary)] bg-zinc-500/10' : 'text-[var(--text-secondary)]'
-          }`}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill={watchlist.has(r.symbol) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-          </svg>
-        </button>
-      </div>
-
-      {/* Row 2: Price + Timeframe */}
-      <div className="flex items-center justify-between mb-3">
-        <bdi dir="ltr" className="text-lg font-mono font-semibold text-[var(--foreground)] tabular-nums">{fmtPrice(r.price, language)}</bdi>
-        <bdi dir="ltr" className="text-xs font-mono text-[var(--text-secondary)] bg-[var(--glass-bg)] px-2 py-1 rounded">{r.timeframe}</bdi>
-      </div>
-
-      {/* Row 3: Confidence bar */}
-      <div className="mb-3">
-        <ConfidenceBar value={r.confidence} copy={copy.score} showExplainer />
-      </div>
-
-      {/* Row 4: Indicators grid */}
-      <div className="grid grid-cols-3 gap-2 mb-3">
-        <div className="rounded-lg py-1.5 px-2 text-center">
-          <div className="text-xs text-[var(--text-secondary)] mb-0.5">RSI</div>
-          <bdi dir="ltr" className={`text-xs font-mono tabular-nums font-semibold ${
-            r.rsi < 30 ? 'text-[var(--color-up)]' : r.rsi > 70 ? 'text-[var(--color-down)]' : 'text-[var(--text-secondary)]'
-          }`}>{r.rsi.toFixed(1)}</bdi>
-        </div>
-        <div className="rounded-lg py-1.5 px-2 text-center">
-          <div className="text-xs text-[var(--text-secondary)] mb-0.5">MACD</div>
-          <bdi dir="ltr" className={`text-xs font-mono tabular-nums font-semibold ${r.macdHistogram > 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
-            {r.macdHistogram >= 0 ? '+' : ''}{r.macdHistogram.toFixed(4)}
-          </bdi>
-        </div>
-        <div className="rounded-lg py-1.5 px-2 text-center">
-          <div className="text-xs text-[var(--text-secondary)] mb-0.5">EMA</div>
-          <span className={`text-xs font-medium ${
-            r.emaStatus === 'Golden Cross' ? 'text-[var(--color-up)]' :
-            r.emaStatus === 'Death Cross' ? 'text-[var(--color-down)]' :
-            r.emaStatus === 'Above EMA20' ? 'text-[var(--foreground)]' :
-            'text-[var(--text-secondary)]'
-          }`}><bdi dir="auto">{translateEmaStatus(r.emaStatus, copy.emaStatus)}</bdi></span>
+        <div className="text-end">
+          <bdi dir="ltr" className="block text-lg font-semibold tabular-nums">{fmtPrice(r.price, language)}</bdi>
+          <PriceLine prices={r.sparkline} label={formatMessage(copy.aria.priceChartFor, { symbol: r.symbol })} />
         </div>
       </div>
-
-      {/* Row 5: Sparkline */}
-      <div className="mb-3">
-        <div role="img" aria-label={formatMessage(copy.aria.priceChartFor, { symbol: r.symbol })}>
-          <SparklineChart prices={r.sparkline} direction={r.direction} />
+      <div className="mt-2"><ScoreBar value={r.confidence} copy={copy.score} showExplainer /></div>
+      <dl className="mt-3 grid grid-cols-3 gap-3">
+        <div>
+          <dt className="text-xs text-[var(--text-secondary)]">RSI</dt>
+          <dd><bdi dir="ltr" className="tabular-nums">{r.rsi.toFixed(1)}</bdi></dd>
         </div>
-      </div>
-
-      {/* Row 6: Actions */}
-      <div className="flex flex-wrap items-center gap-2">
+        <div>
+          <dt className="text-xs text-[var(--text-secondary)]">MACD</dt>
+          <dd><bdi dir="ltr" className="tabular-nums">{signedMacd(r.macdHistogram)}</bdi></dd>
+        </div>
+        <div>
+          <dt className="text-xs text-[var(--text-secondary)]">EMA</dt>
+          <dd><bdi dir="auto">{translateEmaStatus(r.emaStatus, copy.emaStatus)}</bdi></dd>
+        </div>
+      </dl>
+      <div className="mt-2 flex items-center justify-between">
         <Link
           href={`/track-record?symbol=${encodeURIComponent(r.symbol)}`}
           data-evidence-event="record_inspected"
           data-evidence-target={r.symbol}
-          className="flex-1 text-center px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[var(--color-up)] text-xs font-semibold transition-colors hover:bg-emerald-500/20"
+          className="text-link inline-flex min-h-11 min-w-11 items-center"
         >
           {copy.actions.view}
         </Link>
+        <WatchButton symbol={r.symbol} watched={watched} onToggle={toggleWatchlist} copy={copy} text />
       </div>
-    </div>
-  );
-}
-
-// ─── Skeleton Row ─────────────────────────────────────────────
-
-const SKELETON_WIDTHS = [60, 45, 72, 55, 68, 40, 58, 75];
-
-function SkeletonRow() {
-  return (
-    <tr className="border-b border-[var(--border)]">
-      {SKELETON_WIDTHS.map((w, i) => (
-        <td key={i} className="px-4 py-3">
-          <div className="h-4 bg-[var(--glass-bg)] rounded animate-pulse" style={{ width: `${w}%` }} />
-        </td>
-      ))}
-    </tr>
+    </li>
   );
 }
 
@@ -589,42 +470,70 @@ export default function ScreenerClient() {
       return sortDir === 'asc' ? va - vb : vb - va;
     });
 
-  function getWatchlistLabel(symbol: string): string {
-    return formatMessage(
-      watchlist.has(symbol) ? copy.aria.removeSymbolFromWatchlist : copy.aria.addSymbolToWatchlist,
-      { symbol },
-    );
-  }
+  const strongestDirection = meta?.strongest
+    ? meta.strongest.direction === 'BUY' ? copy.options.bullish : copy.options.bearish
+    : '';
 
   return (
-    <div className="premium-product-shell relative isolate min-h-[100dvh] text-[var(--foreground)]">
+    <div className="premium-product-shell min-h-[100dvh] text-[var(--foreground)]">
       <PageNavBar />
 
-      <div className="relative max-w-7xl mx-auto px-4 py-6 pb-24 md:pb-8">
-        <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-950/50 px-4 py-3 text-sm text-[var(--color-up)]">
-          <strong>{copy.provenance.title}</strong>
-          <span aria-hidden="true"> — </span>
-          <span>{copy.provenance.detail}</span>
-        </div>
-
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center gap-2 mb-1">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-[var(--color-up)] shrink-0">
-              <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              <polyline points="16 7 22 7 22 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <h1 className="text-xl font-semibold tracking-tight">{copy.title}</h1>
-          </div>
-          <p className="text-xs text-[var(--text-secondary)]">
+      <main className="mx-auto max-w-[1360px] px-4 pb-20 pt-8 sm:px-6 lg:px-10">
+        <header>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{copy.title}</h1>
+          <p className="mt-2 max-w-[75ch] text-base text-[var(--text-secondary)]">
             {formatMessage(copy.subtitle, { count: numberFormatter.format(SYMBOLS.length) })}
           </p>
-        </div>
+        </header>
 
-        {/* Filter Bar */}
-        <div className="glass-card rounded-2xl p-4 mb-6 border border-[var(--border)]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-            {/* RSI Range */}
+        {/* What this scan found, before the controls that change it. */}
+        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[var(--border-strong)] py-4 md:grid-cols-4" aria-live="polite" aria-busy={loading}>
+          {([
+            [
+              copy.stats.matchingFilters,
+              meta ? numberFormatter.format(meta.matching) : loading ? '…' : '—',
+              meta ? formatMessage(copy.stats.ofAssets, { count: numberFormatter.format(meta.totalAssets) }) : '',
+            ],
+            [
+              copy.stats.totalScanned,
+              meta ? `${numberFormatter.format(meta.providerBackedAssets ?? 0)} / ${numberFormatter.format(meta.totalAssets)}` : loading ? '…' : '—',
+              copy.stats.assetsTracked,
+            ],
+            [
+              copy.stats.strongestSignal,
+              meta?.strongest ? meta.strongest.symbol : loading && !meta ? '…' : '—',
+              meta?.strongest
+                ? formatMessage(copy.stats.strongestDetail, {
+                    direction: strongestDirection,
+                    score: numberFormatter.format(meta.strongest.confidence),
+                  })
+                : meta ? copy.stats.noSignals : '',
+            ],
+            [
+              copy.stats.bias,
+              [meta?.mostBullish && `▲ ${meta.mostBullish}`, meta?.mostBearish && `▼ ${meta.mostBearish}`].filter(Boolean).join('  ')
+                || (loading && !meta ? '…' : '—'),
+              '',
+            ],
+          ] as const).map(([label, value, detail]) => (
+            <div key={label}>
+              <dt className="text-[var(--text-secondary)]">{label}</dt>
+              <dd>
+                <bdi dir="ltr" className="block text-2xl font-semibold tabular-nums">{value}</bdi>
+                {detail && <bdi dir="auto" className="block text-xs text-[var(--text-secondary)]">{detail}</bdi>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <p className="mt-4 max-w-[90ch] text-[var(--text-secondary)]">
+          <strong className="font-semibold text-[var(--foreground)]">{copy.provenance.title}</strong>
+          <span aria-hidden="true"> — </span>
+          {copy.provenance.detail}
+        </p>
+
+        <section className="mt-8" aria-label={copy.title}>
+          <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
             <RangeSlider
               label={copy.filters.rsiRange}
               minAriaLabel={copy.aria.rsiMinimum}
@@ -635,486 +544,223 @@ export default function ScreenerClient() {
               onChangeMin={v => patchFilter('rsiMin', Math.min(v, filters.rsiMax - 1))}
               onChangeMax={v => patchFilter('rsiMax', Math.max(v, filters.rsiMin + 1))}
             />
-
-            {/* Confidence Threshold */}
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-[var(--text-secondary)] ">{copy.filters.minRuleScore}</span>
-                <bdi dir="ltr" className="text-xs font-mono text-[var(--text-secondary)]">{filters.minConfidence}/100</bdi>
+            <div>
+              <div className="flex items-baseline justify-between text-[var(--text-secondary)]">
+                <span>{copy.filters.minRuleScore}</span>
+                <bdi dir="ltr" className="font-medium tabular-nums text-[var(--foreground)]">{filters.minConfidence}/100</bdi>
               </div>
               <input
                 type="range" min={0} max={100} value={filters.minConfidence}
                 aria-label={copy.aria.minimumRuleScore}
                 onChange={e => patchFilter('minConfidence', parseInt(e.target.value))}
-                className="w-full accent-emerald-500 h-1"
+                className="h-11 w-full accent-[var(--brand)]"
               />
             </div>
-
-            {/* Timeframe */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs text-[var(--text-secondary)] ">{copy.filters.timeframe}</span>
-              <FilterPill<Timeframe>
-                value={filters.timeframe}
-                ariaLabel={copy.filters.timeframe}
-                options={[
-                  { value: 'H1', label: 'H1' },
-                  { value: 'H4', label: 'H4' },
-                  { value: 'D1', label: 'D1' },
-                ]}
-                onChange={v => patchFilter('timeframe', v)}
-              />
-            </div>
-
-            {/* MACD Filter */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs text-[var(--text-secondary)] ">{copy.filters.macd}</span>
-              <FilterPill<MACDFilter>
-                value={filters.macdFilter}
-                ariaLabel={copy.filters.macd}
-                options={[
-                  { value: 'any', label: copy.options.any },
-                  { value: 'bullish', label: copy.options.bullish },
-                  { value: 'bearish', label: copy.options.bearish },
-                ]}
-                onChange={v => patchFilter('macdFilter', v)}
-              />
-            </div>
-
-            {/* EMA Filter */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs text-[var(--text-secondary)] ">{copy.filters.emaPosition}</span>
-              <FilterPill<EMAFilter>
-                value={filters.emaFilter}
-                ariaLabel={copy.filters.emaPosition}
-                options={[
-                  { value: 'any', label: copy.options.any },
-                  { value: 'above_ema20', label: copy.options.aboveEma20 },
-                  { value: 'below_ema20', label: copy.options.belowEma20 },
-                  { value: 'golden_cross', label: copy.options.goldenCross },
-                ]}
-                onChange={v => patchFilter('emaFilter', v)}
-              />
-            </div>
-
-            {/* Direction Filter */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs text-[var(--text-secondary)] ">{copy.filters.direction}</span>
-              <FilterPill<DirectionFilter>
-                value={filters.direction}
-                ariaLabel={copy.filters.direction}
-                options={[
-                  { value: 'all', label: copy.options.all },
-                  { value: 'BUY', label: copy.options.bullish },
-                  { value: 'SELL', label: copy.options.bearish },
-                ]}
-                onChange={v => patchFilter('direction', v)}
-              />
-            </div>
+            <Choice<Timeframe>
+              value={filters.timeframe}
+              label={copy.filters.timeframe}
+              options={[
+                { value: 'H1', label: 'H1' },
+                { value: 'H4', label: 'H4' },
+                { value: 'D1', label: 'D1' },
+              ]}
+              onChange={v => patchFilter('timeframe', v)}
+            />
+            <Choice<MACDFilter>
+              value={filters.macdFilter}
+              label={copy.filters.macd}
+              options={[
+                { value: 'any', label: copy.options.any },
+                { value: 'bullish', label: copy.options.bullish },
+                { value: 'bearish', label: copy.options.bearish },
+              ]}
+              onChange={v => patchFilter('macdFilter', v)}
+            />
+            <Choice<EMAFilter>
+              value={filters.emaFilter}
+              label={copy.filters.emaPosition}
+              options={[
+                { value: 'any', label: copy.options.any },
+                { value: 'above_ema20', label: copy.options.aboveEma20 },
+                { value: 'below_ema20', label: copy.options.belowEma20 },
+                { value: 'golden_cross', label: copy.options.goldenCross },
+              ]}
+              onChange={v => patchFilter('emaFilter', v)}
+            />
+            <Choice<DirectionFilter>
+              value={filters.direction}
+              label={copy.filters.direction}
+              options={[
+                { value: 'all', label: copy.options.all },
+                { value: 'BUY', label: copy.options.bullish },
+                { value: 'SELL', label: copy.options.bearish },
+              ]}
+              onChange={v => patchFilter('direction', v)}
+            />
           </div>
 
-          {/* Scan Button */}
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setWatchlistOnly(w => !w)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all ${
-                  watchlistOnly
-                    ? 'bg-zinc-500/10 border-[var(--border)] text-[var(--text-secondary)]'
-                    : 'border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)]'
-                }`}
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill={watchlistOnly ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-                {copy.actions.watchlistOnly}
-                {watchlist.size > 0 && <span className="px-1.5 py-0.5 rounded bg-zinc-500/20 text-[var(--text-secondary)] text-xs font-semibold">{numberFormatter.format(watchlist.size)}</span>}
-              </button>
-
-              <button
-                onClick={exportCSV}
-                disabled={sorted.length === 0}
-                title={sorted.length === 0
-                  ? copy.actions.noResultsToExport
-                  : formatMessage(copy.actions.exportRows, { count: numberFormatter.format(sorted.length) })}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                {copy.actions.exportCsv}
-              </button>
-            </div>
-
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <button type="button" onClick={scan} disabled={loading} className="premium-button-primary">
+              <Search className="h-4 w-4" aria-hidden="true" />
+              {loading ? copy.actions.scanning : copy.actions.scanNow}
+            </button>
             <button
-              onClick={scan}
-              disabled={loading}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--foreground)] hover:opacity-90 disabled:bg-emerald-500/50 text-[var(--background)] text-sm font-semibold transition-all duration-150"
+              type="button"
+              onClick={() => setWatchlistOnly(w => !w)}
+              aria-pressed={watchlistOnly}
+              className="premium-button-secondary aria-pressed:border-[var(--brand)] aria-pressed:bg-[var(--surface-raised)]"
             >
-              {loading ? (
-                <>
-                  <svg className="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                  </svg>
-                  {copy.actions.scanning}
-                </>
-              ) : (
-                <>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="11" cy="11" r="8" />
-                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                  </svg>
-                  {copy.actions.scanNow}
-                </>
-              )}
+              <Star className="h-4 w-4" fill={watchlistOnly ? 'currentColor' : 'none'} aria-hidden="true" />
+              {copy.actions.watchlistOnly}
+              {watchlist.size > 0 && <span className="tabular-nums">{numberFormatter.format(watchlist.size)}</span>}
+            </button>
+            <button
+              type="button"
+              onClick={exportCSV}
+              disabled={sorted.length === 0}
+              title={sorted.length === 0
+                ? copy.actions.noResultsToExport
+                : formatMessage(copy.actions.exportRows, { count: numberFormatter.format(sorted.length) })}
+              className="premium-button-secondary"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {copy.actions.exportCsv}
             </button>
           </div>
-        </div>
+        </section>
 
-        {/* Stats Summary */}
-        {meta && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-            <StatCard
-              label={copy.stats.totalScanned}
-              value={`${numberFormatter.format(meta.providerBackedAssets ?? 0)} / ${numberFormatter.format(meta.totalAssets)}`}
-              sub={copy.stats.assetsTracked}
-            />
-            <StatCard
-              label={copy.stats.matchingFilters}
-              value={numberFormatter.format(meta.matching)}
-              sub={formatMessage(copy.stats.ofAssets, { count: numberFormatter.format(meta.totalAssets) })}
-              color="text-[var(--color-up)]"
-            />
-            <StatCard
-              label={copy.stats.strongestSignal}
-              value={meta.strongest ? `${meta.strongest.symbol}` : '—'}
-              sub={meta.strongest
-                ? formatMessage(copy.stats.strongestDetail, {
-                    direction: meta.strongest.direction === 'BUY' ? copy.options.bullish : copy.options.bearish,
-                    score: numberFormatter.format(meta.strongest.confidence),
-                  })
-                : copy.stats.noSignals}
-              color={meta.strongest?.direction === 'BUY' ? 'text-[var(--color-up)]' : meta.strongest?.direction === 'SELL' ? 'text-[var(--color-down)]' : 'text-[var(--text-secondary)]'}
-            />
-            <div className="glass-card rounded-xl p-3 flex flex-col gap-1">
-              <div className="text-xs text-[var(--text-secondary)] ">{copy.stats.bias}</div>
-              <div className="flex items-center gap-2 mt-0.5">
-                {meta.mostBullish && (
-                  <bdi dir="ltr" className="text-xs text-[var(--color-up)] font-mono">▲ {meta.mostBullish}</bdi>
-                )}
-                {meta.mostBearish && (
-                  <bdi dir="ltr" className="text-xs text-[var(--color-down)] font-mono">▼ {meta.mostBearish}</bdi>
-                )}
-                {!meta.mostBullish && !meta.mostBearish && (
-                  <span className="text-xs text-[var(--text-secondary)]">—</span>
+        <section className="mt-8 border-t border-[var(--border-strong)]">
+          {!hasScanned ? (
+            <div className="py-12">
+              <p className="text-lg font-semibold">{copy.initial.title}</p>
+              <p className="text-[var(--text-secondary)]">{formatMessage(copy.initial.detail, { count: numberFormatter.format(SYMBOLS.length) })}</p>
+            </div>
+          ) : loading ? (
+            <div role="status" className="py-4">
+              <span className="sr-only">{copy.loading}</span>
+              {[60, 45, 72, 55, 68].map((w) => (
+                <div key={w} aria-hidden="true" className="border-b border-[var(--border)] py-4">
+                  <div className="h-4 animate-pulse bg-[var(--surface-raised)]" style={{ width: `${w}%` }} />
+                </div>
+              ))}
+            </div>
+          ) : sorted.length === 0 ? (
+            <div className="py-10">
+              <h2 className="text-xl font-semibold">{scanError ? copy.empty.scanFailed : copy.empty.noMatches}</h2>
+              <p className="mt-1 max-w-[70ch] text-base text-[var(--text-secondary)]">
+                {scanError ? copy.empty.scanFailedDetail : copy.empty.tooRestrictive}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {scanError ? (
+                  <button type="button" onClick={() => void scan()} className="premium-button-secondary">
+                    {copy.actions.retryScan}
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => setFilters({ ...STARTER_FILTERS })} className="premium-button-secondary">
+                      {copy.empty.resetFilters}
+                    </button>
+                    <Link href="/track-record" data-evidence-event="record_inspected" className="premium-button-secondary">
+                      Track record
+                    </Link>
+                    <Link href="/methodology" data-evidence-event="methodology_viewed" className="premium-button-secondary">
+                      Methodology
+                    </Link>
+                  </>
                 )}
               </div>
             </div>
-          </div>
-        )}
-
-        {/* Results */}
-        {!hasScanned ? (
-          <div className="glass-card rounded-2xl flex flex-col items-center justify-center py-20 border border-[var(--border)]">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" className="text-[var(--text-secondary)] mb-4">
-              <circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="1.5" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            <p className="text-[var(--text-secondary)] text-sm font-medium">{copy.initial.title}</p>
-            <p className="text-[var(--text-secondary)] text-xs mt-1">{formatMessage(copy.initial.detail, { count: numberFormatter.format(SYMBOLS.length) })}</p>
-          </div>
-        ) : (
-          <>
-            {/* Mobile sort dropdown */}
-            <div className="md:hidden mb-3 flex items-center gap-2">
-              <span className="text-xs text-[var(--text-secondary)] ">{copy.sort.label}</span>
-              <select
-                value={sortKey}
-                aria-label={copy.sort.label}
-                onChange={e => { setSortKey(e.target.value as SortKey); setSortDir('desc'); }}
-                className="bg-[var(--glass-bg)] border border-[var(--border)] rounded-lg px-2 py-1.5 text-xs font-mono text-[var(--foreground)] appearance-none"
-              >
-                <option value="confidence">{copy.sort.ruleScore}</option>
-                <option value="symbol">{copy.sort.symbol}</option>
-                <option value="price">{copy.sort.price}</option>
-                <option value="rsi">RSI</option>
-                <option value="macdHistogram">MACD</option>
-              </select>
-              <button
-                onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')}
-                className="px-2 py-1.5 rounded-lg bg-[var(--glass-bg)] border border-[var(--border)] text-xs font-mono text-[var(--text-secondary)]"
-              >
-                <span aria-hidden="true">{sortDir === 'desc' ? '▼' : '▲'}</span>{' '}
-                {sortDir === 'desc' ? copy.sort.high : copy.sort.low}
-              </button>
-            </div>
-
-            {/* Mobile card view */}
-            <div className="md:hidden">
-              {loading && (
-                <div className="grid grid-cols-1 gap-3">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="glass-card rounded-xl p-4 animate-pulse">
-                      <div className="h-4 bg-[var(--glass-bg)] rounded mb-3 w-1/3" />
-                      <div className="h-6 bg-[var(--glass-bg)] rounded mb-3 w-1/2" />
-                      <div className="h-1.5 bg-[var(--glass-bg)] rounded mb-3" />
-                      <div className="grid grid-cols-3 gap-2 mb-3">
-                        {Array.from({ length: 3 }).map((_, j) => (
-                          <div key={j} className="h-10 bg-[var(--glass-bg)] rounded-lg" />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {!loading && sorted.length === 0 && hasScanned && (
-                <div className="text-center py-16 px-4">
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[var(--glass-bg)] border border-[var(--border)] mb-4">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--text-secondary)]">
-                      <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
-                    </svg>
-                  </div>
-                  {scanError ? (
-                    <>
-                      <p className="text-sm font-medium text-[var(--foreground)] mb-1">{copy.empty.scanFailed}</p>
-                      <p className="text-xs text-[var(--text-secondary)] mb-4 max-w-sm mx-auto">
-                        {copy.empty.scanFailedDetail}
-                      </p>
-                      <button
-                        onClick={() => void scan()}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-[var(--color-up)] hover:bg-emerald-500/20 transition-colors"
-                      >
-                        {copy.actions.retryScan}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-sm font-medium text-[var(--foreground)] mb-1">{copy.empty.noMatches}</p>
-                      <p className="text-xs text-[var(--text-secondary)] mb-4 max-w-sm mx-auto">
-                        {copy.empty.tooRestrictive}
-                      </p>
-                      <div className="flex flex-wrap justify-center gap-2">
-                        <button
-                          onClick={() => setFilters({ ...STARTER_FILTERS })}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors"
-                        >
-                          {copy.empty.resetFilters}
-                        </button>
-                        <Link href="/track-record" data-evidence-event="record_inspected" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-[var(--color-up)] hover:bg-emerald-500/20 transition-colors">
-                          Track record
-                        </Link>
-                        <Link href="/methodology" data-evidence-event="methodology_viewed" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors">
-                          Methodology
-                        </Link>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-              {!loading && sorted.length > 0 && (
-                <div className="grid grid-cols-1 gap-3">
-                  {sorted.map(r => (
-                    <ScreenerCard
-                      key={`${r.symbol}-${r.signalId}`}
-                      r={r}
-                      watchlist={watchlist}
-                      toggleWatchlist={toggleWatchlist}
-                      copy={copy}
-                      language={language}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Desktop table view */}
-          <div className="hidden md:block glass-card rounded-2xl overflow-x-auto border border-[var(--border)]">
-            <table className="w-full min-w-[960px]">
-              <thead>
-                <tr className="border-b border-[var(--border)]">
-                  <th scope="col" className="px-4 py-3 text-start w-8">
-                    <span className="sr-only">{copy.columns.watchlist}</span>
-                  </th>
-                  <SortableHeader label={copy.columns.symbol} value="symbol" activeValue={sortKey} direction={sortDir} onSort={handleSort} />
-                  <SortableHeader label={copy.columns.price} value="price" activeValue={sortKey} direction={sortDir} onSort={handleSort} align="end" />
-                  <th scope="col" className="px-4 py-3 text-center text-xs text-[var(--text-secondary)] font-medium">{copy.columns.signal}</th>
-                  <SortableHeader label={copy.columns.ruleScore} value="confidence" activeValue={sortKey} direction={sortDir} onSort={handleSort} className="min-w-[120px]" />
-                  <SortableHeader label="RSI" value="rsi" activeValue={sortKey} direction={sortDir} onSort={handleSort} align="end" />
-                  <SortableHeader label="MACD" value="macdHistogram" activeValue={sortKey} direction={sortDir} onSort={handleSort} />
-                  <th scope="col" className="px-4 py-3 text-xs text-[var(--text-secondary)] font-medium">{copy.columns.emaStatus}</th>
-                  <th scope="col" className="px-4 py-3 text-center text-xs text-[var(--text-secondary)] font-medium">{copy.columns.chart}</th>
-                  <th scope="col" className="px-4 py-3 text-xs text-[var(--text-secondary)] font-medium">{copy.columns.timeframe}</th>
-                  <th scope="col" className="px-4 py-3 text-xs text-[var(--text-secondary)] font-medium">{copy.columns.actions}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading &&
-                  Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} />)
-                }
-                {!loading && sorted.map(r => (
-                  <tr
-                    key={`${r.symbol}-${r.signalId}`}
-                    className="border-b border-[var(--border)] hover:bg-[var(--surface-raised)] transition-colors"
+          ) : (
+            <>
+              <div className="flex items-center gap-2 py-3 md:hidden">
+                <label className="flex items-center gap-2 text-[var(--text-secondary)]">
+                  {copy.sort.label}
+                  <select
+                    value={sortKey}
+                    onChange={e => { setSortKey(e.target.value as SortKey); setSortDir('desc'); }}
+                    className="field !w-auto"
                   >
-                    {/* Watchlist star */}
-                    <td className="px-4 py-3">
-                      <button
-                        onClick={() => toggleWatchlist(r.symbol)}
-                        aria-label={getWatchlistLabel(r.symbol)}
-                        className={`w-6 h-6 flex items-center justify-center rounded transition-colors ${
-                          watchlist.has(r.symbol) ? 'text-[var(--text-secondary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
-                        }`}
-                        title={getWatchlistLabel(r.symbol)}
-                      >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill={watchlist.has(r.symbol) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                        </svg>
-                      </button>
-                    </td>
-
-                    {/* Symbol */}
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col">
-                        <bdi dir="ltr" className="text-sm font-mono font-semibold text-[var(--foreground)]">{r.symbol}</bdi>
-                        <bdi dir="auto" className="text-xs text-[var(--text-secondary)]">{r.name}</bdi>
-                      </div>
-                    </td>
-
-                    {/* Price */}
-                    <td className="px-4 py-3 text-end font-mono text-sm text-[var(--foreground)] tabular-nums">
-                      <bdi dir="ltr">{fmtPrice(r.price, language)}</bdi>
-                    </td>
-
-                    {/* Signal */}
-                    <td className="px-4 py-3 text-center">
-                      <DirectionCaseBadge direction={r.direction} copy={copy.options} />
-                    </td>
-
-                    {/* Confidence */}
-                    <td className="px-4 py-3">
-                      <ConfidenceBar value={r.confidence} copy={copy.score} />
-                    </td>
-
-                    {/* RSI */}
-                    <td className="px-4 py-3 text-end">
-                      <bdi dir="ltr" className={`text-xs font-mono tabular-nums ${
-                        r.rsi < 30 ? 'text-[var(--color-up)]' : r.rsi > 70 ? 'text-[var(--color-down)]' : 'text-[var(--text-secondary)]'
-                      }`}>
-                        {r.rsi.toFixed(1)}
-                      </bdi>
-                    </td>
-
-                    {/* MACD */}
-                    <td className="px-4 py-3">
-                      <MACDBar value={r.macdHistogram} />
-                    </td>
-
-                    {/* EMA Status */}
-                    <td className="px-4 py-3">
-                      <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
-                        r.emaStatus === 'Golden Cross' ? 'text-[var(--color-up)] bg-emerald-500/10' :
-                        r.emaStatus === 'Death Cross' ? 'text-[var(--color-down)] bg-rose-500/10' :
-                        r.emaStatus === 'Above EMA20' ? 'text-[var(--foreground)] bg-[var(--surface-raised)]' :
-                        'text-[var(--text-secondary)] bg-[var(--glass-bg)]'
-                      }`}>
-                        <bdi dir="auto">{translateEmaStatus(r.emaStatus, copy.emaStatus)}</bdi>
-                      </span>
-                    </td>
-
-                    {/* Sparkline */}
-                    <td className="px-4 py-3">
-                      <div role="img" aria-label={formatMessage(copy.aria.priceChartFor, { symbol: r.symbol })}>
-                        <SparklineChart prices={r.sparkline} direction={r.direction} />
-                      </div>
-                    </td>
-
-                    {/* Timeframe */}
-                    <td className="px-4 py-3">
-                      <bdi dir="ltr" className="text-xs font-mono text-[var(--text-secondary)] bg-[var(--glass-bg)] px-1.5 py-0.5 rounded">
-                        {r.timeframe}
-                      </bdi>
-                    </td>
-
-                    {/* Actions */}
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <Link
-                          href={`/track-record?symbol=${encodeURIComponent(r.symbol)}`}
-                          data-evidence-event="record_inspected"
-                          data-evidence-target={r.symbol}
-                          className="px-2 py-1 rounded-lg bg-[var(--glass-bg)] border border-[var(--border)] text-xs text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:border-[var(--border)] transition-colors whitespace-nowrap"
-                        >
-                          {copy.actions.view}
-                        </Link>
-                        <button
-                          onClick={() => toggleWatchlist(r.symbol)}
-                          aria-label={getWatchlistLabel(r.symbol)}
-                          title={getWatchlistLabel(r.symbol)}
-                          className={`px-2 py-1 rounded-lg border text-xs transition-colors whitespace-nowrap ${
-                            watchlist.has(r.symbol)
-                              ? 'bg-zinc-500/10 border-[var(--border)] text-[var(--text-secondary)]'
-                              : 'bg-[var(--glass-bg)] border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:border-[var(--border)]'
-                          }`}
-                        >
-                          <span aria-hidden="true">{watchlist.has(r.symbol) ? '★' : '☆'}</span>{' '}
-                          {copy.actions.watch}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                    <option value="confidence">{copy.sort.ruleScore}</option>
+                    <option value="symbol">{copy.sort.symbol}</option>
+                    <option value="price">{copy.sort.price}</option>
+                    <option value="rsi">RSI</option>
+                    <option value="macdHistogram">MACD</option>
+                  </select>
+                </label>
+                <button type="button" onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')} className="premium-button-secondary !px-3">
+                  {sortDir === 'desc' ? <ArrowDown className="h-4 w-4" aria-hidden="true" /> : <ArrowUp className="h-4 w-4" aria-hidden="true" />}
+                  {sortDir === 'desc' ? copy.sort.high : copy.sort.low}
+                </button>
+              </div>
+              <ul className="border-t border-[var(--border)] md:hidden">
+                {sorted.map(r => (
+                  <ScreenerCard
+                    key={`${r.symbol}-${r.signalId}`}
+                    r={r}
+                    watched={watchlist.has(r.symbol)}
+                    toggleWatchlist={toggleWatchlist}
+                    copy={copy}
+                    language={language}
+                  />
                 ))}
-                {!loading && sorted.length === 0 && hasScanned && (
-                  <tr>
-                    <td colSpan={11} className="py-16 text-center">
-                      <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[var(--glass-bg)] border border-[var(--border)] mb-3">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--text-secondary)]">
-                          <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
-                        </svg>
-                      </div>
-                      {scanError ? (
-                        <>
-                          <p className="text-sm font-medium text-[var(--foreground)] mb-1">{copy.empty.scanFailed}</p>
-                          <p className="text-xs text-[var(--text-secondary)] mb-3">{copy.empty.scanFailedDetail}</p>
-                          <button
-                            onClick={() => void scan()}
-                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-[var(--color-up)] hover:bg-emerald-500/20 transition-colors"
-                          >
-                            {copy.actions.retryScan}
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <p className="text-sm font-medium text-[var(--foreground)] mb-1">{copy.empty.noMatches}</p>
-                          <p className="text-xs text-[var(--text-secondary)] mb-3">{copy.empty.adjustHint}</p>
-                          <div className="flex justify-center gap-2">
-                            <button
-                              onClick={() => setFilters({ ...STARTER_FILTERS })}
-                              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors"
-                            >
-                              {copy.empty.resetFilters}
-                            </button>
-                            <Link href="/track-record" data-evidence-event="record_inspected" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-[var(--color-up)] hover:bg-emerald-500/20 transition-colors">
-                              Track record
-                            </Link>
-                            <Link href="/methodology" data-evidence-event="methodology_viewed" className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--glass-bg)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors">
-                              Methodology
-                            </Link>
-                          </div>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          </>
-        )}
+              </ul>
 
-        {/* Footer hint */}
+              <div className="hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label={copy.title}>
+                <table className="data-table min-w-[980px]">
+                  <thead>
+                    <tr>
+                      <SortableHeader label={copy.columns.symbol} value="symbol" activeValue={sortKey} direction={sortDir} onSort={handleSort} />
+                      <th scope="col">{copy.columns.signal}</th>
+                      <th scope="col">{copy.columns.timeframe}</th>
+                      <SortableHeader label={copy.columns.ruleScore} value="confidence" activeValue={sortKey} direction={sortDir} onSort={handleSort} />
+                      <SortableHeader label={copy.columns.price} value="price" activeValue={sortKey} direction={sortDir} onSort={handleSort} align="end" />
+                      <th scope="col">{copy.columns.chart}</th>
+                      <SortableHeader label="RSI" value="rsi" activeValue={sortKey} direction={sortDir} onSort={handleSort} align="end" />
+                      <SortableHeader label="MACD" value="macdHistogram" activeValue={sortKey} direction={sortDir} onSort={handleSort} align="end" />
+                      <th scope="col">{copy.columns.emaStatus}</th>
+                      <th scope="col">{copy.columns.actions}</th>
+                      <th scope="col">{copy.columns.watchlist}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sorted.map(r => (
+                      <tr key={`${r.symbol}-${r.signalId}`}>
+                        <td>
+                          <bdi dir="ltr" className="block font-semibold">{r.symbol}</bdi>
+                          <bdi dir="auto" className="block text-xs text-[var(--text-secondary)]">{r.name}</bdi>
+                        </td>
+                        <td><DirectionCase direction={r.direction} copy={copy.options} /></td>
+                        <td><bdi dir="ltr">{r.timeframe}</bdi></td>
+                        <td><ScoreBar value={r.confidence} copy={copy.score} /></td>
+                        <td className="text-end font-semibold tabular-nums"><bdi dir="ltr">{fmtPrice(r.price, language)}</bdi></td>
+                        <td><PriceLine prices={r.sparkline} label={formatMessage(copy.aria.priceChartFor, { symbol: r.symbol })} /></td>
+                        <td className="text-end tabular-nums"><bdi dir="ltr">{r.rsi.toFixed(1)}</bdi></td>
+                        <td className="text-end tabular-nums"><bdi dir="ltr">{signedMacd(r.macdHistogram)}</bdi></td>
+                        <td><bdi dir="auto">{translateEmaStatus(r.emaStatus, copy.emaStatus)}</bdi></td>
+                        <td>
+                          <Link
+                            href={`/track-record?symbol=${encodeURIComponent(r.symbol)}`}
+                            data-evidence-event="record_inspected"
+                            data-evidence-target={r.symbol}
+                            className="text-link"
+                          >
+                            {copy.actions.view}
+                          </Link>
+                        </td>
+                        <td>
+                          <WatchButton symbol={r.symbol} watched={watchlist.has(r.symbol)} onToggle={toggleWatchlist} copy={copy} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+
         {hasScanned && !loading && (
-          <p className="mt-4 text-xs text-[var(--text-secondary)] text-center">
+          <p className="mt-4 text-[var(--text-secondary)]">
             {meta && (
               <>
                 {formatMessage(copy.footer.scannedAt, {
@@ -1128,7 +774,7 @@ export default function ScreenerClient() {
             {copy.footer.watchHint}
           </p>
         )}
-      </div>
+      </main>
     </div>
   );
 }
