@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 
 function EndpointBadge({ method }: { method: 'GET' | 'POST' | 'PATCH' | 'DELETE' }) {
   const colors: Record<string, string> = {
-    GET: 'bg-emerald-500/15 text-[var(--color-up)] border-emerald-500/25',
+    GET: 'bg-[var(--surface-inset)] text-[var(--foreground)] border-[var(--border)]',
     POST: 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]',
-    PATCH: 'bg-zinc-500/15 text-[var(--text-secondary)] border-[var(--border)]',
+    PATCH: 'bg-[var(--surface-inset)] text-[var(--text-secondary)] border-[var(--border)]',
     DELETE: 'bg-rose-500/15 text-[var(--color-down)] border-rose-500/25',
   };
   return (
@@ -57,12 +57,12 @@ export default function ApiPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-[var(--color-up)] font-medium mb-2">Integrations</p>
+        <p className="mb-1 text-[var(--text-secondary)]">Integrations</p>
         <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">API Reference</h1>
-        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           TradeClaw exposes a REST API with 42 endpoints. All endpoints return JSON.
           An OpenAPI 3.0 spec is available at{' '}
-          <code className="text-[var(--color-up)] text-base">/api/openapi</code>.
+          <code className="text-[var(--foreground)] text-base">/api/openapi</code>.
         </p>
       </div>
 
@@ -72,7 +72,7 @@ export default function ApiPage() {
         <CodeBlock language="bash" code={`https://your-instance.com/api`} />
         <p className="text-sm text-[var(--text-secondary)] mt-2">
           All endpoints are relative to your deployment URL.
-          Set <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">NEXT_PUBLIC_BASE_URL</code> in your environment.
+          Set <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">NEXT_PUBLIC_BASE_URL</code> in your environment.
         </p>
       </section>
 
@@ -81,7 +81,7 @@ export default function ApiPage() {
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Authentication</h2>
         <p className="text-[var(--text-secondary)] mb-3 leading-relaxed">
           Public endpoints (signals, prices, health) require no authentication.
-          Endpoints that act on your account check the <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">Authorization</code> header
+          Endpoints that act on your account check the <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">Authorization</code> header
           or your session cookie. API keys share a single free rate limit of 100 requests per hour.
         </p>
         <CodeBlock
@@ -310,7 +310,7 @@ es.addEventListener('signal', (e) => {
       {/* Error format */}
       <section className="mb-12">
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Error Format</h2>
-        <p className="text-[var(--text-secondary)] mb-3">All errors return a JSON body with an <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">error</code> field.</p>
+        <p className="text-[var(--text-secondary)] mb-3">All errors return a JSON body with an <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">error</code> field.</p>
         <CodeBlock
           language="json"
           code={`// 400 Bad Request

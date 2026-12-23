@@ -1,6 +1,19 @@
 import Link from 'next/link';
 import { PageNav } from './components/page-nav';
+import { CodeBlock } from './components/code-block';
 import { getPrevNext, NAV_SECTIONS } from './nav-config';
+
+const QUICK_START = `# 1. Clone the repository
+git clone https://github.com/naimkatiman/tradeclaw
+cd tradeclaw
+
+# 2. Configure environment
+cp apps/web/.env.example apps/web/.env.local
+
+# 3. Start all services
+docker compose up -d
+
+# App runs at localhost:3000`;
 
 export function DocsClient() {
   const { prev, next } = getPrevNext('/docs');
@@ -9,44 +22,57 @@ export function DocsClient() {
     <article>
       {/* Header */}
       <div className="mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-xs text-[var(--color-up)] font-medium mb-4">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          Open Source · Self-Hostable
-        </div>
-        <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">
+        <h1 className="text-4xl font-semibold tracking-tight">
           TradeClaw Documentation
         </h1>
-        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
+        <p className="mt-1 text-lg">Open Source · Self-Hostable</p>
+        <p className="mt-4 max-w-[70ch] text-base text-[var(--text-secondary)]">
           TradeClaw is MIT-licensed, self-hostable trading-signal software with a rule-based
           analysis engine, modeled paper trading, optional Telegram delivery, and a plugin system.
           Follow the documented Docker Compose and environment setup for your infrastructure.
         </p>
       </div>
 
-      {/* Quick stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-12">
+      {/* Quick start */}
+      <section className="mb-12">
+        <h2 className="text-2xl font-semibold tracking-tight">Quick Start</h2>
+        <p className="mt-2 text-base text-[var(--text-secondary)]">
+          The fastest way to run TradeClaw is Docker Compose. From the repo root:
+        </p>
+        <CodeBlock language="bash" code={QUICK_START} />
+        <p className="text-[var(--text-secondary)]">
+          See the{' '}
+          <Link href="/docs/installation" className="text-link text-[var(--foreground)]">
+            Installation guide
+          </Link>{' '}
+          for Railway, Vercel, and bare-metal deployment options.
+        </p>
+      </section>
+
+      {/* Project facts */}
+      <dl className="mb-12 grid grid-cols-2 gap-x-8 border-t border-[var(--border)] sm:grid-cols-4">
         {[
           { label: 'Source License', value: 'MIT' },
           { label: 'Self-Hosting', value: 'Docker' },
           { label: 'Auto Execution', value: 'Off' },
           { label: 'Outcome Labels', value: 'Explicit' },
         ].map(stat => (
-          <div key={stat.label} className="rounded-xl border border-[var(--border)] p-4">
-            <div className="text-2xl font-semibold text-[var(--foreground)] tabular-nums">{stat.value}</div>
-            <div className="text-xs text-[var(--text-secondary)] mt-0.5">{stat.label}</div>
+          <div key={stat.label} className="border-b border-[var(--border)] py-3">
+            <dt className="text-[var(--text-secondary)]">{stat.label}</dt>
+            <dd className="text-lg font-semibold">{stat.value}</dd>
           </div>
         ))}
-      </div>
+      </dl>
 
       {/* What is TradeClaw */}
       <section className="mb-12">
-        <h2 className="text-xl font-semibold text-[var(--foreground)] mb-4">What is TradeClaw?</h2>
-        <p className="text-[var(--text-secondary)] leading-relaxed mb-4">
+        <h2 className="mb-3 text-2xl font-semibold tracking-tight">What is TradeClaw?</h2>
+        <p className="mb-3 max-w-[70ch] text-base text-[var(--text-secondary)]">
           TradeClaw generates candidate signal records with a multi-indicator rule engine for
           assets and timeframes supported by the configured data source. Its confluence score
           describes weighted indicator agreement; it is not a calibrated probability of profit.
         </p>
-        <p className="text-[var(--text-secondary)] leading-relaxed">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           The entire TA engine is pure TypeScript — no external indicator libraries, no black boxes.
           You can read every formula, fork it, and extend it with the plugin system.
         </p>
@@ -54,110 +80,63 @@ export function DocsClient() {
 
       {/* Architecture overview */}
       <section className="mb-12">
-        <h2 className="text-xl font-semibold text-[var(--foreground)] mb-4">Architecture</h2>
-        <div className="rounded-xl border border-[var(--border)] overflow-hidden">
-          <div className="p-5 space-y-3">
+        <h2 className="mb-3 text-2xl font-semibold tracking-tight">Architecture</h2>
+        <dl className="border-t border-[var(--border)]">
             {[
               {
                 layer: 'Next.js App (apps/web)',
                 desc: 'All routes, API endpoints, dashboard UI, and React components.',
-                color: 'bg-emerald-500',
               },
               {
                 layer: 'TA Engine (apps/web/app/lib/ta-engine.ts)',
                 desc: 'Pure-math RSI, MACD, EMA, Bollinger Bands, Stochastic. Zero dependencies.',
-                color: 'bg-blue-500',
               },
               {
                 layer: 'Plugin System (apps/web/lib/plugin-system.ts)',
                 desc: 'Sandboxed JS execution for custom indicators (VWAP, ATR, OBV, Ichimoku).',
-                color: 'bg-purple-500',
               },
               {
                 layer: 'Signal Scanner (Dockerfile.scanner)',
                 desc: 'Background worker that polls prices, runs TA, and emits signals on a configurable interval.',
-                color: 'bg-zinc-500',
               },
               {
                 layer: 'TimescaleDB + Redis',
                 desc: 'PostgreSQL with time-series extensions for signal history; Redis for rate limiting.',
-                color: 'bg-zinc-500',
               },
             ].map(item => (
-              <div key={item.layer} className="flex gap-3">
-                <div className={`w-1 rounded-full shrink-0 ${item.color} opacity-60`} />
-                <div>
-                  <p className="text-sm font-mono text-[var(--foreground)]">{item.layer}</p>
-                  <p className="text-sm text-[var(--text-secondary)] mt-0.5">{item.desc}</p>
-                </div>
+              <div key={item.layer} className="grid gap-x-6 gap-y-1 border-b border-[var(--border)] py-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
+                <dt className="break-words font-medium">{item.layer}</dt>
+                <dd className="text-[var(--text-secondary)]">{item.desc}</dd>
               </div>
             ))}
-          </div>
-        </div>
+        </dl>
       </section>
 
       {/* All doc sections */}
       <section className="mb-12">
-        <h2 className="text-xl font-semibold text-[var(--foreground)] mb-5">Documentation</h2>
+        <h2 className="mb-4 text-2xl font-semibold tracking-tight">Documentation</h2>
         <div className="space-y-8">
           {NAV_SECTIONS.map(section => (
             <div key={section.title}>
-              <h3 className="text-xs font-semibold text-[var(--text-secondary)] mb-3">
+              <h3 className="mb-1 text-lg font-semibold">
                 {section.title}
               </h3>
-              <div className="grid gap-2">
+              <div className="border-t border-[var(--border)]">
                 {section.items.filter(i => i.href !== '/docs').map(item => (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group flex items-center justify-between rounded-xl border border-[var(--border)] hover:bg-[var(--surface-raised)] hover:border-emerald-500/20 p-4 transition-all"
+                    className="group grid min-h-11 gap-x-6 border-b border-[var(--border)] py-2.5 hover:bg-[var(--surface-inset)] sm:grid-cols-[12rem_minmax(0,1fr)]"
                   >
-                    <div>
-                      <p className="text-sm font-medium text-[var(--foreground)] group-hover:text-[var(--color-up)] transition-colors">
-                        {item.label}
-                      </p>
-                      {item.description && (
-                        <p className="text-xs text-[var(--text-secondary)] mt-0.5">{item.description}</p>
-                      )}
-                    </div>
-                    <svg
-                      className="text-[var(--text-secondary)] group-hover:text-[var(--color-up)] group-hover:translate-x-0.5 transition-all"
-                      width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                    >
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
+                    <span className="font-medium underline decoration-[var(--border-strong)] underline-offset-4 group-hover:text-[var(--brand)]">{item.label}</span>
+                    {item.description && (
+                      <span className="text-[var(--text-secondary)]">{item.description}</span>
+                    )}
                   </Link>
                 ))}
               </div>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* Quick start */}
-      <section className="mb-12">
-        <h2 className="text-xl font-semibold text-[var(--foreground)] mb-4">Quick Start</h2>
-        <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-5">
-          <p className="text-sm text-[var(--text-secondary)] mb-4">
-            The fastest way to run TradeClaw is Docker Compose. From the repo root:
-          </p>
-          <div className="rounded-lg bg-[var(--background)] border border-[var(--border)] p-4 font-mono text-sm text-[var(--text-secondary)]">
-            <p className="text-[var(--text-secondary)] text-xs mb-2"># 1. Clone the repository</p>
-            <p>git clone https://github.com/naimkatiman/tradeclaw</p>
-            <p>cd tradeclaw</p>
-            <p className="mt-3 text-[var(--text-secondary)] text-xs"># 2. Configure environment</p>
-            <p>cp apps/web/.env.example apps/web/.env.local</p>
-            <p className="mt-3 text-[var(--text-secondary)] text-xs"># 3. Start all services</p>
-            <p>docker compose up -d</p>
-            <p className="mt-3 text-[var(--text-secondary)] text-xs"># App runs at localhost:3000</p>
-          </div>
-          <p className="text-xs text-[var(--text-secondary)] mt-3">
-            See the{' '}
-            <Link href="/docs/installation" className="text-[var(--color-up)] hover:underline">
-              Installation guide
-            </Link>{' '}
-            for Railway, Vercel, and bare-metal deployment options.
-          </p>
         </div>
       </section>
 

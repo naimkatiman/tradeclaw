@@ -14,9 +14,9 @@ export default function StrategyBuilderPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-[var(--color-up)] font-medium mb-2">Core Features</p>
+        <p className="mb-1 text-[var(--text-secondary)]">Core Features</p>
         <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Strategy Builder</h1>
-        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           Build trading strategies visually using IF/THEN logic blocks. Combine indicators like
           RSI, MACD, EMA, and Bollinger Bands — then export as JSON, save to your library,
           or run directly against the backtester.
@@ -26,7 +26,7 @@ export default function StrategyBuilderPage() {
       {/* Concepts */}
       <section className="mb-12">
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">How Strategies Work</h2>
-        <p className="text-[var(--text-secondary)] leading-relaxed mb-4">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mb-4">
           A strategy is a set of <strong className="text-[var(--foreground)]">conditions</strong> (IF blocks)
           that, when all met, trigger an <strong className="text-[var(--foreground)]">action</strong> (THEN block).
           The builder gives you a visual interface, but under the hood each strategy is a JSON document
@@ -60,7 +60,7 @@ export default function StrategyBuilderPage() {
           ].map(ind => (
             <div key={ind.name} className="p-4 rounded-xl border border-[var(--border)]">
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-sm font-medium text-[var(--color-up)]">{ind.name}</span>
+                <span className="text-sm font-medium text-[var(--foreground)]">{ind.name}</span>
               </div>
               <p className="text-xs text-[var(--text-secondary)]"><strong className="text-[var(--text-secondary)]">Params:</strong> {ind.params}</p>
               <p className="text-xs text-[var(--text-secondary)]"><strong className="text-[var(--text-secondary)]">Operations:</strong> {ind.ops}</p>
@@ -72,7 +72,7 @@ export default function StrategyBuilderPage() {
       {/* JSON Format */}
       <section className="mb-12">
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Strategy JSON Format</h2>
-        <p className="text-[var(--text-secondary)] leading-relaxed mb-4">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mb-4">
           Strategies are portable JSON documents. Export from the builder, share with teammates,
           or create programmatically:
         </p>
@@ -108,17 +108,17 @@ export default function StrategyBuilderPage() {
         <div className="space-y-4">
           <div>
             <h3 className="text-lg font-semibold text-[var(--foreground)] mb-2">Export</h3>
-            <p className="text-[var(--text-secondary)] leading-relaxed">
+            <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
               Click the <strong className="text-[var(--foreground)]">Export JSON</strong> button in the strategy
-              builder to download the strategy as a <code className="text-[var(--color-up)] text-sm">.json</code> file.
+              builder to download the strategy as a <code className="text-[var(--foreground)] text-sm">.json</code> file.
               The file includes all blocks, parameters, and metadata.
             </p>
           </div>
           <div>
             <h3 className="text-lg font-semibold text-[var(--foreground)] mb-2">Import</h3>
-            <p className="text-[var(--text-secondary)] leading-relaxed">
+            <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
               Click <strong className="text-[var(--foreground)]">Import</strong> and select a{' '}
-              <code className="text-[var(--color-up)] text-sm">.json</code> file. The builder validates the
+              <code className="text-[var(--foreground)] text-sm">.json</code> file. The builder validates the
               file structure and loads the strategy into the canvas.
             </p>
           </div>
@@ -128,13 +128,13 @@ export default function StrategyBuilderPage() {
       {/* Backtest Integration */}
       <section className="mb-12">
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Backtest Integration</h2>
-        <p className="text-[var(--text-secondary)] leading-relaxed mb-4">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mb-4">
           Click <strong className="text-[var(--foreground)]">Run Backtest</strong> in the strategy builder to
           send the strategy to the backtester. The strategy is base64-encoded in the URL parameter —
           the backtest page auto-loads and runs it with historical data.
         </p>
-        <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
-          <p className="text-sm text-[var(--color-up)]">
+        <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface-inset)]">
+          <p className="text-sm text-[var(--foreground)]">
             <strong>Validation:</strong> The builder requires at least one IF block and one THEN block
             before you can save, export, or run a backtest. This prevents empty strategies from
             wasting compute.
@@ -145,8 +145,8 @@ export default function StrategyBuilderPage() {
       {/* My Strategies Library */}
       <section className="mb-12">
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">My Strategies Library</h2>
-        <p className="text-[var(--text-secondary)] leading-relaxed">
-          Strategies are saved to <code className="text-[var(--color-up)] text-sm">localStorage</code> in
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
+          Strategies are saved to <code className="text-[var(--foreground)] text-sm">localStorage</code> in
           the browser. Click any saved strategy to reload it into the builder. The library stores
           up to 20 strategies — delete old ones by hovering and clicking the trash icon.
         </p>

@@ -14,9 +14,9 @@ export default function EmbeddingPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-[var(--color-up)] font-medium mb-2">Integrations</p>
+        <p className="mb-1 text-[var(--text-secondary)]">Integrations</p>
         <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Embedding</h1>
-        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           Embed live signal widgets on any website with a single line of HTML.
           Widgets refresh every 60 seconds, support dark and light themes, and
           require no API key for public pairs.
@@ -34,15 +34,15 @@ export default function EmbeddingPage() {
             { label: 'Auth required', value: 'None (public)' },
           ].map(stat => (
             <div key={stat.label} className="p-4 rounded-xl border border-[var(--border)] text-center">
-              <p className="text-lg font-semibold font-mono text-[var(--color-up)]">{stat.value}</p>
+              <p className="text-lg font-semibold font-mono text-[var(--foreground)]">{stat.value}</p>
               <p className="text-xs text-[var(--text-secondary)] mt-1">{stat.label}</p>
             </div>
           ))}
         </div>
-        <p className="text-[var(--text-secondary)] leading-relaxed">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           Each widget displays the current signal direction, confidence score, entry price,
           TP1/TP2/TP3, and stop loss for a single trading pair. Click-through links to the
-          full TradeClaw dashboard can be toggled via the <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">data-link</code> attribute.
+          full TradeClaw dashboard can be toggled via the <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">data-link</code> attribute.
         </p>
       </section>
 
@@ -62,8 +62,8 @@ export default function EmbeddingPage() {
       <section className="mb-12">
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">iframe Embed</h2>
         <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
-          The simplest integration. Drop an <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">&lt;iframe&gt;</code> pointing
-          to <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">/embed/[pair]</code> anywhere in your HTML.
+          The simplest integration. Drop an <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">&lt;iframe&gt;</code> pointing
+          to <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">/embed/[pair]</code> anywhere in your HTML.
         </p>
         <CodeBlock
           language="html"
@@ -98,7 +98,7 @@ export default function EmbeddingPage() {
               { param: 'link', desc: 'Set to 0 to disable click-through links' },
             ].map(p => (
               <div key={p.param} className="flex gap-3">
-                <code className="text-xs font-mono text-[var(--color-up)] w-16 shrink-0">{p.param}</code>
+                <code className="text-xs font-mono text-[var(--foreground)] w-16 shrink-0">{p.param}</code>
                 <p className="text-xs text-[var(--text-secondary)]">{p.desc}</p>
               </div>
             ))}
@@ -112,7 +112,7 @@ export default function EmbeddingPage() {
         <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           The script tag approach renders the widget inline without creating an iframe.
           It injects a shadow DOM so TradeClaw styles do not leak into your page.
-          Configure via <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">data-*</code> attributes on the container element.
+          Configure via <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">data-*</code> attributes on the container element.
         </p>
         <CodeBlock
           language="html"
@@ -163,7 +163,7 @@ export default function EmbeddingPage() {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-[var(--text-secondary)]">Accent</span>
-                <span className="font-mono text-[var(--color-up)]">#10b981</span>
+                <span className="font-mono text-[var(--foreground)]">#10b981</span>
               </div>
             </div>
           </div>
@@ -180,7 +180,7 @@ export default function EmbeddingPage() {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-[var(--text-secondary)]">Accent</span>
-                <span className="font-mono text-[var(--color-up)]">#059669</span>
+                <span className="font-mono text-[var(--foreground)]">#059669</span>
               </div>
             </div>
           </div>

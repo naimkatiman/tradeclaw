@@ -89,16 +89,16 @@ const RELEASES: Release[] = [
 ];
 
 const TYPE_LABELS: Record<ChangeEntry['type'], { label: string; color: string }> = {
-  feat: { label: 'feat', color: 'bg-emerald-500/15 text-[var(--color-up)] border-emerald-500/25' },
+  feat: { label: 'feat', color: 'bg-[var(--surface-inset)] text-[var(--foreground)] border-[var(--border)]' },
   fix: { label: 'fix', color: 'bg-rose-500/15 text-[var(--color-down)] border-rose-500/25' },
   perf: { label: 'perf', color: 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]' },
-  refactor: { label: 'refactor', color: 'bg-zinc-500/15 text-[var(--text-secondary)] border-[var(--border)]' },
+  refactor: { label: 'refactor', color: 'bg-[var(--surface-inset)] text-[var(--text-secondary)] border-[var(--border)]' },
 };
 
 const VERSION_BADGE: Record<string, string> = {
-  latest: 'bg-emerald-500/15 text-[var(--color-up)] border-emerald-500/25',
+  latest: 'bg-[var(--surface-inset)] text-[var(--foreground)] border-[var(--border)]',
   stable: 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]',
-  initial: 'bg-zinc-500/15 text-[var(--text-secondary)] border-[var(--border)]',
+  initial: 'bg-[var(--surface-inset)] text-[var(--text-secondary)] border-[var(--border)]',
 };
 
 export default function ChangelogPage() {
@@ -107,9 +107,9 @@ export default function ChangelogPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-[var(--color-up)] font-medium mb-2">Project</p>
+        <p className="mb-1 text-[var(--text-secondary)]">Project</p>
         <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Changelog</h1>
-        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           A complete history of every TradeClaw release. All versions follow
           semantic versioning. Breaking changes are always called out explicitly.
         </p>
@@ -125,7 +125,7 @@ export default function ChangelogPage() {
             <section key={release.version} className="relative sm:pl-12">
               {/* Timeline dot */}
               <div className="hidden sm:flex absolute left-0 top-1.5 w-8 h-8 rounded-full bg-[var(--bg-card)] border border-[var(--border)] items-center justify-center">
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/60" />
+                <div className="w-2.5 h-2.5 rounded-full bg-[var(--brand)]" />
               </div>
 
               {/* Version header */}
@@ -162,7 +162,7 @@ export default function ChangelogPage() {
         <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
           Signal notifications via email, multi-instance support with shared signal store,
           and an official hosted version at Alpha Screener. Follow the{' '}
-          <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">STATE.yaml</code>{' '}
+          <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">STATE.yaml</code>{' '}
           file in the repository root for the live task backlog.
         </p>
       </div>

@@ -14,9 +14,9 @@ export default function ContributingPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-[var(--color-up)] font-medium mb-2">Project</p>
+        <p className="mb-1 text-[var(--text-secondary)]">Project</p>
         <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Contributing</h1>
-        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           TradeClaw is open source and welcomes contributions. Whether you are adding
           an indicator, improving the UI, or fixing a bug — this page covers everything
           you need to get from zero to a merged pull request.
@@ -28,8 +28,8 @@ export default function ContributingPage() {
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Monorepo Architecture</h2>
         <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           TradeClaw uses a standard npm workspaces monorepo. The main application lives in
-          <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs"> apps/web</code>.
-          Shared packages (types, utilities) live under <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">packages/</code>.
+          <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs"> apps/web</code>.
+          Shared packages (types, utilities) live under <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">packages/</code>.
         </p>
         <CodeBlock
           language="bash"
@@ -63,8 +63,8 @@ export default function ContributingPage() {
             { step: '4', title: 'Start dev server', cmd: 'npm run dev --workspace=apps/web' },
           ].map(s => (
             <div key={s.step} className="flex gap-4 p-4 rounded-xl border border-[var(--border)]">
-              <div className="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center shrink-0 mt-0.5">
-                <span className="text-xs font-semibold text-[var(--color-up)]">{s.step}</span>
+              <div className="w-7 h-7 rounded-full bg-[var(--surface-inset)] border border-[var(--border)] flex items-center justify-center shrink-0 mt-0.5">
+                <span className="text-xs font-semibold text-[var(--foreground)]">{s.step}</span>
               </div>
               <div>
                 <p className="text-sm font-medium text-[var(--foreground)] mb-1.5">{s.title}</p>
@@ -74,7 +74,7 @@ export default function ContributingPage() {
           ))}
         </div>
         <p className="text-sm text-[var(--text-secondary)]">
-          The dev server starts at <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">http://localhost:3000</code> with
+          The dev server starts at <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">http://localhost:3000</code> with
           hot reload. No database setup is required — TradeClaw uses JSON file storage by default.
         </p>
       </section>
@@ -94,7 +94,7 @@ export default function ContributingPage() {
             <div key={t.tech} className="p-4 rounded-xl border border-[var(--border)]">
               <div className="flex items-center justify-between mb-1.5">
                 <p className="text-sm font-semibold text-[var(--foreground)]">{t.tech}</p>
-                <span className="text-xs font-mono text-[var(--color-up)] bg-emerald-500/8 border border-emerald-500/15 px-2 py-0.5 rounded">{t.role}</span>
+                <span className="text-xs font-mono text-[var(--foreground)] bg-[var(--surface-inset)] border border-[var(--border)] px-2 py-0.5 rounded">{t.role}</span>
               </div>
               <p className="text-xs text-[var(--text-secondary)]">{t.desc}</p>
             </div>
@@ -124,7 +124,7 @@ export default function ContributingPage() {
                 { path: 'apps/web/public/sw.js', desc: 'Service Worker for PWA offline support' },
               ].map(row => (
                 <tr key={row.path} className="border-b border-[var(--border)] last:border-0">
-                  <td className="px-4 py-3 text-sm font-mono text-[var(--color-up)]">{row.path}</td>
+                  <td className="px-4 py-3 text-sm font-mono text-[var(--foreground)]">{row.path}</td>
                   <td className="px-4 py-3 text-sm text-[var(--text-secondary)]">{row.desc}</td>
                 </tr>
               ))}
@@ -145,7 +145,7 @@ export default function ContributingPage() {
             { rule: 'File-based storage API', desc: 'All data access goes through the store modules in app/lib/. No direct fs calls in routes.' },
           ].map(c => (
             <div key={c.rule} className="flex gap-3 p-3 rounded-xl border border-[var(--border)]">
-              <span className="text-[var(--color-up)] text-sm mt-0.5 shrink-0">›</span>
+              <span className="text-[var(--foreground)] text-sm mt-0.5 shrink-0">›</span>
               <div>
                 <p className="text-sm font-medium text-[var(--foreground)]">{c.rule}</p>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">{c.desc}</p>

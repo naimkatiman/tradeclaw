@@ -14,9 +14,9 @@ export default function PluginsPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-[var(--color-up)] font-medium mb-2">Integrations</p>
+        <p className="mb-1 text-[var(--text-secondary)]">Integrations</p>
         <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Plugins</h1>
-        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           The plugin system lets you extend TradeClaw with custom technical indicators
           written in plain JavaScript. Each plugin is a single function that receives
           OHLCV candles and returns a signal value — no build step, no dependencies.
@@ -28,9 +28,9 @@ export default function PluginsPage() {
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Plugin Interface</h2>
         <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           A plugin is a JavaScript function assigned to{' '}
-          <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">module.exports</code>.
+          <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">module.exports</code>.
           It receives an array of candles and an optional parameters object, and must return
-          a <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">PluginResult</code>.
+          a <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">PluginResult</code>.
         </p>
         <CodeBlock
           language="typescript"
@@ -65,7 +65,7 @@ module.exports = function(candles: Candle[], params: Record<string, number>): Pl
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Sandboxed Execution</h2>
         <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           Plugin code runs inside a V8 isolate with a 500ms CPU budget. Network calls,
-          file system access, and <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">require()</code> calls
+          file system access, and <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">require()</code> calls
           to external modules are blocked. Only pure computation is allowed.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
@@ -83,10 +83,10 @@ module.exports = function(candles: Candle[], params: Record<string, number>): Pl
             </div>
           ))}
         </div>
-        <div className="rounded-xl border border-[var(--border)] bg-zinc-500/5 p-4 text-sm text-[var(--text-secondary)]">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-inset)] p-4 text-sm text-[var(--text-secondary)]">
           <strong className="text-[var(--text-secondary)]">CPU budget:</strong> Plugins that exceed 500ms are killed and the run
           is marked as timed out. Test your plugin with{' '}
-          <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">GET /api/plugins/test?id=xxx</code> before deploying.
+          <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">GET /api/plugins/test?id=xxx</code> before deploying.
         </div>
       </section>
 
@@ -123,7 +123,7 @@ module.exports = function(candles: Candle[], params: Record<string, number>): Pl
             <div key={p.name} className="p-4 rounded-xl border border-[var(--border)]">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-sm font-semibold text-[var(--foreground)]">{p.name}</p>
-                <code className="text-xs font-mono text-[var(--color-up)] bg-emerald-500/8 border border-emerald-500/15 px-2 py-0.5 rounded">{p.category}</code>
+                <code className="text-xs font-mono text-[var(--foreground)] bg-[var(--surface-inset)] border border-[var(--border)] px-2 py-0.5 rounded">{p.category}</code>
               </div>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{p.desc}</p>
             </div>
@@ -136,7 +136,7 @@ module.exports = function(candles: Candle[], params: Record<string, number>): Pl
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Plugin Categories</h2>
         <div className="flex flex-wrap gap-2">
           {['Momentum', 'Trend', 'Volatility', 'Volume', 'Oscillator', 'Pattern', 'Custom'].map(cat => (
-            <span key={cat} className="px-3 py-1 text-sm font-mono text-[var(--color-up)] bg-emerald-500/8 border border-emerald-500/15 rounded">
+            <span key={cat} className="px-3 py-1 text-sm font-mono text-[var(--foreground)] bg-[var(--surface-inset)] border border-[var(--border)] rounded">
               {cat}
             </span>
           ))}
@@ -155,7 +155,7 @@ module.exports = function(candles: Candle[], params: Record<string, number>): Pl
           ].map(ep => (
             <div key={ep.path} className="p-4 border-b border-[var(--border)] last:border-0">
               <div className="flex items-center gap-2.5 mb-1">
-                <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border shrink-0 ${ep.method === 'GET' ? 'bg-emerald-500/15 text-[var(--color-up)] border-emerald-500/25' : 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]'}`}>
+                <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border shrink-0 ${ep.method === 'GET' ? 'bg-[var(--surface-inset)] text-[var(--foreground)] border-[var(--border)]' : 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]'}`}>
                   {ep.method}
                 </span>
                 <code className="text-sm font-mono text-[var(--foreground)]">{ep.path}</code>

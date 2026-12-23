@@ -3,13 +3,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
-  GitBranch,
   Settings,
-  Play,
   BarChart2,
-  Share2,
   CheckCircle,
-  Circle,
   Copy,
   Check,
   ChevronRight,
@@ -38,7 +34,7 @@ function CopyButton({ text, label }: { text: string; label?: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-[var(--surface-raised)] hover:bg-zinc-600 text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors"
+      className="inline-flex min-h-11 items-center gap-1.5 px-3 text-[var(--text-secondary)] hover:text-[var(--foreground)]"
     >
       {copied ? <Check className="w-3 h-3 text-[var(--color-up)]" /> : <Copy className="w-3 h-3" />}
       {copied ? 'Copied!' : (label ?? 'Copy')}
@@ -48,12 +44,12 @@ function CopyButton({ text, label }: { text: string; label?: string }) {
 
 function CodeBlock({ code, language = 'bash' }: { code: string; language?: string }) {
   return (
-    <div className="relative rounded-lg bg-[var(--bg-card)] border border-[var(--border)] overflow-hidden mt-3">
-      <div className="flex items-center justify-between px-4 py-2 bg-[var(--surface-raised)] border-b border-[var(--border)]">
-        <span className="text-xs text-[var(--text-secondary)] font-mono">{language}</span>
+    <div className="lab-plate relative mt-3 overflow-hidden">
+      <div className="flex items-center justify-between border-b border-[var(--lab-line)] ps-4">
+        <span className="text-[var(--text-secondary)] font-mono">{language}</span>
         <CopyButton text={code} />
       </div>
-      <pre className="p-4 text-sm font-mono text-[var(--color-up)] overflow-x-auto whitespace-pre-wrap leading-relaxed">
+      <pre className="p-4 text-sm font-mono overflow-x-auto whitespace-pre-wrap leading-relaxed">
         {code}
       </pre>
     </div>
@@ -63,16 +59,16 @@ function CodeBlock({ code, language = 'bash' }: { code: string; language?: strin
 function TabCodeBlock({ tabs }: { tabs: { label: string; code: string; language?: string }[] }) {
   const [active, setActive] = useState(0);
   return (
-    <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border)] overflow-hidden mt-3">
-      <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-raised)]">
+    <div className="lab-plate mt-3 overflow-hidden">
+      <div className="flex items-center justify-between border-b border-[var(--lab-line)]">
         <div className="flex">
           {tabs.map((tab, i) => (
             <button
               key={tab.label}
               onClick={() => setActive(i)}
-              className={`px-4 py-2 text-xs font-medium transition-colors ${
+              className={`min-h-11 px-4 text-start font-medium ${
                 active === i
-                  ? 'text-[var(--color-up)] border-b-2 border-emerald-400 bg-[var(--bg-card)]'
+                  ? 'border-b-2 border-[var(--brand)] text-[var(--foreground)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--foreground)]'
               }`}
             >
@@ -84,7 +80,7 @@ function TabCodeBlock({ tabs }: { tabs: { label: string; code: string; language?
           <CopyButton text={tabs[active].code} />
         </div>
       </div>
-      <pre className="p-4 text-sm font-mono text-[var(--color-up)] overflow-x-auto whitespace-pre-wrap leading-relaxed">
+      <pre className="p-4 text-sm font-mono overflow-x-auto whitespace-pre-wrap leading-relaxed">
         {tabs[active].code}
       </pre>
     </div>
@@ -94,19 +90,19 @@ function TabCodeBlock({ tabs }: { tabs: { label: string; code: string; language?
 function Step1() {
   return (
     <div className="space-y-4">
-      <p className="text-[var(--text-secondary)]">
+      <p className="text-base text-[var(--text-secondary)]">
         Clone the TradeClaw repository from GitHub to get started. No npm install needed yet — just clone and enter the
         directory.
       </p>
       <CodeBlock code={`git clone https://github.com/naimkatiman/tradeclaw\ncd tradeclaw`} />
-      <div className="flex items-start gap-3 mt-4 p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-        <CheckCircle className="w-5 h-5 text-[var(--color-up)] flex-shrink-0 mt-0.5" />
+      <div className="flex items-start gap-3 border-t border-[var(--border)] pt-4">
+        <CheckCircle className="w-5 h-5 text-[var(--text-secondary)] flex-shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-medium text-[var(--color-up)]">You should see:</p>
-          <p className="text-sm text-[var(--text-secondary)] mt-1">
-            A <code className="text-[var(--color-up)]">tradeclaw/</code> folder with{' '}
-            <code className="text-[var(--color-up)]">apps/</code>, <code className="text-[var(--color-up)]">packages/</code>, and{' '}
-            <code className="text-[var(--color-up)]">docker-compose.yml</code>
+          <p className="font-medium">You should see:</p>
+          <p className="text-[var(--text-secondary)] mt-1">
+            A <code className="text-[var(--foreground)]">tradeclaw/</code> folder with{' '}
+            <code className="text-[var(--foreground)]">apps/</code>, <code className="text-[var(--foreground)]">packages/</code>, and{' '}
+            <code className="text-[var(--foreground)]">docker-compose.yml</code>
           </p>
         </div>
       </div>
@@ -114,7 +110,7 @@ function Step1() {
         href="https://github.com/naimkatiman/tradeclaw"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--color-up)] transition-colors mt-2"
+        className="inline-flex items-center gap-2 text-[var(--text-secondary)] min-h-11 hover:text-[var(--foreground)]"
       >
         <ExternalLink className="w-4 h-4" />
         View on GitHub
@@ -126,7 +122,7 @@ function Step1() {
 function Step2() {
   return (
     <div className="space-y-4">
-      <p className="text-[var(--text-secondary)]">
+      <p className="text-base text-[var(--text-secondary)]">
         Docker Compose reads the root environment file. Copy the template, then set the required database and signing
         secrets before starting the stack.
       </p>
@@ -138,8 +134,8 @@ function Step2() {
 # USER_SESSION_SECRET
 # AUTH_SECRET`}
       />
-      <div className="mt-4 p-4 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
-        <p className="text-sm font-medium text-[var(--text-secondary)] mb-3">Optional: Add Telegram notifications</p>
+      <div className="mt-4 border-t border-[var(--border)] pt-4">
+        <p className="font-medium mb-3">Optional: Add Telegram notifications</p>
         <CodeBlock
           code={`# In .env
 TELEGRAM_BOT_TOKEN=your_bot_token_here
@@ -147,13 +143,13 @@ TELEGRAM_FREE_CHANNEL_ID=your_channel_id
 TELEGRAM_WEBHOOK_SECRET=your_random_secret
 CRON_SECRET=your_cron_secret`}
         />
-        <p className="text-xs text-[var(--text-secondary)] mt-2">
+        <p className="text-[var(--text-secondary)] mt-2">
           Get a bot token from{' '}
           <a
             href="https://t.me/BotFather"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[var(--color-up)] hover:underline"
+            className="text-link text-[var(--foreground)]"
           >
             @BotFather
           </a>{' '}
@@ -162,9 +158,9 @@ CRON_SECRET=your_cron_secret`}
           values. Skip these values to run without Telegram delivery.
         </p>
       </div>
-      <div className="flex items-start gap-3 p-4 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+      <div className="flex items-start gap-3 border-t border-[var(--border)] pt-4">
         <Settings className="w-5 h-5 text-[var(--text-secondary)] flex-shrink-0 mt-0.5" />
-        <p className="text-sm text-[var(--text-secondary)]">
+        <p className="text-[var(--text-secondary)]">
           No API keys are required for the default public-data paths. The market-data hub is used when configured, with
           Binance for crypto and Stooq for forex/metals as fallbacks. Synthetic candles are labeled and excluded from
           the public signal list.
@@ -177,7 +173,7 @@ CRON_SECRET=your_cron_secret`}
 function Step3() {
   return (
     <div className="space-y-4">
-      <p className="text-[var(--text-secondary)]">
+      <p className="text-base text-[var(--text-secondary)]">
         Choose how to run TradeClaw locally. Docker Compose is the repository&apos;s documented self-host path and
         builds the application plus its PostgreSQL, Redis, migration, and WebSocket services.
       </p>
@@ -206,18 +202,18 @@ npm run dev --workspace=apps/web
           },
         ]}
       />
-      <div className="flex items-start gap-3 mt-4 p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-        <Terminal className="w-5 h-5 text-[var(--color-up)] flex-shrink-0 mt-0.5" />
+      <div className="flex items-start gap-3 border-t border-[var(--border)] pt-4">
+        <Terminal className="w-5 h-5 text-[var(--text-secondary)] flex-shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-medium text-[var(--color-up)]">Health check:</p>
-          <p className="text-xs text-[var(--text-secondary)] mt-1">
+          <p className="font-medium">Health check:</p>
+          <p className="text-[var(--text-secondary)] mt-1">
             Confirm that the JSON response contains{' '}
-            <code className="text-[var(--color-up)]">&quot;status&quot;: &quot;ok&quot;</code>. Version, uptime, timestamp,
+            <code className="text-[var(--foreground)]">&quot;status&quot;: &quot;ok&quot;</code>. Version, uptime, timestamp,
             Node version, and build values are runtime-specific.
           </p>
         </div>
       </div>
-      <p className="text-xs text-[var(--text-secondary)]">
+      <p className="text-[var(--text-secondary)]">
         Docker mode requires Docker Engine with the Compose plugin. Developer mode requires Node.js 20+, npm, and
         PostgreSQL. The default app port is 3000 and can be changed with APP_PORT in Docker mode.
       </p>
@@ -228,45 +224,41 @@ npm run dev --workspace=apps/web
 function Step4() {
   return (
     <div className="space-y-4">
-      <p className="text-[var(--text-secondary)]">
+      <p className="text-base text-[var(--text-secondary)]">
         Once the health check passes, inspect what data is actually available before relying on any analytical output.
       </p>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
+      <div className="border-t border-[var(--border)]">
         {[
           {
             href: '/dashboard',
             label: 'Signal Dashboard',
             desc: 'Observed-data analytical signals when upstream OHLCV is available',
-            color: 'emerald',
           },
           {
             href: '/api/signals',
             label: 'REST API',
             desc: 'Inspect signals together with their source and data-quality fields',
-            color: 'blue',
           },
           {
             href: '/backtest',
             label: 'Backtest',
             desc: 'Modeled historical simulations with configurable cost and exit assumptions',
-            color: 'purple',
           },
           {
             href: '/screener',
             label: 'Screener',
             desc: 'Review indicator states for assets with available market data',
-            color: 'amber',
           },
         ].map((item) => (
           <Link
             key={item.href}
             href={item.href}
-            className="group flex flex-col gap-1 p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] hover:border-emerald-500/50 transition-colors"
+            className="group flex flex-col border-b border-[var(--border)] py-3 hover:bg-[var(--surface-inset)]"
           >
-            <span className="text-sm font-medium text-[var(--foreground)] group-hover:text-[var(--color-up)] transition-colors">
+            <span className="font-medium underline decoration-[var(--border-strong)] underline-offset-4 group-hover:text-[var(--brand)]">
               {item.label}
             </span>
-            <span className="text-xs text-[var(--text-secondary)]">{item.desc}</span>
+            <span className="text-[var(--text-secondary)]">{item.desc}</span>
           </Link>
         ))}
       </div>
@@ -274,9 +266,9 @@ function Step4() {
         code={`# Fetch currently available analytical signals
 curl "http://localhost:3000/api/signals?symbol=BTCUSD&timeframe=H1"`}
       />
-      <div className="flex items-start gap-3 p-4 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] mt-2">
+      <div className="flex items-start gap-3 border-t border-[var(--border)] pt-4">
         <BarChart2 className="w-5 h-5 text-[var(--text-secondary)] flex-shrink-0 mt-0.5" />
-        <p className="text-sm text-[var(--text-secondary)]">
+        <p className="text-[var(--text-secondary)]">
           The Node runtime attempts its sync route on a nominal five-minute interval. Signal freshness is not
           guaranteed: cron authentication, process uptime, upstream data, and route failures can delay or empty the
           result. Modeled backtest results are not live trading performance.
@@ -297,17 +289,17 @@ function Step5({ stars }: { stars: number | null }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-[var(--text-secondary)]">
+      <p className="text-base text-[var(--text-secondary)]">
         If your health check and data-source fields look correct, you can share the repository using the factual draft
         below.
       </p>
 
       {/* GitHub Star CTA */}
-      <div className="p-4 rounded-lg bg-gradient-to-r from-emerald-500/10 to-emerald-600/5 border border-emerald-500/30">
+      <div className="border-y border-[var(--border)] py-4">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <p className="text-sm font-medium text-[var(--color-up)]">Star on GitHub</p>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            <p className="font-medium">Star on GitHub</p>
+            <p className="text-[var(--text-secondary)] mt-0.5">
               {stars === null ? 'Current star count unavailable' : `${stars} stars reported by the GitHub API`}
             </p>
           </div>
@@ -315,7 +307,7 @@ function Step5({ stars }: { stars: number | null }) {
             href="https://github.com/naimkatiman/tradeclaw"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--foreground)] hover:opacity-90 text-[var(--background)] font-semibold text-sm transition-colors"
+            className="premium-button-secondary"
           >
             <Star className="w-4 h-4" />
             Star on GitHub
@@ -325,15 +317,15 @@ function Step5({ stars }: { stars: number | null }) {
 
       {/* Share kit */}
       <div className="space-y-2">
-        <p className="text-sm font-medium text-[var(--text-secondary)]">Share your setup</p>
-        <div className="p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
-          <p className="text-xs font-mono text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap">{tweet}</p>
-          <div className="flex gap-2 mt-3">
+        <p className="font-medium">Share your setup</p>
+        <div className="lab-plate p-4">
+          <p className="whitespace-pre-wrap">{tweet}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
             <a
               href={tweetUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1d9bf0] hover:bg-[#1a8cd8] text-[var(--foreground)] text-xs font-medium transition-colors"
+              className="premium-button-secondary"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Tweet this
@@ -344,7 +336,7 @@ function Step5({ stars }: { stars: number | null }) {
                 setCopiedTweet(true);
                 setTimeout(() => setCopiedTweet(false), 2000);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--surface-raised)] hover:bg-zinc-600 text-[var(--text-secondary)] text-xs font-medium transition-colors"
+              className="premium-button-secondary"
             >
               {copiedTweet ? <Check className="w-3.5 h-3.5 text-[var(--color-up)]" /> : <Copy className="w-3.5 h-3.5" />}
               {copiedTweet ? 'Copied!' : 'Copy'}
@@ -353,7 +345,7 @@ function Step5({ stars }: { stars: number | null }) {
               href={redditUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-orange-600 hover:bg-orange-500 text-white text-xs font-medium transition-colors"
+              className="premium-button-secondary"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Reddit
@@ -362,27 +354,27 @@ function Step5({ stars }: { stars: number | null }) {
         </div>
       </div>
 
-      <div className="flex items-start gap-3 p-4 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+      <div className="flex items-start gap-3 border-t border-[var(--border)] pt-4">
         <Rocket className="w-5 h-5 text-[var(--text-secondary)] flex-shrink-0 mt-0.5" />
-        <p className="text-sm text-[var(--text-secondary)]">
+        <p className="text-[var(--text-secondary)]">
           Explore the full feature set:{' '}
-          <Link href="/dashboard" className="text-[var(--color-up)] hover:underline">
+          <Link href="/dashboard" className="text-link text-[var(--foreground)]">
             dashboard
           </Link>
           ,{' '}
-          <Link href="/plugins" className="text-[var(--color-up)] hover:underline">
+          <Link href="/plugins" className="text-link text-[var(--foreground)]">
             plugins
           </Link>
           ,{' '}
-          <Link href="/backtest" className="text-[var(--color-up)] hover:underline">
+          <Link href="/backtest" className="text-link text-[var(--foreground)]">
             backtest
           </Link>
           ,{' '}
-          <Link href="/api-docs" className="text-[var(--color-up)] hover:underline">
+          <Link href="/api-docs" className="text-link text-[var(--foreground)]">
             API docs
           </Link>
           , and{' '}
-          <Link href="/docs" className="text-[var(--color-up)] hover:underline">
+          <Link href="/docs" className="text-link text-[var(--foreground)]">
             full documentation
           </Link>
           .
@@ -393,11 +385,11 @@ function Step5({ stars }: { stars: number | null }) {
 }
 
 const STEPS_META = [
-  { icon: GitBranch, title: 'Clone Repository', subtitle: 'Get the code from GitHub' },
-  { icon: Settings, title: 'Configure', subtitle: 'Set required environment values' },
-  { icon: Play, title: 'Run', subtitle: 'Build and start TradeClaw locally' },
-  { icon: BarChart2, title: 'Inspect Data', subtitle: 'Check source quality and modeled outputs' },
-  { icon: Share2, title: 'Share', subtitle: 'Use factual public copy' },
+  { title: 'Clone Repository', subtitle: 'Get the code from GitHub' },
+  { title: 'Configure', subtitle: 'Set required environment values' },
+  { title: 'Run', subtitle: 'Build and start TradeClaw locally' },
+  { title: 'Inspect Data', subtitle: 'Check source quality and modeled outputs' },
+  { title: 'Share', subtitle: 'Use factual public copy' },
 ];
 
 export default function StartClient() {
@@ -486,42 +478,36 @@ export default function StartClient() {
   ];
 
   const current = STEPS_META[currentStep];
-  const StepIcon = current.icon;
   const isLast = currentStep === STEPS_META.length - 1;
-  const progressPct = ((currentStep + 1) / STEPS_META.length) * 100;
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
-      <div className="max-w-5xl mx-auto px-4 py-10 md:py-16">
+      <div className="mx-auto max-w-5xl px-4 pb-16 pt-24 sm:px-6">
         {/* Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-emerald-500/10 border border-emerald-500/20 text-xs text-[var(--color-up)] mb-4">
-            <Rocket className="w-3.5 h-3.5" />
-            Setup Guide
-          </div>
-          <h1 className="text-3xl md:text-4xl font-semibold text-[var(--foreground)] mb-2">Get Started with TradeClaw</h1>
-          <p className="text-[var(--text-secondary)] text-lg">
+        <div className="mb-10">
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Get Started with TradeClaw</h1>
+          <p className="mt-3 text-lg text-[var(--text-secondary)]">
             Build a self-hosted market-analysis instance and verify its data sources
           </p>
         </div>
 
         {/* Resume banner */}
         {isResuming && (
-          <div className="mb-6 p-4 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
+          <div className="note mb-8 flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
             <div>
               <p className="text-sm font-medium text-[var(--foreground)]">You were in the middle of setup</p>
-              <p className="text-xs text-[var(--text-secondary)]">Continue where you left off?</p>
+              <p className="text-[var(--text-secondary)]">Continue where you left off?</p>
             </div>
             <div className="flex gap-2">
               <button
                 onClick={handleResume}
-                className="px-3 py-1.5 rounded bg-[var(--foreground)] hover:opacity-90 text-[var(--background)] text-sm font-medium transition-colors"
+                className="premium-button-primary"
               >
                 Resume
               </button>
               <button
                 onClick={handleStartFresh}
-                className="px-3 py-1.5 rounded bg-[var(--surface-raised)] hover:bg-zinc-600 text-[var(--text-secondary)] text-sm transition-colors"
+                className="premium-button-secondary"
               >
                 Start fresh
               </button>
@@ -529,159 +515,83 @@ export default function StartClient() {
           </div>
         )}
 
-        <div className="flex flex-col md:flex-row gap-6">
-          {/* Left sidebar — checklist (desktop) */}
-          <div className="hidden md:block w-56 flex-shrink-0">
-            <div className="sticky top-8 p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border)]">
-              <p className="text-xs font-semibold text-[var(--text-secondary)] mb-4">Steps</p>
-              <div className="space-y-1">
-                {STEPS_META.map((step, i) => {
-                  const isCompleted = completedSteps.includes(i);
-                  const isCurrent = currentStep === i;
-                  return (
+        <div className="grid gap-x-14 gap-y-8 md:grid-cols-[14rem_minmax(0,1fr)]">
+          {/* Steps: a list on desktop, five numbered tabs on phones */}
+          <nav aria-label="Steps" className="md:sticky md:top-24 md:self-start">
+            <p className="mb-2 text-[var(--text-secondary)]">
+              Step {currentStep + 1} of {STEPS_META.length}
+              <span className="md:hidden">. Verify before continuing</span>
+            </p>
+            <ol className="grid grid-cols-5 gap-1 md:block md:border-t md:border-[var(--border-strong)]">
+              {STEPS_META.map((step, i) => {
+                const isCompleted = completedSteps.includes(i);
+                const isCurrent = currentStep === i;
+                return (
+                  <li key={step.title} className="md:border-b md:border-[var(--border)]">
                     <button
-                      key={i}
+                      type="button"
                       onClick={() => setCurrentStep(i)}
-                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors ${
-                        isCurrent ? 'bg-emerald-500/15 border border-emerald-500/30' : 'hover:bg-[var(--surface-raised)]'
+                      aria-current={isCurrent ? 'step' : undefined}
+                      aria-label={`Step ${i + 1}: ${step.title}${isCompleted ? ', done' : ''}`}
+                      className={`flex min-h-11 w-full items-center justify-center gap-3 border-t-2 md:justify-start md:border-s-2 md:border-t-0 md:ps-3 ${
+                        isCurrent
+                          ? 'border-[var(--brand)] font-semibold'
+                          : 'border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--foreground)] md:border-transparent'
                       }`}
                     >
-                      <div className="flex-shrink-0">
-                        {isCompleted ? (
-                          <CheckCircle className="w-4 h-4 text-[var(--color-up)]" />
-                        ) : (
-                          <Circle className={`w-4 h-4 ${isCurrent ? 'text-[var(--color-up)]' : 'text-[var(--text-secondary)]'}`} />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p
-                          className={`text-xs font-medium truncate ${isCurrent ? 'text-[var(--color-up)]' : isCompleted ? 'text-[var(--text-secondary)]' : 'text-[var(--text-secondary)]'}`}
-                        >
-                          {step.title}
-                        </p>
-                        <p className="text-xs text-[var(--text-secondary)] mt-0.5">Step {i + 1}</p>
-                      </div>
+                      <span className="tabular-nums">{i + 1}</span>
+                      <span className="hidden md:inline">{step.title}</span>
+                      {isCompleted && <Check className="h-4 w-4 md:ms-auto" aria-hidden="true" />}
                     </button>
-                  );
-                })}
-              </div>
-              <div className="mt-4 pt-4 border-t border-[var(--border)]">
-                <p className="text-xs text-[var(--text-secondary)] mb-1.5">Overall progress</p>
-                <div className="w-full h-1.5 bg-[var(--surface-raised)] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
-                <p className="text-xs text-[var(--text-secondary)] mt-1">
-                  {currentStep + 1} of {STEPS_META.length}
-                </p>
-              </div>
-            </div>
-          </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
 
-          {/* Main content */}
-          <div className="flex-1 min-w-0">
-            {/* Mobile step indicator */}
-            <div className="md:hidden mb-4 p-3 rounded-lg bg-[var(--bg-card)] border border-[var(--border)]">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs text-[var(--text-secondary)]">
-                  Step {currentStep + 1} of {STEPS_META.length}
-                </p>
-                <p className="text-xs text-[var(--text-secondary)]">Verify before continuing</p>
-              </div>
-              <div className="flex gap-1">
-                {STEPS_META.map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setCurrentStep(i)}
-                    className={`flex-1 h-1.5 rounded-full transition-colors ${
-                      i <= currentStep ? 'bg-emerald-500' : 'bg-[var(--surface-raised)]'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
+          <div className="min-w-0">
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{current.title}</h2>
+            <p className="mb-5 text-lg text-[var(--text-secondary)]">{current.subtitle}</p>
 
-            {/* Step card */}
-            <div className="rounded-xl bg-[var(--bg-card)] border border-[var(--border)] overflow-hidden">
-              {/* Step header */}
-              <div className="px-6 py-5 border-b border-[var(--border)] bg-[var(--bg-card)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
-                    <StepIcon className="w-5 h-5 text-[var(--color-up)]" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-semibold text-[var(--foreground)]">{current.title}</h2>
-                    <p className="text-sm text-[var(--text-secondary)]">{current.subtitle}</p>
-                  </div>
-                </div>
-              </div>
+            {stepComponents[currentStep]}
 
-              {/* Step content */}
-              <div className="px-6 py-6">{stepComponents[currentStep]}</div>
-
-              {/* Navigation */}
-              <div className="px-6 py-4 border-t border-[var(--border)] flex items-center justify-between gap-4">
-                <button
-                  onClick={() => goToStep(currentStep - 1)}
-                  disabled={currentStep === 0}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--surface-raised)] hover:bg-[var(--surface-raised)] text-[var(--text-secondary)] text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  Back
+            <div className="mt-8 flex items-center justify-between gap-4 border-t border-[var(--border)] pt-5">
+              <button
+                type="button"
+                onClick={() => goToStep(currentStep - 1)}
+                disabled={currentStep === 0}
+                className="premium-button-secondary disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Back
+              </button>
+              {isLast ? (
+                <Link href="/dashboard" className="premium-button-primary">
+                  Open Dashboard
+                  <ChevronRight className="h-4 w-4" />
+                </Link>
+              ) : (
+                <button type="button" onClick={() => goToStep(currentStep + 1)} className="premium-button-primary">
+                  Next Step
+                  <ChevronRight className="h-4 w-4" />
                 </button>
-                <div className="flex items-center gap-1.5">
-                  {STEPS_META.map((_, i) => (
-                    <div
-                      key={i}
-                      className={`w-2 h-2 rounded-full transition-colors ${
-                        i === currentStep
-                          ? 'bg-emerald-400'
-                          : completedSteps.includes(i)
-                            ? 'bg-emerald-600'
-                            : 'bg-[var(--surface-raised)]'
-                      }`}
-                    />
-                  ))}
-                </div>
-                {isLast ? (
-                  <Link
-                    href="/dashboard"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--foreground)] hover:opacity-90 text-[var(--background)] text-sm font-semibold transition-colors"
-                  >
-                    Open Dashboard
-                    <ChevronRight className="w-4 h-4" />
-                  </Link>
-                ) : (
-                  <button
-                    onClick={() => goToStep(currentStep + 1)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--foreground)] hover:opacity-90 text-[var(--background)] text-sm font-semibold transition-colors"
-                  >
-                    Next Step
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
+              )}
             </div>
 
             {/* Bottom links */}
-            <div className="mt-6 flex flex-wrap gap-4 justify-center text-sm text-[var(--text-secondary)]">
-              <Link href="/docs" className="hover:text-[var(--text-secondary)] transition-colors flex items-center gap-1">
-                <ExternalLink className="w-3.5 h-3.5" />
+            <div className="mt-6 flex flex-wrap gap-x-6">
+              <Link href="/docs" className="text-link inline-flex min-h-11 items-center">
                 Full documentation
               </Link>
-              <Link href="/api-docs" className="hover:text-[var(--text-secondary)] transition-colors flex items-center gap-1">
-                <ExternalLink className="w-3.5 h-3.5" />
+              <Link href="/api-docs" className="text-link inline-flex min-h-11 items-center">
                 API reference
               </Link>
               <a
                 href="https://github.com/naimkatiman/tradeclaw/discussions"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[var(--text-secondary)] transition-colors flex items-center gap-1"
+                className="text-link inline-flex min-h-11 items-center"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
                 GitHub Discussions
               </a>
             </div>

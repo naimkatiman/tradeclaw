@@ -14,9 +14,9 @@ export default function InstallationPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-[var(--color-up)] font-medium mb-2">Getting Started</p>
+        <p className="mb-1 text-[var(--text-secondary)]">Getting Started</p>
         <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Installation</h1>
-        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           TradeClaw runs anywhere Node.js 22 and Docker are available. The recommended
           path is Docker Compose — it brings up the app, scanner, database, and cache
           with a single command.
@@ -34,7 +34,7 @@ export default function InstallationPage() {
             { name: 'PostgreSQL 16', desc: 'Provided by Docker Compose', required: false },
           ].map(item => (
             <div key={item.name} className="flex items-start gap-3 p-4 rounded-xl border border-[var(--border)]">
-              <span className={`mt-0.5 w-2 h-2 rounded-full shrink-0 ${item.required ? 'bg-emerald-400' : 'bg-zinc-600'}`} />
+              <span className={`mt-0.5 w-2 h-2 rounded-full shrink-0 ${item.required ? 'bg-[var(--brand)]' : 'bg-zinc-600'}`} />
               <div>
                 <p className="text-sm font-medium text-[var(--foreground)]">{item.name}</p>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">{item.desc}</p>
@@ -65,7 +65,7 @@ cp apps/web/.env.example apps/web/.env.local`}
 
         <h3 className="text-base font-semibold text-[var(--foreground)] mt-6 mb-2">2. Edit .env.local</h3>
         <p className="text-sm text-[var(--text-secondary)] mb-3">
-          At minimum, set <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">NEXT_PUBLIC_BASE_URL</code> to your domain or <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">http://localhost:3000</code>.
+          At minimum, set <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">NEXT_PUBLIC_BASE_URL</code> to your domain or <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">http://localhost:3000</code>.
           All other variables are optional for a basic run.
         </p>
 
@@ -162,24 +162,24 @@ volumes:
         </p>
         <ol className="space-y-3 text-sm text-[var(--text-secondary)]">
           <li className="flex gap-3">
-            <span className="text-[var(--color-up)] font-mono font-semibold shrink-0">1.</span>
-            Fork the <a href="https://github.com/naimkatiman/tradeclaw" className="text-[var(--color-up)] hover:underline" target="_blank" rel="noopener noreferrer">tradeclaw repo</a> to your GitHub account.
+            <span className="text-[var(--foreground)] font-mono font-semibold shrink-0">1.</span>
+            Fork the <a href="https://github.com/naimkatiman/tradeclaw" className="text-link text-[var(--foreground)]" target="_blank" rel="noopener noreferrer">tradeclaw repo</a> to your GitHub account.
           </li>
           <li className="flex gap-3">
-            <span className="text-[var(--color-up)] font-mono font-semibold shrink-0">2.</span>
+            <span className="text-[var(--foreground)] font-mono font-semibold shrink-0">2.</span>
             Create a new Railway project and choose <strong className="text-[var(--foreground)]">&quot;Deploy from GitHub repo&quot;</strong>.
           </li>
           <li className="flex gap-3">
-            <span className="text-[var(--color-up)] font-mono font-semibold shrink-0">3.</span>
+            <span className="text-[var(--foreground)] font-mono font-semibold shrink-0">3.</span>
             Add a <strong className="text-[var(--foreground)]">PostgreSQL</strong> and <strong className="text-[var(--foreground)]">Redis</strong> plugin from the Railway dashboard.
           </li>
           <li className="flex gap-3">
-            <span className="text-[var(--color-up)] font-mono font-semibold shrink-0">4.</span>
-            Set environment variables in Railway&apos;s Variables panel (see <a href="/docs/configuration" className="text-[var(--color-up)] hover:underline">Configuration</a>).
+            <span className="text-[var(--foreground)] font-mono font-semibold shrink-0">4.</span>
+            Set environment variables in Railway&apos;s Variables panel (see <a href="/docs/configuration" className="text-link text-[var(--foreground)]">Configuration</a>).
           </li>
           <li className="flex gap-3">
-            <span className="text-[var(--color-up)] font-mono font-semibold shrink-0">5.</span>
-            Railway injects <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1 py-0.5 rounded text-xs">DATABASE_URL</code> and <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1 py-0.5 rounded text-xs">REDIS_URL</code> automatically from the plugins.
+            <span className="text-[var(--foreground)] font-mono font-semibold shrink-0">5.</span>
+            Railway injects <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1 py-0.5 rounded text-xs">DATABASE_URL</code> and <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1 py-0.5 rounded text-xs">REDIS_URL</code> automatically from the plugins.
           </li>
         </ol>
       </section>
@@ -187,7 +187,7 @@ volumes:
       {/* Option 3: Vercel */}
       <section className="mb-12">
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-2">Option 3 — Vercel</h2>
-        <div className="rounded-xl border border-[var(--border)] bg-zinc-500/5 p-4 mb-5">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-inset)] p-4 mb-5">
           <p className="text-sm text-[var(--text-secondary)]">
             <strong>Note:</strong> Vercel is serverless — the background scanner service won&apos;t run continuously.
             Signals update only on API request. For live scanning, use Docker or Railway.
@@ -231,7 +231,7 @@ pnpm --filter web dev
 pnpm --filter scanner dev`}
         />
         <p className="text-sm text-[var(--text-secondary)] mt-3">
-          The dev server runs at <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">http://localhost:3000</code> with
+          The dev server runs at <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">http://localhost:3000</code> with
           hot-reload via Turbopack.
         </p>
       </section>

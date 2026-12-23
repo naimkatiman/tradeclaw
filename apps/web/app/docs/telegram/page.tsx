@@ -14,9 +14,9 @@ export default function TelegramPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-[var(--color-up)] font-medium mb-2">Integrations</p>
+        <p className="mb-1 text-[var(--text-secondary)]">Integrations</p>
         <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Telegram Bot</h1>
-        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           TradeClaw ships with a production-ready Telegram bot. Subscribers receive formatted
           signal alerts the moment they are generated — with entry, TP levels, SL, and a
           confidence badge. Setup takes under five minutes.
@@ -45,8 +45,8 @@ export default function TelegramPage() {
             },
           ].map(s => (
             <div key={s.step} className="flex gap-4 p-4 rounded-xl border border-[var(--border)]">
-              <div className="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center shrink-0 mt-0.5">
-                <span className="text-xs font-semibold text-[var(--color-up)]">{s.step}</span>
+              <div className="w-7 h-7 rounded-full bg-[var(--surface-inset)] border border-[var(--border)] flex items-center justify-center shrink-0 mt-0.5">
+                <span className="text-xs font-semibold text-[var(--foreground)]">{s.step}</span>
               </div>
               <div>
                 <p className="text-sm font-medium text-[var(--foreground)] mb-1">{s.title}</p>
@@ -63,7 +63,7 @@ export default function TelegramPage() {
   -d '{"url":"https://your-instance.com/api/telegram/webhook","allowed_updates":["message"]}'`}
         />
         <p className="text-xs text-[var(--text-secondary)] mt-3 leading-relaxed">
-          Only <code className="text-[var(--color-up)]">message</code> updates are needed — the bot
+          Only <code className="text-[var(--foreground)]">message</code> updates are needed — the bot
           handles commands (/start, /subscribe, /signals, …) and broadcasts to the public
           channel. There are no gated groups and no join approvals.
         </p>
@@ -88,7 +88,7 @@ export default function TelegramPage() {
                 { key: 'TELEGRAM_ADMIN_CHAT_ID', req: false, desc: 'Chat ID that receives error notifications' },
               ].map(row => (
                 <tr key={row.key} className="border-b border-[var(--border)] last:border-0">
-                  <td className="px-4 py-3 text-sm font-mono text-[var(--color-up)]">{row.key}</td>
+                  <td className="px-4 py-3 text-sm font-mono text-[var(--foreground)]">{row.key}</td>
                   <td className="px-4 py-3 text-sm">
                     {row.req
                       ? <span className="text-xs font-medium text-[var(--color-down)] bg-rose-500/10 border border-rose-500/15 px-2 py-0.5 rounded">Required</span>
@@ -127,7 +127,7 @@ TELEGRAM_ADMIN_CHAT_ID=123456789`}
             { cmd: '/help', desc: 'Show the full command reference and support link.' },
           ].map(c => (
             <div key={c.cmd} className="flex gap-4 p-3 rounded-xl border border-[var(--border)]">
-              <code className="text-sm font-mono text-[var(--color-up)] shrink-0 w-28">{c.cmd}</code>
+              <code className="text-sm font-mono text-[var(--foreground)] shrink-0 w-28">{c.cmd}</code>
               <p className="text-sm text-[var(--text-secondary)]">{c.desc}</p>
             </div>
           ))}
@@ -139,7 +139,7 @@ TELEGRAM_ADMIN_CHAT_ID=123456789`}
         <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Subscriber Filtering</h2>
         <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           Each subscriber can configure filters so they only receive relevant alerts.
-          Filters are set via <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">/settings</code> or
+          Filters are set via <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">/settings</code> or
           by calling the API directly.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
@@ -168,7 +168,7 @@ TELEGRAM_ADMIN_CHAT_ID=123456789`}
           ].map(ep => (
             <div key={ep.path} className="p-4 border-b border-[var(--border)] last:border-0">
               <div className="flex items-center gap-2.5 mb-1">
-                <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border shrink-0 ${ep.method === 'GET' ? 'bg-emerald-500/15 text-[var(--color-up)] border-emerald-500/25' : 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]'}`}>
+                <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border shrink-0 ${ep.method === 'GET' ? 'bg-[var(--surface-inset)] text-[var(--foreground)] border-[var(--border)]' : 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]'}`}>
                   {ep.method}
                 </span>
                 <code className="text-sm font-mono text-[var(--foreground)]">{ep.path}</code>
@@ -241,7 +241,7 @@ _Generated at 14:30 UTC_`}
                 { key: 'CRON_SECRET', req: false, desc: 'Bearer token for cron auth — Vercel sets this automatically' },
               ].map(row => (
                 <tr key={row.key} className="border-b border-[var(--border)] last:border-0">
-                  <td className="px-4 py-3 text-sm font-mono text-[var(--color-up)]">{row.key}</td>
+                  <td className="px-4 py-3 text-sm font-mono text-[var(--foreground)]">{row.key}</td>
                   <td className="px-4 py-3 text-sm">
                     {row.req
                       ? <span className="text-xs font-medium text-[var(--color-down)] bg-rose-500/10 border border-rose-500/15 px-2 py-0.5 rounded">Required</span>
@@ -273,8 +273,8 @@ _Generated at 14:30 UTC_`}
             },
           ].map(s => (
             <div key={s.step} className="flex gap-4 p-4 rounded-xl border border-[var(--border)]">
-              <div className="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center shrink-0 mt-0.5">
-                <span className="text-xs font-semibold text-[var(--color-up)]">{s.step}</span>
+              <div className="w-7 h-7 rounded-full bg-[var(--surface-inset)] border border-[var(--border)] flex items-center justify-center shrink-0 mt-0.5">
+                <span className="text-xs font-semibold text-[var(--foreground)]">{s.step}</span>
               </div>
               <div>
                 <p className="text-sm font-medium text-[var(--foreground)] mb-1">{s.title}</p>
@@ -300,7 +300,7 @@ _Generated at 14:30 UTC_`}
           ].map(ep => (
             <div key={ep.path + ep.method} className="p-4 border-b border-[var(--border)] last:border-0">
               <div className="flex items-center gap-2.5 mb-1">
-                <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border shrink-0 ${ep.method === 'GET' ? 'bg-emerald-500/15 text-[var(--color-up)] border-emerald-500/25' : 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]'}`}>
+                <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border shrink-0 ${ep.method === 'GET' ? 'bg-[var(--surface-inset)] text-[var(--foreground)] border-[var(--border)]' : 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]'}`}>
                   {ep.method}
                 </span>
                 <code className="text-sm font-mono text-[var(--foreground)]">{ep.path}</code>
@@ -313,7 +313,7 @@ _Generated at 14:30 UTC_`}
         <div className="mt-4 rounded-xl border border-[var(--border)] p-4">
           <p className="text-sm font-medium text-[var(--text-secondary)] mb-2">Vercel Cron Schedule</p>
           <p className="text-sm text-[var(--text-secondary)]">
-            The broadcast runs on the schedule <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">0 */4 * * *</code> (every
+            The broadcast runs on the schedule <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">0 */4 * * *</code> (every
             4 hours at minute 0). You can also trigger it manually from the /telegram settings
             page or by calling POST /api/telegram/broadcast.
           </p>
