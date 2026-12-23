@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { Navbar } from '../components/navbar';
-import { EditorialHeroArt } from '../../components/editorial-hero-art';
 import {
   SYSTEMATIC_RESEARCH_INTAKE,
   summarizeResearchIntake,
@@ -443,7 +442,7 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 text-[13px] text-[var(--text-secondary)] underline decoration-[var(--border)] underline-offset-4 transition-colors duration-200 hover:text-[var(--foreground)]"
+      className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] underline decoration-[var(--border)] underline-offset-4 transition-colors duration-200 hover:text-[var(--foreground)]"
     >
       {children}
       <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="opacity-60">
@@ -459,24 +458,24 @@ function KillLedgerEntry({ entry }: { entry: KillEntry }) {
     <section className="reveal py-12 first:pt-0" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <div>
-          <p className="font-mono text-[11px] text-[var(--text-secondary)]">{entry.ref}</p>
-          <h2 id={headingId} className="font-display mt-1 text-2xl font-bold uppercase leading-none tracking-tight sm:text-3xl">
+          <p className="font-mono text-xs text-[var(--text-secondary)]">{entry.ref}</p>
+          <h2 id={headingId} className="mt-1 text-2xl font-semibold leading-none tracking-tight sm:text-3xl">
             {entry.family}
           </h2>
         </div>
-        <span className={`font-display text-sm font-bold uppercase tracking-wide ${toneClass(entry.stampTone ?? 'down')}`}>
+        <span className={`text-sm font-semibold ${toneClass(entry.stampTone ?? 'down')}`}>
           {entry.stamp}
         </span>
       </div>
 
       <div className="mt-7 grid gap-x-12 gap-y-8 lg:grid-cols-[1.35fr_1fr]">
         <div className="max-w-prose">
-          <p className="text-[15px] leading-relaxed text-[var(--foreground)]">{entry.hypothesis}</p>
-          <p className="mt-4 text-[15px] leading-relaxed text-[var(--text-secondary)]">{entry.reading}</p>
+          <p className="text-sm leading-relaxed text-[var(--foreground)]">{entry.hypothesis}</p>
+          <p className="mt-4 text-sm leading-relaxed text-[var(--text-secondary)]">{entry.reading}</p>
         </div>
 
         <div className="flex flex-col gap-6">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 font-mono text-[11px] leading-relaxed">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 font-mono text-xs leading-relaxed">
             {entry.spec.map((line) => (
               <div key={line.label} className="contents">
                 <dt className="text-[var(--text-secondary)]">{line.label}</dt>
@@ -488,12 +487,12 @@ function KillLedgerEntry({ entry }: { entry: KillEntry }) {
           <div className="flex flex-col gap-4">
             {entry.results.map((block) => (
               <div key={block.caption}>
-                <p className="text-[12px] font-medium text-[var(--text-secondary)]">{block.caption}</p>
+                <p className="text-xs font-medium text-[var(--text-secondary)]">{block.caption}</p>
                 <dl className="mt-2 divide-y divide-[var(--border)] border-y border-[var(--border)]">
                   {block.rows.map((row) => (
                     <div key={row.label} className="flex flex-col items-start gap-1 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                      <dt className="text-[13px] text-[var(--text-secondary)]">{row.label}</dt>
-                      <dd className={`min-w-0 max-w-full break-words font-mono text-[13px] tabular-nums sm:shrink-0 sm:text-right ${toneClass(row.tone)}`}>{row.value}</dd>
+                      <dt className="text-xs text-[var(--text-secondary)]">{row.label}</dt>
+                      <dd className={`min-w-0 max-w-full break-words font-mono text-xs tabular-nums sm:shrink-0 sm:text-right ${toneClass(row.tone)}`}>{row.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -523,15 +522,15 @@ export default function ResearchPage() {
           {/* Intro */}
           <header className="grid items-center gap-8 pb-14 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
+              <p className="font-mono text-xs text-[var(--text-secondary)]">
                 Recorded results, including failures
               </p>
-              <h1 className="font-display mt-4 text-[clamp(2.25rem,5vw,3.75rem)] font-bold uppercase leading-[0.95] tracking-tight">
+              <h1 className="mt-4 text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[0.95] tracking-tight">
                 What we tested
                 <br />
                 and learned
               </h1>
-              <p className="mt-6 max-w-prose text-[15px] leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-6 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
                 Each entry records its study specification, modeled cost assumptions, benchmark, and, where
                 one was defined, its deployment gate. The first five studies did not clear their deployment
                 gates. A sixth, slow daily sandbox produced a narrower result: one vol-targeted 50/50 portfolio
@@ -541,7 +540,7 @@ export default function ResearchPage() {
                 directional hypotheses, then refuted both. An eighth pre-registered the exact D1 slow-gate build
                 before evaluating it; that rule passed its frozen historical build gate and remains simulated-only.
               </p>
-              <p className="mt-4 max-w-prose text-[13px] leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-4 max-w-prose text-xs leading-relaxed text-[var(--text-secondary)]">
                 Each entry links its committed machine-readable artifact and the final verdict memo. The
                 registered experiment ledger is the{' '}
                 <ExternalLink href={REGISTRY_URL}>append-only experiment registry</ExternalLink>. The live
@@ -556,26 +555,22 @@ export default function ResearchPage() {
                 .
               </p>
             </div>
-            <EditorialHeroArt
-              src="/brand/editorial/tradeclaw-research-gate-v1.webp"
-              testId="research-hero-art"
-            />
           </header>
 
           <section
             className="reveal border-y border-[var(--border)] py-10"
             aria-labelledby="systematic-catalog-intake"
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
+            <p className="font-mono text-xs text-[var(--text-secondary)]">
               Pinned external discovery source
             </p>
             <h2
               id="systematic-catalog-intake"
-              className="font-display mt-3 text-2xl font-bold uppercase leading-none tracking-tight sm:text-3xl"
+              className="mt-3 text-2xl font-semibold leading-none tracking-tight sm:text-3xl"
             >
               Systematic catalog intake
             </h2>
-            <p className="mt-5 max-w-prose text-[15px] leading-relaxed text-[var(--foreground)]">
+            <p className="mt-5 max-w-prose text-sm leading-relaxed text-[var(--foreground)]">
               We pinned all {SYSTEMATIC_INTAKE_SUMMARY.total} candidates from the source catalog in its
               original order: {SYSTEMATIC_INTAKE_SUMMARY.discovered} remain untouched discoveries,{' '}
               {SYSTEMATIC_INTAKE_SUMMARY.sourceAudited} stopped at source audit, and{' '}
@@ -584,7 +579,7 @@ export default function ResearchPage() {
               {SYSTEMATIC_INTAKE_SUMMARY.inconclusive} is QA-only and inconclusive. None passed into
               prospective review.
             </p>
-            <p className="mt-4 max-w-prose text-[14px] leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-4 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
               Upstream Sharpe, t-statistic, volatility, and years remain gross, discovery-only metadata;
               they are not TradeClaw performance. A source-audit no-go is a feasibility decision, not a local performance failure.
               Completed overlays retain costs, holdouts, QA, and failure reasons without granting publication or trading authority.
@@ -592,7 +587,7 @@ export default function ResearchPage() {
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Raw JSON intentionally bypasses app-page routing. */}
             <a
               href="/api/research/intake"
-              className="mt-6 inline-flex rounded-[var(--radius-pill)] border border-[var(--border)] px-5 py-2.5 font-mono text-[13px] font-semibold text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 transition-colors duration-200 hover:decoration-[var(--foreground)]"
+              className="mt-6 inline-flex rounded-[var(--radius-pill)] border border-[var(--border)] px-5 py-2.5 font-mono text-xs font-semibold text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 transition-colors duration-200 hover:decoration-[var(--foreground)]"
             >
               Inspect all {SYSTEMATIC_INTAKE_SUMMARY.total} records as JSON
             </a>
@@ -607,16 +602,16 @@ export default function ResearchPage() {
 
           {/* Close: what survived */}
           <section className="reveal border-t border-[var(--border)] py-14" aria-labelledby="what-survived">
-            <h2 id="what-survived" className="font-display text-2xl font-bold uppercase leading-none tracking-tight sm:text-3xl">
+            <h2 id="what-survived" className="text-2xl font-semibold leading-none tracking-tight sm:text-3xl">
               What survived
             </h2>
-            <p className="mt-6 max-w-prose text-[15px] leading-relaxed text-[var(--foreground)]">
+            <p className="mt-6 max-w-prose text-sm leading-relaxed text-[var(--foreground)]">
               A narrow modeled result did. The 50/50 vol-targeted portfolio did not beat buy-and-hold on
               CAGR: 22.8% versus 28.1%. It did improve modeled Calmar from 0.32 to 0.61 and Sharpe from
               0.71 to 0.87, while modeled max drawdown fell from 86.5% to 37.4%. HMM sizing failed: its
               full-window portfolio Calmar was 0.21, below buy-and-hold at 0.32.
             </p>
-            <p className="mt-4 max-w-prose text-[15px] leading-relaxed text-[var(--foreground)]">
+            <p className="mt-4 max-w-prose text-sm leading-relaxed text-[var(--foreground)]">
               The live-record study added a second survivor, a mechanism rather than a strategy. Modeled cost
               per trade is round-trip cost divided by stop width, so the gross return needed to break even
               falls from 0.5113R at the published stop width to 0.1023R at five times wider. That rescales
@@ -625,20 +620,20 @@ export default function ResearchPage() {
               survive: no regime bucket was net-positive, and flipping every signal produced a 62.6% win rate
               that still lost more, −0.5207R against −0.5019R.
             </p>
-            <p className="mt-4 max-w-prose text-[15px] leading-relaxed text-[var(--foreground)]">
+            <p className="mt-4 max-w-prose text-sm leading-relaxed text-[var(--foreground)]">
               The pre-registered D1 build validation added a third narrow result. Its fixed 50/50 BTC/ETH
               slow-gate portfolio returned a modeled +636.83% against +239.12% for identically costed
               buy-and-hold, with Calmar 0.449 against 0.168. It cleared the registered continuous-state fold
               rule exactly 3/4, while transition reconciliation, lookahead, cadence, cost-risk, and frequency
               gates all passed.
             </p>
-            <p className="mt-4 max-w-prose text-[15px] leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-4 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
               That changes the research record and permits a fail-closed simulated lane, not deployment. The
               slow-gate results are historical OHLCV simulations with modeled costs: they are not live
               performance, not broker fills, and not a trading recommendation. Activation remains separately
               gated and unapproved. No live strategy selection or allocation changed.
             </p>
-            <nav className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-[15px]" aria-label="Related pages">
+            <nav className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm" aria-label="Related pages">
               <a href="/methodology" className="font-medium text-[var(--text-secondary)] underline decoration-[var(--border)] underline-offset-4 transition-colors duration-200 hover:text-[var(--foreground)]">
                 How we measure
               </a>

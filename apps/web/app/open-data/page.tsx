@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { Navbar } from '../components/navbar';
-import { EditorialHeroArt } from '../../components/editorial-hero-art';
 import { EXPERIMENT_SHELF } from '../../lib/strategy-study-catalog';
 
 /**
@@ -148,7 +147,7 @@ const ENDPOINTS: Endpoint[] = [
 
 function Kicker({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
+    <p className="font-mono text-xs text-[var(--text-secondary)]">
       {children}
     </p>
   );
@@ -158,7 +157,7 @@ function SectionHeading({ id, children }: { id: string; children: React.ReactNod
   return (
     <h2
       id={id}
-      className="font-display text-[clamp(1.35rem,3vw,2rem)] font-bold uppercase leading-[1] tracking-tight"
+      className="text-[clamp(1.35rem,3vw,2rem)] font-semibold leading-[1] tracking-tight"
     >
       {children}
     </h2>
@@ -168,7 +167,7 @@ function SectionHeading({ id, children }: { id: string; children: React.ReactNod
 function CodeBlock({ children }: { children: string }) {
   return (
     <div className="overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--glass-bg)]">
-      <pre className="p-4 font-mono text-[13px] leading-relaxed text-[var(--foreground)]">
+      <pre className="p-4 font-mono text-xs leading-relaxed text-[var(--foreground)]">
         <code>{children}</code>
       </pre>
     </div>
@@ -179,14 +178,14 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
   return (
     <article className="py-7">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+        <span className="font-mono text-xs font-semibold text-[var(--text-secondary)]">
           {ep.method}
         </span>
         <code className="font-mono text-sm font-semibold text-[var(--foreground)] break-all">
           {ep.path}
         </code>
         {ep.headline && (
-          <span className="rounded-[var(--radius-pill)] border border-[var(--border)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+          <span className="rounded-[var(--radius-pill)] border border-[var(--border)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
             new
           </span>
         )}
@@ -198,7 +197,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
 
       <dl className="mt-4 space-y-1.5">
         {ep.params.map((p) => (
-          <div key={p.name} className="flex flex-wrap items-baseline gap-x-2 text-[13px] leading-relaxed">
+          <div key={p.name} className="flex flex-wrap items-baseline gap-x-2 text-xs leading-relaxed">
             <dt className="font-mono text-[var(--foreground)]">
               {p.name}
               {p.values ? (
@@ -210,11 +209,11 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
         ))}
       </dl>
 
-      <p className="mt-4 text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+      <p className="mt-4 text-xs text-[var(--text-secondary)]">
         Response shape
       </p>
       <div className="mt-1.5 overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--glass-bg)]">
-        <pre className="p-3 font-mono text-[12px] leading-relaxed text-[var(--text-secondary)]">
+        <pre className="p-3 font-mono text-xs leading-relaxed text-[var(--text-secondary)]">
           <code>{ep.shape}</code>
         </pre>
       </div>
@@ -225,7 +224,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
 
       {ep.altCurl && (
         <div className="mt-3">
-          <p className="mb-1.5 text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+          <p className="mb-1.5 text-xs text-[var(--text-secondary)]">
             {ep.altCurl.label}
           </p>
           <CodeBlock>{ep.altCurl.command}</CodeBlock>
@@ -233,7 +232,7 @@ function EndpointRow({ ep }: { ep: Endpoint }) {
       )}
 
       {ep.rendered && (
-        <p className="mt-3 text-[13px] text-[var(--text-secondary)]">
+        <p className="mt-3 text-xs text-[var(--text-secondary)]">
           Rendered on{' '}
           <a
             href={ep.rendered.href}
@@ -290,7 +289,7 @@ export default function OpenDataPage() {
           <header className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div>
               <Kicker>Public evidence archive</Kicker>
-              <h1 className="mt-4 font-display text-[clamp(2.25rem,5vw,3.75rem)] font-bold uppercase leading-[0.95] tracking-tight">
+              <h1 className="mt-4 text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[0.95] tracking-tight">
                 Every number here
                 <br />
                 is an endpoint
@@ -317,10 +316,6 @@ export default function OpenDataPage() {
                 <code className="font-mono text-[var(--foreground)]">https://tradeclaw.win</code>.
               </p>
             </div>
-            <EditorialHeroArt
-              src="/brand/editorial/tradeclaw-open-data-aperture-v1.webp"
-              testId="open-data-hero-art"
-            />
           </header>
 
           {/* Endpoints */}
@@ -368,7 +363,7 @@ export default function OpenDataPage() {
                   <code className="min-w-0 break-all font-mono text-sm font-semibold text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 group-hover:decoration-[var(--foreground)]">
                     data/signal-log.json
                   </code>
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  <span className="font-mono text-xs text-[var(--text-secondary)]">
                     timestamped log
                   </span>
                 </div>
@@ -394,7 +389,7 @@ export default function OpenDataPage() {
                   <code className="min-w-0 break-all font-mono text-sm font-semibold text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 group-hover:decoration-[var(--foreground)]">
                     data/SIGNAL-LOG.md
                   </code>
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  <span className="font-mono text-xs text-[var(--text-secondary)]">
                     human-readable
                   </span>
                 </div>
@@ -417,7 +412,7 @@ export default function OpenDataPage() {
                   <code className="font-mono text-sm font-semibold text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 group-hover:decoration-[var(--foreground)]">
                     REGISTRY.md
                   </code>
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  <span className="font-mono text-xs text-[var(--text-secondary)]">
                     run ledger
                   </span>
                 </div>
@@ -439,13 +434,13 @@ export default function OpenDataPage() {
                   className="group flex flex-col gap-1 py-5"
                 >
                   <div className="flex flex-wrap items-baseline gap-x-3">
-                    <code className="min-w-0 break-all font-mono text-[13px] font-semibold text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 group-hover:decoration-[var(--foreground)]">
+                    <code className="min-w-0 break-all font-mono text-xs font-semibold text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 group-hover:decoration-[var(--foreground)]">
                       {a.file}
                     </code>
-                    <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                    <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
                       {a.runDate}
                     </span>
-                    <span className="rounded-[var(--radius-pill)] border border-[var(--border)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+                    <span className="rounded-[var(--radius-pill)] border border-[var(--border)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
                       {a.disposition === 'featured-source' ? 'featured source' : 'shelved'}
                     </span>
                   </div>
@@ -470,21 +465,21 @@ export default function OpenDataPage() {
 
             <div className="mt-6 space-y-8">
               <div>
-                <p className="mb-2 font-mono text-[12px] uppercase tracking-wider text-[var(--text-secondary)]">
+                <p className="mb-2 font-mono text-xs text-[var(--text-secondary)]">
                   1. Shell: count net-positive trades
                 </p>
                 <CodeBlock>{RECIPE_CURL}</CodeBlock>
               </div>
 
               <div>
-                <p className="mb-2 font-mono text-[12px] uppercase tracking-wider text-[var(--text-secondary)]">
+                <p className="mb-2 font-mono text-xs text-[var(--text-secondary)]">
                   2. JavaScript: read the net edge per trade
                 </p>
                 <CodeBlock>{RECIPE_JS}</CodeBlock>
               </div>
 
               <div>
-                <p className="mb-2 font-mono text-[12px] uppercase tracking-wider text-[var(--text-secondary)]">
+                <p className="mb-2 font-mono text-xs text-[var(--text-secondary)]">
                   3. Python: mean net R by asset class
                 </p>
                 <CodeBlock>{RECIPE_PY}</CodeBlock>
@@ -517,10 +512,10 @@ export default function OpenDataPage() {
             </p>
 
             <div className="mt-6 rounded-[var(--radius-card)] border border-amber-500/30 bg-amber-500/[0.06] px-4 py-4">
-              <p className="text-[13px] font-semibold text-amber-700 dark:text-amber-100">
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-100">
                 Informational only, not advice.
               </p>
-              <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-amber-700 dark:text-amber-200/90">
+              <p className="mt-1.5 max-w-prose text-xs leading-relaxed text-amber-700 dark:text-[var(--warn)]">
                 This data combines recorded signal rows, OHLCV-resolved outcomes,
                 and modeled fee/slippage assumptions. It contains no broker-fill or
                 customer-account ledger. Under the published assumptions, the

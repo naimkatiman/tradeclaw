@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageNavBar } from '@/components/PageNavBar';
-import { BackgroundDecor } from '@/components/background/BackgroundDecor';
-import { ProductHeroBackdrop } from '@/components/product-hero-backdrop';
 import {
   readD1AlphaReport,
   unavailableD1AlphaReport,
@@ -71,12 +69,12 @@ function formatInteger(value: number): string {
 
 function statusTone(report: D1AlphaReport): string {
   if (report.status === 'eligible-for-review') {
-    return 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300';
+    return 'border-emerald-500/35 bg-emerald-500/10 text-[var(--color-up)]';
   }
   if (report.status === 'failed-gate') {
-    return 'border-red-500/35 bg-red-500/10 text-red-300';
+    return 'border-rose-500/35 bg-rose-500/10 text-[var(--color-down)]';
   }
-  return 'border-amber-500/35 bg-amber-500/10 text-amber-200';
+  return 'border-amber-500/35 bg-amber-500/10 text-[var(--warn)]';
 }
 
 function MetricCard({
@@ -91,17 +89,17 @@ function MetricCard({
   tone?: 'positive' | 'negative' | 'neutral';
 }) {
   const toneClass = tone === 'positive'
-    ? 'text-emerald-400'
+    ? 'text-[var(--color-up)]'
     : tone === 'negative'
-      ? 'text-red-400'
+      ? 'text-[var(--color-down)]'
       : 'text-[var(--foreground)]';
   return (
     <div className="glass-card rounded-xl p-4">
-      <div className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">{label}</div>
-      <div className={`mt-2 font-mono text-2xl font-bold tabular-nums ${toneClass}`}>
+      <div className="text-xs text-[var(--text-secondary)]">{label}</div>
+      <div className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${toneClass}`}>
         <bdi dir="ltr">{value}</bdi>
       </div>
-      <p className="mt-1 text-[10px] leading-relaxed text-[var(--text-secondary)]">{detail}</p>
+      <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{detail}</p>
     </div>
   );
 }
@@ -118,10 +116,10 @@ function GateCard({
   passed: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-black/20 px-4 py-3">
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-inset)] px-4 py-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">{label}</span>
-        <span className={`font-mono text-[9px] font-semibold ${passed ? 'text-emerald-400' : 'text-amber-300'}`}>
+        <span className="text-xs text-[var(--text-secondary)]">{label}</span>
+        <span className={`font-mono text-xs font-semibold ${passed ? 'text-[var(--color-up)]' : 'text-[var(--warn)]'}`}>
           {passed ? 'PASS' : 'OPEN'}
         </span>
       </div>
@@ -154,27 +152,21 @@ export default async function D1AlphaTrackRecordPage() {
 
   return (
     <div className="premium-product-shell relative isolate min-h-[100dvh] overflow-hidden text-[var(--foreground)]">
-      <BackgroundDecor variant="track-record" />
       <PageNavBar />
 
       <main className="mx-auto max-w-5xl px-4 py-8 pb-20 md:pb-8">
         <EvidenceSurfaceNav active="alpha" />
 
         <section className="relative isolate mb-7">
-          <ProductHeroBackdrop
-            src="/brand/hero/tradeclaw-replay-evidence-chamber-v1.webp"
-            testId="d1-alpha-hero-art"
-            className="product-hero-backdrop--quiet"
-          />
           <div className="relative z-10">
-            <div className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            <div className="mb-2 font-mono text-xs font-semibold text-[var(--text-secondary)]">
               Prospective modeled-cost evidence / frozen D1 rule
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
                 Prospective D1 Alpha Ledger
               </h1>
-              <span className={`rounded-full border px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${statusTone(report)}`}>
+              <span className={`rounded border px-3 py-1 font-mono text-xs font-semibold ${statusTone(report)}`}>
                 {report.label}
               </span>
             </div>
@@ -185,7 +177,7 @@ export default async function D1AlphaTrackRecordPage() {
               50/50 buy-and-hold benchmark.
             </p>
             <p className="mt-4 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-xs leading-relaxed text-amber-100/80">
-              <strong className="text-amber-200">Not the current strategy.</strong>{' '}
+              <strong className="text-[var(--warn)]">Not the current strategy.</strong>{' '}
               The rule is frozen and cannot be optimized after prospective outcomes arrive. Even a
               cleared gate produces only “eligible for review”; promotion requires a separate owner
               decision and cannot delete or relabel the losing historical archive.
@@ -196,12 +188,12 @@ export default async function D1AlphaTrackRecordPage() {
         <section aria-labelledby="observation-gate" className="glass-card mb-6 rounded-2xl p-5 sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+              <p className="font-mono text-xs text-[var(--text-secondary)]">
                 Predeclared minimum / return-independent
               </p>
               <h2 id="observation-gate" className="mt-1 text-xl font-semibold">Observation gate</h2>
             </div>
-            <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+            <span className="font-mono text-xs text-[var(--text-secondary)]">
               PROMOTION: {report.promotion.toUpperCase()}
             </span>
           </div>
@@ -233,7 +225,7 @@ export default async function D1AlphaTrackRecordPage() {
             />
           </div>
 
-          <p className="mt-4 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-4 text-xs leading-relaxed text-[var(--text-secondary)]">
             All four observation checks plus fingerprint and hash-chain integrity must pass before
             returns are judged. The later performance gate requires positive strategy return,
             positive active return, no worse drawdown, and Calmar at least equal to the benchmark.
@@ -243,12 +235,12 @@ export default async function D1AlphaTrackRecordPage() {
         <section aria-labelledby="prospective-metrics" className="mb-6">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+              <p className="font-mono text-xs text-[var(--text-secondary)]">
                 Preliminary / not a promotion claim
               </p>
               <h2 id="prospective-metrics" className="mt-1 text-xl font-semibold">Prospective evidence</h2>
             </div>
-            <span className="text-[10px] text-[var(--text-secondary)]">
+            <span className="text-xs text-[var(--text-secondary)]">
               Empty evidence is shown as {EMPTY}, never +0%.
             </span>
           </div>
@@ -293,20 +285,20 @@ export default async function D1AlphaTrackRecordPage() {
           <div className="glass-card rounded-2xl p-5">
             <h2 className="text-sm font-semibold">Current prospective state</h2>
             <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
-                <dt className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">BTCUSD</dt>
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-inset)] p-3">
+                <dt className="text-xs text-[var(--text-secondary)]">BTCUSD</dt>
                 <dd className="mt-1 font-mono font-semibold">{report.positions.BTCUSD ?? EMPTY}</dd>
               </div>
-              <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
-                <dt className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">ETHUSD</dt>
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-inset)] p-3">
+                <dt className="text-xs text-[var(--text-secondary)]">ETHUSD</dt>
                 <dd className="mt-1 font-mono font-semibold">{report.positions.ETHUSD ?? EMPTY}</dd>
               </div>
               <div>
-                <dt className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">Strategy NAV</dt>
+                <dt className="text-xs text-[var(--text-secondary)]">Strategy NAV</dt>
                 <dd className="mt-1 font-mono">{latest ? formatNumber(latest.payload.strategyLiquidationNav) : EMPTY}</dd>
               </div>
               <div>
-                <dt className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">Benchmark NAV</dt>
+                <dt className="text-xs text-[var(--text-secondary)]">Benchmark NAV</dt>
                 <dd className="mt-1 font-mono">{latest ? formatNumber(latest.payload.benchmarkLiquidationNav) : EMPTY}</dd>
               </div>
             </dl>
@@ -314,22 +306,22 @@ export default async function D1AlphaTrackRecordPage() {
           <div className="glass-card rounded-2xl p-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-sm font-semibold">Ledger integrity</h2>
-              <span className={`font-mono text-[10px] font-semibold uppercase ${report.integrity.status === 'pass' ? 'text-emerald-400' : report.integrity.status === 'not-started' ? 'text-amber-300' : 'text-red-400'}`}>
+              <span className={`font-mono text-xs font-semibold ${report.integrity.status === 'pass' ? 'text-[var(--color-up)]' : report.integrity.status === 'not-started' ? 'text-[var(--warn)]' : 'text-[var(--color-down)]'}`}>
                 {report.integrity.status}
               </span>
             </div>
             <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
               <div>
-                <dt className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">Verified rows</dt>
+                <dt className="text-xs text-[var(--text-secondary)]">Verified rows</dt>
                 <dd className="mt-1 font-mono">{formatInteger(report.integrity.verifiedRows)}</dd>
               </div>
               <div>
-                <dt className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">Latest commit</dt>
-                <dd className="mt-1 font-mono text-[10px]">{report.observation.latestCommittedAt ?? EMPTY}</dd>
+                <dt className="text-xs text-[var(--text-secondary)]">Latest commit</dt>
+                <dd className="mt-1 font-mono text-xs">{report.observation.latestCommittedAt ?? EMPTY}</dd>
               </div>
             </dl>
             {report.integrity.errors.length > 0 && (
-              <p className="mt-3 rounded-md border border-red-500/20 bg-red-500/[0.05] p-3 text-[10px] text-red-200/80">
+              <p className="mt-3 rounded-md border border-rose-500/20 bg-rose-500/[0.05] p-3 text-xs text-[var(--color-down)]">
                 Evidence is fail-closed: {report.integrity.errors[0]}
               </p>
             )}
@@ -337,9 +329,9 @@ export default async function D1AlphaTrackRecordPage() {
         </section>
 
         <section aria-labelledby="recent-alpha-rows" className="glass-card mb-6 overflow-hidden rounded-2xl">
-          <div className="border-b border-white/[0.08] p-5">
+          <div className="border-b border-[var(--border)] p-5">
             <h2 id="recent-alpha-rows" className="text-sm font-semibold">Recent append-only snapshots</h2>
-            <p className="mt-1 text-[10px] text-[var(--text-secondary)]">
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
               Newest first. Each row commits both symbols as one hash-chained portfolio observation.
             </p>
           </div>
@@ -349,8 +341,8 @@ export default async function D1AlphaTrackRecordPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full text-left text-[10px]">
-                <thead className="bg-black/20 uppercase tracking-wider text-[var(--text-secondary)]">
+              <table className="min-w-full text-left text-xs">
+                <thead className="bg-[var(--surface-inset)] text-[var(--text-secondary)]">
                   <tr>
                     <th className="px-4 py-3 font-medium">UTC bar</th>
                     <th className="px-4 py-3 font-medium">BTC / ETH close</th>
@@ -360,7 +352,7 @@ export default async function D1AlphaTrackRecordPage() {
                     <th className="px-4 py-3 font-medium">Row hash</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.07]">
+                <tbody className="divide-y divide-[var(--border)]">
                   {report.recentSnapshots.map((snapshot) => (
                     <tr key={snapshot.rowHash}>
                       <td className="whitespace-nowrap px-4 py-3 font-mono">
@@ -392,27 +384,27 @@ export default async function D1AlphaTrackRecordPage() {
         <section className="glass-card rounded-2xl border-s-2 border-emerald-500/50 p-5">
           <h2 className="text-sm font-semibold">Frozen protocol and evidence boundaries</h2>
           <dl className="mt-4 grid gap-x-6 gap-y-3 text-xs sm:grid-cols-2">
-            <div><dt className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">Version</dt><dd className="mt-1 font-mono text-[10px]">{report.strategyVersion}</dd></div>
-            <div><dt className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">Rule</dt><dd className="mt-1">{report.protocol.rule}</dd></div>
-            <div><dt className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">OHLCV source</dt><dd className="mt-1 font-mono text-[10px]">{report.protocol.dataSource}</dd></div>
-            <div><dt className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">Rule SHA-256</dt><dd className="mt-1 break-all font-mono text-[9px]">{report.fingerprints.ruleSha256}</dd></div>
-            <div><dt className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">Artifact SHA-256</dt><dd className="mt-1 break-all font-mono text-[9px]">{report.fingerprints.artifactSha256}</dd></div>
+            <div><dt className="text-xs text-[var(--text-secondary)]">Version</dt><dd className="mt-1 font-mono text-xs">{report.strategyVersion}</dd></div>
+            <div><dt className="text-xs text-[var(--text-secondary)]">Rule</dt><dd className="mt-1">{report.protocol.rule}</dd></div>
+            <div><dt className="text-xs text-[var(--text-secondary)]">OHLCV source</dt><dd className="mt-1 font-mono text-xs">{report.protocol.dataSource}</dd></div>
+            <div><dt className="text-xs text-[var(--text-secondary)]">Rule SHA-256</dt><dd className="mt-1 break-all font-mono text-xs">{report.fingerprints.ruleSha256}</dd></div>
+            <div><dt className="text-xs text-[var(--text-secondary)]">Artifact SHA-256</dt><dd className="mt-1 break-all font-mono text-xs">{report.fingerprints.artifactSha256}</dd></div>
           </dl>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/track-record" className="rounded-lg bg-emerald-500/15 px-4 py-2 text-xs font-medium text-emerald-400 hover:bg-emerald-500/25">
+            <Link href="/track-record" className="rounded-lg bg-emerald-500/15 px-4 py-2 text-xs font-medium text-[var(--color-up)] hover:bg-emerald-500/25">
               Losing observed archive
             </Link>
-            <Link href="/track-record/study" className="rounded-lg bg-white/[0.06] px-4 py-2 text-xs font-medium hover:bg-white/[0.1]">
+            <Link href="/track-record/study" className="rounded-lg bg-[var(--surface-raised)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-raised)]">
               Retrospective studies
             </Link>
-            <a href="/api/track-record/alpha" className="rounded-lg bg-white/[0.06] px-4 py-2 text-xs font-medium hover:bg-white/[0.1]">
+            <a href="/api/track-record/alpha" className="rounded-lg bg-[var(--surface-raised)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-raised)]">
               Raw ledger JSON
             </a>
             <a
               href="https://github.com/naimkatiman/tradeclaw/blob/main/docs/plans/2026-08-10-d1-alpha-ledger.md"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg px-4 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--foreground)]"
+              className="rounded-lg px-4 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]"
             >
               Predeclared protocol
             </a>

@@ -18,7 +18,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Navbar } from '../components/navbar';
-import { EditorialHeroArt } from '../../components/editorial-hero-art';
 import {
   CRYPTO_PERP_COSTS,
   METALS_COSTS,
@@ -164,11 +163,11 @@ function Section({
 }) {
   return (
     <section id={id} className="reveal mt-16 scroll-mt-28 border-t border-[var(--border)] pt-10">
-      <h2 className="font-display flex items-baseline gap-3 text-[clamp(1.5rem,3.4vw,2.15rem)] font-bold uppercase leading-[1.02] tracking-tight text-[var(--foreground)]">
+      <h2 className="flex items-baseline gap-3 text-[clamp(1.5rem,3.4vw,2.15rem)] font-semibold leading-[1.02] tracking-tight text-[var(--foreground)]">
         <span className="font-mono text-sm font-medium tabular-nums text-[var(--text-secondary)]">{n}</span>
         <span>{title}</span>
       </h2>
-      <div className="mt-5 max-w-prose space-y-4 text-[15px] leading-relaxed text-[var(--text-secondary)]">
+      <div className="mt-5 max-w-prose space-y-4 text-sm leading-relaxed text-[var(--text-secondary)]">
         {children}
       </div>
     </section>
@@ -177,7 +176,7 @@ function Section({
 
 function Formula({ children }: { children: ReactNode }) {
   return (
-    <p className="my-3 overflow-x-auto whitespace-pre-wrap rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 font-mono text-[13px] leading-relaxed tabular-nums text-[var(--foreground)]">
+    <p className="my-3 overflow-x-auto whitespace-pre-wrap rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 font-mono text-xs leading-relaxed tabular-nums text-[var(--foreground)]">
       {children}
     </p>
   );
@@ -188,11 +187,11 @@ function DataLink({ href, code, children }: { href: string; code: string; childr
     <li className="border-t border-[var(--border)] pt-4 first:border-0 first:pt-0">
       <a
         href={href}
-        className="font-mono text-[13px] text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 transition-colors duration-200 hover:decoration-[var(--foreground)]"
+        className="font-mono text-xs text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 transition-colors duration-200 hover:decoration-[var(--foreground)]"
       >
         {code}
       </a>
-      <p className="mt-1 text-[14px] leading-relaxed text-[var(--text-secondary)]">{children}</p>
+      <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">{children}</p>
     </li>
   );
 }
@@ -209,15 +208,15 @@ export default function MethodologyPage() {
           <header>
             <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
+                <p className="font-mono text-xs text-[var(--text-secondary)]">
                   Methodology
                 </p>
-                <h1 className="font-display mt-4 text-[clamp(2.25rem,5vw,3.75rem)] font-bold uppercase leading-[0.95] tracking-tight text-[var(--foreground)]">
+                <h1 className="mt-4 text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[0.95] tracking-tight text-[var(--foreground)]">
                   How the public
                   <br />
                   numbers are made
                 </h1>
-                <div className="mt-6 max-w-prose space-y-4 text-[15px] leading-relaxed">
+                <div className="mt-6 max-w-prose space-y-4 text-sm leading-relaxed">
                   <p className="text-[var(--foreground)]">
                     This page documents the public signal study. Read the steps below and you can
                     rebuild its OHLCV-resolved outcomes, modeled costs, and sequential equity simulation
@@ -233,13 +232,9 @@ export default function MethodologyPage() {
                   </p>
                 </div>
               </div>
-              <EditorialHeroArt
-                src="/brand/editorial/tradeclaw-methodology-calibrator-v1.webp"
-                testId="methodology-hero-art"
-              />
             </div>
 
-            <div className="mt-8 rounded-[var(--radius-card)] border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-[12px] leading-relaxed text-amber-700 dark:text-amber-200/90">
+            <div className="mt-8 rounded-[var(--radius-card)] border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 text-xs leading-relaxed text-amber-700 dark:text-[var(--warn)]">
               <strong className="font-semibold">Informational only.</strong> This study combines
               recorded signals, outcomes resolved from provider OHLCV, and modeled cost/sizing
               assumptions. It is not a broker-fill record, customer portfolio, financial advice, or
@@ -322,7 +317,7 @@ export default function MethodologyPage() {
                   computed from the cost model constants.
                 </caption>
                 <thead>
-                  <tr className="border-b border-[var(--border)] text-[13px] text-[var(--text-secondary)]">
+                  <tr className="border-b border-[var(--border)] text-xs text-[var(--text-secondary)]">
                     <th scope="col" className="px-4 py-3 font-medium">Asset class</th>
                     <th scope="col" className="px-4 py-3 font-medium">Matched symbols</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Fee assumption / side</th>
@@ -338,7 +333,7 @@ export default function MethodologyPage() {
                       className="border-b border-[var(--border)] align-top last:border-0"
                     >
                       <td className="px-4 py-4 font-medium text-[var(--foreground)]">{row.label}</td>
-                      <td className="px-4 py-4 text-[13px] text-[var(--text-secondary)]">{row.symbols}</td>
+                      <td className="px-4 py-4 text-xs text-[var(--text-secondary)]">{row.symbols}</td>
                       <td className="px-4 py-4 text-right font-mono tabular-nums text-[var(--foreground)]">
                         {pct(row.model.feePctPerSide)}
                       </td>
@@ -460,12 +455,12 @@ export default function MethodologyPage() {
               </DataLink>
             </ul>
 
-            <h3 className="mt-8 font-mono text-[13px] font-medium text-[var(--foreground)]">
+            <h3 className="mt-8 font-mono text-xs font-medium text-[var(--foreground)]">
               Source code for each step
             </h3>
             <ul className="mt-3 space-y-3">
               {SOURCE_FILES.map((file) => (
-                <li key={file.path} className="text-[14px] leading-relaxed">
+                <li key={file.path} className="text-sm leading-relaxed">
                   <a
                     href={`${GITHUB_BLOB}/${file.path}`}
                     target="_blank"
@@ -474,14 +469,14 @@ export default function MethodologyPage() {
                   >
                     {file.label}
                   </a>
-                  <span className="ml-2 font-mono text-[12px] text-[var(--text-secondary)]">
+                  <span className="ml-2 font-mono text-xs text-[var(--text-secondary)]">
                     {file.path}
                   </span>
                 </li>
               ))}
             </ul>
 
-            <p className="mt-8 text-[14px]">
+            <p className="mt-8 text-sm">
               Every public number here obeys a written honesty contract: a provenance label, the
               sample size and window it covers, the cost disclosed next to the figure, and the win
               rate shown against its break-even line. You can read the contract in full on{' '}
@@ -523,7 +518,7 @@ export default function MethodologyPage() {
                   class, with every excluded pair and its trade count.
                 </caption>
                 <thead>
-                  <tr className="border-b border-[var(--border)] text-[13px] text-[var(--text-secondary)]">
+                  <tr className="border-b border-[var(--border)] text-xs text-[var(--text-secondary)]">
                     <th scope="col" className="px-4 py-3 font-medium">Asset class</th>
                     <th scope="col" className="px-4 py-3 font-medium">Excluded pairs (trades)</th>
                     <th scope="col" className="px-4 py-3 text-right font-medium">Pairs</th>
@@ -534,7 +529,7 @@ export default function MethodologyPage() {
                   {EXCLUDED_CLASSES.map((row) => (
                     <tr key={row.label} className="border-b border-[var(--border)] align-top last:border-0">
                       <td className="px-4 py-4 font-medium text-[var(--foreground)]">{row.label}</td>
-                      <td className="px-4 py-4 font-mono text-[12px] leading-relaxed text-[var(--text-secondary)]">
+                      <td className="px-4 py-4 font-mono text-xs leading-relaxed text-[var(--text-secondary)]">
                         {row.pairs.map((p) => `${p.pair} (${p.trades})`).join(' · ')}
                       </td>
                       <td className="px-4 py-4 text-right font-mono tabular-nums text-[var(--foreground)]">
@@ -562,7 +557,7 @@ export default function MethodologyPage() {
                 href={`${GITHUB_BLOB}/docs/research/experiments/regime-expectancy-live-record-crypto-D1-2026-08-05.json`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-[13px] text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 hover:decoration-[var(--foreground)]"
+                className="font-mono text-xs text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 hover:decoration-[var(--foreground)]"
               >
                 regime-expectancy-live-record-crypto-D1-2026-08-05.json
               </a>{' '}
