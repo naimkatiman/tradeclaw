@@ -46,6 +46,8 @@ interface Evidence {
 
 interface Section {
   heading: string;
+  /** The method is disputed: the section stays, but nothing on the page leads with it. */
+  disputed?: true;
   frame: string;
   entries: Evidence[];
 }
@@ -113,6 +115,7 @@ const SECTIONS: Section[] = [
   },
   {
     heading: 'The behavior gap',
+    disputed: true,
     frame: 'Even investors who own the right funds capture less than the funds return, because they move money at the wrong times.',
     entries: [
       {
@@ -255,9 +258,6 @@ function EvidenceEntry({ entry }: { entry: Evidence }) {
   );
 }
 
-/** The first clause of a finding, word for word. */
-const lead = (finding: string) => finding.split(/: |\. /)[0].replace(/\.$/, '');
-
 const sectionId = (heading: string) => heading.toLowerCase().replace(/[^a-z]+/g, '-');
 
 export default function WhyLongTermPage() {
@@ -279,11 +279,11 @@ export default function WhyLongTermPage() {
             <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <nav aria-label="Findings on this page" className="lab-plate p-4 sm:p-5">
               <ul>
-                {SECTIONS.map((section) => (
+                {SECTIONS.filter((section) => !section.disputed).map((section) => (
                   <li key={section.heading} className="border-t border-[var(--lab-line)] first:border-t-0">
                     <a href={`#${sectionId(section.heading)}`} className="group grid min-h-14 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-4 py-2">
                       <span className="text-2xl font-semibold tabular-nums tracking-tight">{section.entries[0].figure}</span>
-                      <span className="leading-snug text-[var(--text-secondary)] group-hover:text-[var(--foreground)]">{lead(section.entries[0].finding)}</span>
+                      <span className="leading-snug text-[var(--text-secondary)] group-hover:text-[var(--foreground)]">{section.entries[0].finding}</span>
                     </a>
                   </li>
                 ))}
