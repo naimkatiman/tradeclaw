@@ -268,7 +268,7 @@ export function SignalStudyClient() {
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6">
         <EvidenceSurfaceNav active="study" />
 
-        <header className="mb-8 grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <header className="mb-8 space-y-4">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
               Strategy Study Catalog
@@ -279,7 +279,12 @@ export function SignalStudyClient() {
               superseded, and diagnostic runs remain in the experiment shelf below.
             </p>
           </div>
-          <dl className="flex flex-wrap gap-x-8 gap-y-3">
+          <p className="note max-w-[90ch]" data-testid="selection-rule">
+            <strong className="font-semibold text-[var(--warn)]">Selection rule:</strong>{' '}
+            {STRATEGY_STUDY_SELECTION_POLICY} This catalog was assembled after the historical
+            outcomes were known, so it is explicitly retrospective.
+          </p>
+          <dl className="flex flex-wrap gap-x-8 gap-y-3" data-testid="catalog-counts">
             <CatalogCount label="Featured records" value={FEATURED_STRATEGY_STUDIES.length} />
             <CatalogCount
               label="Frozen-gate paper-passes"
@@ -506,11 +511,6 @@ function StrategyCatalog({
         </article>
       </div>
 
-      <p className="mt-4 max-w-[90ch] text-[var(--text-secondary)]">
-        <strong className="font-semibold text-[var(--foreground)]">Selection rule:</strong>{' '}
-        {STRATEGY_STUDY_SELECTION_POLICY} This catalog was assembled after the historical
-        outcomes were known, so it is explicitly retrospective.
-      </p>
     </section>
   );
 }

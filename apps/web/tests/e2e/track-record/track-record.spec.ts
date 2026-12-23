@@ -139,6 +139,22 @@ test.describe('Track Record page', () => {
     expect(text!.y).toBeLessThan(risk!.y);
   });
 
+  test('retrospective selection rule is read before the paper-pass count and results', async ({ page }) => {
+    await dismissStarMilestoneModal(page);
+    await page.goto('/track-record/study');
+    await dismissStarMilestoneModal(page);
+
+    const rule = page.getByTestId('selection-rule');
+    await expect(rule).toBeVisible({ timeout: 15_000 });
+    await expect(rule).toContainText('explicitly retrospective');
+
+    const box = await rule.boundingBox();
+    const counts = await page.getByTestId('catalog-counts').boundingBox();
+    const results = await page.locator('[data-study-id]').first().boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(counts!.y);
+    expect(counts!.y).toBeLessThan(results!.y);
+  });
+
   test('prospective alpha ledger stays separate and collecting evidence', async ({ page }) => {
     await dismissStarMilestoneModal(page);
     await page.goto('/track-record/alpha');

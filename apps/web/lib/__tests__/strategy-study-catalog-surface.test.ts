@@ -17,6 +17,15 @@ describe('strategy study catalog surface', () => {
     expect(page).toContain('all {EXPERIMENT_SHELF.length} committed JSON artifacts');
   });
 
+  it('states the retrospective selection rule before any count or result', () => {
+    const rule = page.indexOf('{STRATEGY_STUDY_SELECTION_POLICY}');
+
+    expect(rule).toBeGreaterThan(-1);
+    expect(page.indexOf('explicitly retrospective')).toBeGreaterThan(rule);
+    expect(page.indexOf('explicitly retrospective')).toBeLessThan(page.indexOf('<CatalogCount'));
+    expect(page.indexOf('explicitly retrospective')).toBeLessThan(page.indexOf('<StrategyCatalog'));
+  });
+
   it('keeps adverse aggregate evidence on the same page instead of shelving it away', () => {
     expect(page).toContain('Adverse result retained');
     expect(page).toContain('changing the default cannot erase the losing record');
