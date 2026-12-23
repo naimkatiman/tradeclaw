@@ -36,6 +36,7 @@ const openRow = {
   stop_price: '49000',
   tp1_price: '51000',
   status: 'filled',
+  settled: true,
 };
 
 const accountNoPosition = {

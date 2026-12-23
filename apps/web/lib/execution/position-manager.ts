@@ -60,6 +60,8 @@ interface OpenExecution {
   stopPrice: number;
   tp1Price: number;
   status: string;
+  /** Old enough for the account endpoint to know about the entry. */
+  settled: boolean;
   slMovedToBreakeven: boolean;
 }
 
@@ -91,6 +93,10 @@ export async function runPositionManagerTick(): Promise<ManageTickResult> {
       const liveQty = livePos ? Math.abs(livePos.positionAmt) : 0;
 
       if (liveQty === 0) {
+        // Account data can lag, most of all in a fast market, and this tick
+        // starts right after the executor's. For a new trade "no position" may
+        // simply mean "not yet", so it doesn't count as over.
+        if (!ex.settled) continue;
         // Throws when an order couldn't be cancelled: the row then stays open
         // and the next tick tries again.
         const stillOpen = await cancelLeftoverOrders(ex);
@@ -116,7 +122,8 @@ export async function runPositionManagerTick(): Promise<ManageTickResult> {
       // liveQty < ex.qty*0.55, falsely tripping breakeven before TP1 ever ran).
       const ids = buildClientIds(ex.signalId);
       const tp1 = await getOrderByClientId(ex.symbol, ids.tp1);
-      const tp1Filled = tp1 !== null && (tp1.status === 'FILLED' || tp1.status === 'PARTIALLY_FILLED');
+      // By quantity: on a thin book TP1 can fill in part and then end as EXPIRED.
+      const tp1Filled = tp1 !== null && (tp1.status === 'FILLED' || Number(tp1.executedQty) > 0);
 
       if (tp1Filled) {
         const moved = await moveStopToBreakeven(ex);
@@ -279,8 +286,10 @@ async function fetchOpenExecutions(): Promise<OpenExecution[]> {
       stop_price: string;
       tp1_price: string;
       status: string;
+      settled: boolean;
     }>(
-      `SELECT id, signal_id, symbol, side, qty, entry_price, stop_price, tp1_price, status
+      `SELECT id, signal_id, symbol, side, qty, entry_price, stop_price, tp1_price, status,
+              created_at < NOW() - INTERVAL '2 minutes' AS settled
          FROM executions
         WHERE broker = $1 AND status IN ('filled','partially_filled','pending')
         ORDER BY created_at ASC`,
@@ -296,6 +305,7 @@ async function fetchOpenExecutions(): Promise<OpenExecution[]> {
       stopPrice: Number(r.stop_price),
       tp1Price: Number(r.tp1_price),
       status: r.status,
+      settled: r.settled,
       // Phase 1.0: re-derive from Binance state each tick instead of persisting a flag.
       // We detect "needs breakeven move" by scanning open orders for the entry SL clientId.
       slMovedToBreakeven: false,

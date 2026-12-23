@@ -34,7 +34,7 @@ import { evaluateCostAdjustedEdge } from '../cost-adjusted-edge-gate';
 import { runEntryFilters } from './filters';
 import { cancelOrders, getOwnOpenOrders } from './own-orders';
 import { checkLossKillSwitch } from './risk-rails';
-import { computeATR, computeSize, extractFilters, type SymbolFilters } from './sizing';
+import { computeATR, computeSize, extractFilters, STEP_TOLERANCE, type SymbolFilters } from './sizing';
 import { notifyEntryFilled, notifyError } from './telegram';
 import { getTodayUniverse } from './universe-runner';
 
@@ -296,6 +296,9 @@ async function runExecutorTickLocked(
         if (!placed) throw err;
         return placed;
       });
+      // From here on nothing else may enter this symbol in this tick, however
+      // the rest of this signal goes.
+      inTickSymbols.add(binancePair);
 
       const slOrder = await placeOrder({
         symbol: binancePair,
@@ -434,7 +437,6 @@ async function runExecutorTickLocked(
           );
           result.errors++;
           liveOpen++;
-          inTickSymbols.add(binancePair);
         }
         continue;
       }
@@ -464,7 +466,6 @@ async function runExecutorTickLocked(
 
       result.executed++;
       liveOpen++;
-      inTickSymbols.add(binancePair);
 
       void notifyEntryFilled({
         signalId: sig.id,
@@ -698,7 +699,7 @@ function mapBinanceStatus(s: string): PersistExecArgs['status'] {
 
 function roundDownToStep(qty: number, stepSize: number, precision: number): number {
   if (stepSize <= 0) return Number(qty.toFixed(precision));
-  const stepped = Math.floor(qty / stepSize) * stepSize;
+  const stepped = Math.floor(qty / stepSize + STEP_TOLERANCE) * stepSize;
   return Number(stepped.toFixed(precision));
 }
 

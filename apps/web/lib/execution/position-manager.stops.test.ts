@@ -79,6 +79,8 @@ class FakeBinance {
   strictReduceOnly = false;
   /** Status of the last MARKET entry, as the order lookup reports it. */
   entryStatus: string | null = null;
+  /** How the MARKET order behind TP1 ends, when not simply FILLED. */
+  tp1Ending: { status: string; executedQty: string } | null = null;
   /** Moments when a position was open without any stop covering it. */
   uncovered: string[] = [];
   private readonly marketOrders = new Map<string, unknown>();
@@ -203,6 +205,7 @@ class FakeBinance {
         if (this.entryStatus && byId.endsWith('-e')) return ok({ status: this.entryStatus });
         if (this.marketOrders.has(byId)) return ok(this.marketOrders.get(byId));
         const fired = this.algos.find((o) => o.actualOrderId !== undefined && String(o.actualOrderId) === q.get('orderId'));
+        if (fired && this.tp1Ending && fired.orderType === 'TAKE_PROFIT_MARKET') return ok({ avgPrice: '1', ...this.tp1Ending });
         return fired ? ok({ status: 'FILLED', executedQty: String(fired.quantity), avgPrice: '1' }) : no(-2013, 'Order does not exist.');
       }
       case 'GET /fapi/v1/algoOrder': {
@@ -256,10 +259,10 @@ class FakeBinance {
 const SIGNAL = 'SIG-BTCUSD-H1-BUY-MJABC123';
 const ids = buildClientIds(SIGNAL);
 
-function row(over: Record<string, string> = {}) {
+function row(over: Record<string, string | boolean> = {}) {
   return {
     id: 'exec-1', signal_id: SIGNAL, symbol: 'BTCUSDT', side: 'BUY', qty: '1',
-    entry_price: '50000.1234', stop_price: '49000', tp1_price: '51500', status: 'filled', ...over,
+    entry_price: '50000.1234', stop_price: '49000', tp1_price: '51500', status: 'filled', settled: true, ...over,
   };
 }
 
@@ -336,6 +339,15 @@ describe('breakeven stop after TP1', () => {
     x.moveTo(50000.1);
     expect(x.position).toBe(0);
     expect(x.uncovered).toEqual([]);
+  });
+
+  it('also follows a TP1 that filled in part and then expired', async () => {
+    const x = longTrade();
+    x.tp1Ending = { status: 'EXPIRED', executedQty: '0.4' };
+    x.moveTo(51500);
+    x.position = 0.6;
+    expect(await runPositionManagerTick()).toMatchObject({ breakeven: 1, errors: 0 });
+    expect(x.open.find((o) => o.clientAlgoId === ids.slBe)?.quantity).toBe(0.6);
   });
 
   it('keeps the original stop when the price is already back at the entry', async () => {
@@ -474,6 +486,16 @@ describe('orders left over after a trade', () => {
     expect(closedRows()).toEqual([]);
   });
 
+  it('does not take a new trade for a finished one when the account data is late', async () => {
+    const x = longTrade();
+    x.staleAccountReads = 99;
+    mockedQuery.mockResolvedValue([row({ settled: false })] as never);
+    expect(await runPositionManagerTick()).toMatchObject({ closed: 0, errors: 0 });
+    expect(x.openIds()).toEqual([ids.sl, ids.tp1].sort());
+    expect(closedRows()).toEqual([]);
+    expect(mockedQuery.mock.calls[0][0]).toContain("created_at < NOW() - INTERVAL '2 minutes' AS settled");
+  });
+
   it('leaves the trade alone while its entry can still fill', async () => {
     const x = longTrade();
     x.position = 0;
@@ -567,6 +589,7 @@ describe('the next trade on the same symbol', () => {
         rows.push({
           id: `exec-${rows.length + 1}`, signal_id: String(p[0]), symbol: String(p[3]), side: p[4], qty: p[5],
           entry_price: p[6], stop_price: p[7], tp1_price: p[8], client_order_id: String(p[12]), status: String(p[14]),
+          settled: false,
         });
       } else if (sql.includes("status='closed'")) {
         const hit = rows.find((r) => r.id === p[0] || r.client_order_id === p[0]);
@@ -623,6 +646,38 @@ describe('the next trade on the same symbol', () => {
     }
   });
 
+  it('leaves nothing open after an emergency close, and waits before trying the symbol again', async () => {
+    const x = new FakeBinance();
+    x.mark = 49000; // already past the stop of the waiting signals
+    x.install();
+    const rows: Row[] = [];
+    database(rows);
+    const signals = [NEXT, 'SIG-BTCUSD-H4-BUY-MJABE111'].map((id) => (
+      { id, pair: 'BTCUSD', timeframe: 'H1', direction: 'BUY', entry_price: '50020', entry_atr: '15', created_at: new Date() }));
+    mockedQuery.mockImplementation((async (sql: string) => (sql.includes('FROM signal_history') ? signals : [])) as never);
+
+    expect(await runExecutorTick()).toMatchObject({ rejected: 1, filtered: 1, executed: 0, errors: 0 });
+    expect(x.position).toBe(0);
+    expect(x.open).toEqual([]);
+    expect(rows).toMatchObject([{ status: 'closed' }]);
+  });
+
+  it('does not stack a second signal onto a trade the database failed to save', async () => {
+    const x = new FakeBinance();
+    x.mark = 50020;
+    x.install();
+    const signals = [NEXT, 'SIG-BTCUSD-H4-BUY-MJABE111'].map((id) => (
+      { id, pair: 'BTCUSD', timeframe: 'H1', direction: 'BUY', entry_price: '50020', entry_atr: '400', created_at: new Date() }));
+    mockedQuery.mockImplementation((async (sql: string) => (sql.includes('FROM signal_history') ? signals : [])) as never);
+    mockedExecute.mockImplementation((async (sql: string) => {
+      if (sql.includes('INSERT INTO executions')) throw new Error('database down');
+    }) as never);
+
+    expect(await runExecutorTick()).toMatchObject({ errors: 1, filtered: 1, executed: 0 });
+    expect(x.openIds()).toEqual([next.sl, next.tp1].sort());
+    expect(x.covered()).toBe(true);
+  });
+
   it('ends up protected or fully gone, whichever request fails while opening it', async () => {
     const setUp = (): { x: FakeBinance; rows: Row[] } => {
       const x = new FakeBinance();
@@ -643,6 +698,8 @@ describe('the next trade on the same symbol', () => {
         x.fault = { at, kind };
         await runExecutorTick();
         x.fault = null;
+        await runPositionManagerTick();
+        rows.forEach((r) => { r.settled = true; });
         await runPositionManagerTick();
 
         const state = { at, kind, request: x.requests[at - 1], covered: x.covered() };

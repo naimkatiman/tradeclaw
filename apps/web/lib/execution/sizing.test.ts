@@ -51,6 +51,14 @@ describe('roundQty / roundPrice', () => {
     expect(roundQty(0.0021, FILTERS)).toBe(0.002);
   });
 
+  test('roundQty keeps a quantity that is already on the grid', () => {
+    for (let n = 1; n <= 5000; n++) {
+      expect(roundQty(Number((n / 1000).toFixed(3)), FILTERS)).toBe(Number((n / 1000).toFixed(3)));
+      const tenth = Number((n / 10).toFixed(1));
+      expect(roundQty(tenth, { ...FILTERS, stepSize: 0.1, quantityPrecision: 1 })).toBe(tenth);
+    }
+  });
+
   test('roundQty handles zero stepSize as plain precision rounding', () => {
     const f: SymbolFilters = { ...FILTERS, stepSize: 0 };
     expect(roundQty(0.123456, f)).toBe(0.123);

@@ -40,6 +40,7 @@ jest.mock('./sizing', () => ({
   computeATR: jest.fn(() => 100),
   computeSize: jest.fn(),
   extractFilters: jest.fn(() => ({ stepSize: 0.001, quantityPrecision: 3 })),
+  STEP_TOLERANCE: 1e-6,
 }));
 
 jest.mock('./telegram', () => ({
