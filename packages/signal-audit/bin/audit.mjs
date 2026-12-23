@@ -12,15 +12,19 @@ import { parseArgs } from 'node:util';
 import {
   channelFromInput,
   demoCandles,
+  describeLevels,
+  newLedger,
   demoTelegramExport,
   loadCandleDir,
   parseCallsCsv,
   parseTelegramExport,
+  readLedger,
   readPublicChannel,
   renderBadge,
   renderHtml,
   renderText,
   runAudit,
+  updateLedger,
 } from '../src/index.mjs';
 
 const HELP = `tradeclaw-audit: how would following these signals have gone, after costs?
@@ -50,6 +54,8 @@ Options
   --no-cache         do not read or write the candle cache (~/.cache/tradeclaw-audit)
   --json             print the audit JSON to stdout instead of the summary
   --show-unparsed    list messages that look like calls but were not read as one
+  --watch            keep every call as first seen in <out>/watch.json; later runs list
+                     calls deleted or changed since, and score them as first posted
   --demo             run on a synthetic channel with generated prices (no network)
   -h, --help
 
@@ -81,6 +87,7 @@ async function main() {
       'no-cache': { type: 'boolean', default: false },
       json: { type: 'boolean', default: false },
       'show-unparsed': { type: 'boolean', default: false },
+      watch: { type: 'boolean', default: false },
       demo: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
@@ -94,6 +101,8 @@ async function main() {
   let parsed;
   let title;
   let fetchCandles;
+  /** @type {{ key: string, ids: number[], coveredFrom?: number } | null} */
+  let watchable = null;
   if (values.demo) {
     const candles = demoCandles();
     parsed = parseTelegramExport(demoTelegramExport(candles));
@@ -116,13 +125,18 @@ async function main() {
     if (process.stderr.isTTY) process.stderr.write('\r'.padEnd(60) + '\r');
     parsed = parseTelegramExport(data);
     title = parsed.channel.name || name;
+    watchable = { key: `t.me/${name.toLowerCase()}`, ids: data.messages.map((m) => m.id), coveredFrom: data.complete ? 0 : undefined };
     if (!data.complete) console.error(`Read the newest ${parsed.channel.messages} posts of t.me/${name}; older posts are not in this audit.`);
   } else {
     const file = resolve(positionals[0]);
     const text = await readFile(file, 'utf8');
     if (/\.json$/i.test(file) || text.trimStart().startsWith('{')) {
-      parsed = parseTelegramExport(JSON.parse(text));
+      const json = JSON.parse(text);
+      parsed = parseTelegramExport(json);
       title = parsed.channel.name || basename(file);
+      if (parsed.channel.name && Array.isArray(json.messages)) {
+        watchable = { key: `export:${parsed.channel.name}`, ids: json.messages.map((m) => Number(m.id)).filter(Number.isFinite), coveredFrom: 0 };
+      }
     } else {
       parsed = { ...parseCallsCsv(text, { tzOffsetMinutes: tz }), channel: {} };
       title = basename(file);
@@ -138,6 +152,29 @@ async function main() {
   }
 
   let calls = parsed.calls;
+  /** @type {string[]} */
+  const watchLines = [];
+  if (values.watch) {
+    if (!watchable) throw new Error('--watch needs a Telegram export or a t.me link (a CSV has no message ids)');
+    const ledgerFile = join(resolve(values.out), 'watch.json');
+    const saved = await readFile(ledgerFile, 'utf8').catch(() => null);
+    const ledger = (saved && readLedger(saved, watchable.key)) || newLedger(watchable.key, title);
+    const w = updateLedger(ledger, calls, watchable.ids, Date.now(), { coveredFrom: watchable.coveredFrom });
+    await mkdir(resolve(values.out), { recursive: true });
+    await writeFile(ledgerFile, JSON.stringify(ledger, null, 2));
+    calls = w.auditCalls;
+    if (w.firstVisit) {
+      watchLines.push(`Watching: ${Object.keys(ledger.calls).length} calls kept in ${ledgerFile.replace(process.cwd() + '/', '')}. Run again later to see what changed.`);
+    } else {
+      const when = (t) => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
+      watchLines.push(`Since the last run (${when(w.since)} UTC): ${w.newCalls.length} new, ${w.deleted.length} deleted, ${w.edited.length + w.notCalls.length} changed.`);
+      for (const d of w.deleted) watchLines.push(`  deleted  ${when(d.time)}  ${describeLevels(d.first)}`);
+      for (const e of w.edited) watchLines.push(`  changed  ${when(e.time)}  ${describeLevels(e.first)}  ->  ${describeLevels(e.now)}`);
+      for (const e of w.notCalls) watchLines.push(`  rewritten as a non-call  ${when(e.time)}  ${describeLevels(e.first)}`);
+      if (w.deleted.length + w.edited.length + w.notCalls.length) watchLines.push('  These are scored as first posted.');
+      if (w.olderThanRead) watchLines.push(`  ${w.olderThanRead} saved call(s) are older than this read and were not checked.`);
+    }
+  }
   const since = values.since ? Date.parse(values.since) : null;
   const until = values.until ? Date.parse(values.until) + 86_400_000 : null;
   if (since) calls = calls.filter((c) => c.time >= since);
@@ -184,6 +221,7 @@ async function main() {
   await writeFile(files[1], JSON.stringify({ title, channel: parsed.channel, skipped: parsed.skipped, ...audit }, null, 2));
   await writeFile(files[2], renderBadge(audit));
   console.log(renderText(audit, { ...meta, files: files.map((f) => f.replace(process.cwd() + '/', '')) }));
+  if (watchLines.length) console.log(`\n${watchLines.join('\n')}`);
   return 0;
 }
 
