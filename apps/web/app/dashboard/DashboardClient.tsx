@@ -561,12 +561,15 @@ export function DashboardClient({ initialSignals, initialSyntheticSymbols }: { i
     </button>
   );
 
+  // No figure is shown before the first answer: a zero would read as a result.
+  const pendingFigures = loading && signals.length === 0;
+
   return (
     <div className="premium-product-shell min-h-[100dvh]">
       <PageNavBar />
 
       <section className="px-4 pt-8 sm:px-6 lg:px-10" aria-labelledby="candidate-verdict-title">
-        <div className="mx-auto grid max-w-[1360px] items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]">
+        <div className="mx-auto grid max-w-[1280px] items-start gap-x-12 gap-y-6 lg:grid-cols-2">
           <div>
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-[var(--color-down)]">
               <span className="inline-flex items-center gap-2">
@@ -596,9 +599,9 @@ export function DashboardClient({ initialSignals, initialSyntheticSymbols }: { i
           <div data-tour-id="dashboard-stats" className="lab-plate -mx-4 border-x-0 px-4 pb-3 pt-4 sm:mx-0 sm:border-x sm:px-6">
             <dl className="flex flex-wrap gap-x-10 gap-y-2">
               {([
-                [t.stats.activeSignals, new Intl.NumberFormat(language).format(signals.length), ''],
-                [t.stats.averageRuleScore, `${avgConfidence}/100`, ''],
-                [t.stats.marketBias, biasLabel, biasColor],
+                [t.stats.activeSignals, pendingFigures ? '…' : new Intl.NumberFormat(language).format(signals.length), ''],
+                [t.stats.averageRuleScore, pendingFigures ? '…' : signals.length === 0 ? '—' : `${avgConfidence}/100`, ''],
+                [t.stats.marketBias, pendingFigures ? '…' : biasLabel, pendingFigures ? '' : biasColor],
               ] as const).map(([label, value, color]) => (
                 <div key={label}>
                   <dt className="text-xs text-[var(--text-secondary)]">{label}</dt>

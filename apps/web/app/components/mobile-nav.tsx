@@ -105,7 +105,9 @@ export function MobileNav() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const isMenuActive = ALL_MENU_ITEMS.some(item => itemIsActive(pathname, item.href));
+  // One tab is current: "More" only when none of the main tabs is.
+  const isMenuActive = !MAIN_NAV.some(item => itemIsActive(pathname, item.href))
+    && ALL_MENU_ITEMS.some(item => itemIsActive(pathname, item.href));
 
   useEffect(() => {
     if (!menuOpen) return;

@@ -80,7 +80,7 @@ function EquationTerm({
         {label}
       </dt>
       <dd
-        className={`flex shrink-0 items-baseline gap-2 whitespace-nowrap font-mono text-2xl font-medium leading-tight tracking-[-0.03em] sm:mt-1 sm:text-[2rem] xl:text-[2.375rem] ${color}`}
+        className={`flex shrink-0 items-baseline gap-2 whitespace-nowrap text-2xl font-medium leading-tight tracking-[-0.03em] sm:mt-1 sm:text-[2rem] xl:text-[2.375rem] ${color}`}
       >
         {operator && (
           <span aria-hidden="true" className="hidden text-[var(--text-secondary)] sm:inline">
@@ -192,7 +192,7 @@ export async function ProofHero() {
           Current finding: {headline.outcome}
           {net != null && (
             <span className={`mt-1 block ${outcomeColor}`}>
-              <span className="font-mono text-xl sm:text-2xl">{formatMetric(net, { signed: true, suffix: 'R' })}</span>{' '}
+              <span className="text-xl sm:text-2xl">{formatMetric(net, { signed: true, suffix: 'R' })}</span>{' '}
               per trade
             </span>
           )}
@@ -254,7 +254,7 @@ export async function ProofHero() {
                   Separate simulation: compounded result (1% risk per trade)
                 </dt>
                 <dd
-                  className={`shrink-0 font-mono text-base font-medium ${
+                  className={`shrink-0 text-base font-medium ${
                     eq.totalReturn < 0 ? 'text-[var(--color-down)]' : 'text-[var(--color-up)]'
                   }`}
                 >
@@ -269,7 +269,7 @@ export async function ProofHero() {
             <EvidenceChart />
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-[var(--lab-line)] px-4 py-3 text-sm sm:px-6">
               <p>
-                <span className="font-mono">R</span> = the amount planned to risk on one trade.
+                R = the amount planned to risk on one trade.
               </p>
               <a href="/methodology" className="text-link inline-flex min-h-11 items-center sm:min-h-6">
                 Calculation methodology
