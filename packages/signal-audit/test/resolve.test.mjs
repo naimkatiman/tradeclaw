@@ -146,3 +146,21 @@ test('ladder: stop before any target loses the whole position', () => {
   assert.equal(r.posted.status, 'loss');
   assert.equal(r.posted.grossR, -1);
 });
+
+test('a limit order is not credited with a target the price only touched before the fill', () => {
+  const H = 60 * MIN;
+  const hour = (i, o, h, l, c) => ({ t: T0 + i * H, d: H, o, h, l, c });
+  const limit = call({ time: T0 - 2 * MIN, orderType: 'limit', entry: 3995, sl: 3985, tps: [4000] });
+  // Opens above the target, falls through the entry, and never comes back.
+  const falling = resolveCall(limit, [hour(0, 4004, 4004, 3992, 3993), hour(1, 3993, 3993, 3980, 3981)], { ...opts, maxHoldMs: 5 * H });
+  assert.deepEqual([falling.follower.status, falling.follower.netR], ['loss', -1]);
+  // The same candle closing beyond the target must have passed it after the fill.
+  const back = resolveCall(limit, [hour(0, 4004, 4004, 3992, 4001)], { ...opts, maxHoldMs: 5 * H });
+  assert.deepEqual([back.follower.status, back.follower.netR], ['win', 0.5]);
+});
+
+test('an order that never fills is settled when its last candle ends', () => {
+  const k = [0, 1].map((i) => ({ t: T0 + i * 60 * MIN, d: 60 * MIN, o: 100, h: 100, l: 100, c: 100 }));
+  const r = resolveCall(call({ time: T0 - 2 * MIN, orderType: 'limit', entry: 90, sl: 89, tps: [95] }), k, { ...opts, pendingExpiryMs: 70 * MIN });
+  assert.deepEqual([r.follower.status, r.follower.closedBy], ['not-filled', T0 + 120 * MIN]);
+});

@@ -76,3 +76,16 @@ test('yahoo feed picks bar size by age and drops empty bars', async () => {
   assert.equal(old.resolution, '1h');
   assert.ok(urls.some((u) => u.includes('GC%3DF') && u.includes('interval=1h')));
 });
+
+test('a hold that ends on a weekend is closed, not left open', async () => {
+  const H = 3_600_000, friday = Date.UTC(2026, 2, 6, 12);
+  const candles = [];
+  for (let t = friday - 24 * H; t < friday + 6 * 24 * H; t += H) {
+    if (![0, 6].includes(new Date(t).getUTCDay())) candles.push({ t, d: H, o: 1.1, h: 1.1, l: 1.1, c: 1.1 });
+  }
+  const { call } = buildCall({ id: 'fri', time: friday, rawSymbol: 'EURUSD', side: 'BUY', entry: 1.1, sl: 1.09, tps: [1.12], source: { kind: 'csv', ref: 'test' } });
+  const fetchCandles = async (_m, s, e) => ({ candles: candles.filter((k) => k.t >= s && k.t <= e), feed: 'x', resolution: '1h', proxy: false });
+  const a = await runAudit([call], { fetchCandles, cacheDir: null, maxHoldMs: 24 * H, costPct: 0 });
+  assert.equal(a.scorecard.follower.statusCounts.timeout, 1);
+  assert.equal(a.scorecard.follower.evidence.unknown, 0);
+});

@@ -116,7 +116,7 @@ export function renderBadge(audit) {
   const left = 'audited after costs';
   const luck = f.withR > 0 && f.avgNetR > 0 && f.evidence.status !== 'proven';
   const right = f.withR ? `${r2(f.avgNetR)}/call · ${f.withR} calls${luck ? ' · could be luck' : ''}` : 'not enough data';
-  const color = !f.withR ? '#6b7280' : luck ? '#b45309' : f.avgNetR >= 0 ? '#059669' : '#dc2626';
+  const color = !f.withR || f.avgNetR === 0 ? '#6b7280' : luck ? '#b45309' : f.avgNetR > 0 ? '#059669' : '#dc2626';
   const w = (t) => Math.round(t.length * 6.6 + 14);
   const lw = w(left);
   const rw = w(right);
@@ -209,12 +209,12 @@ ${flags.length ? `<h2>Red flags</h2><ul>${flags.map((f) => `<li>${esc(f)}</li>`)
 <h2>Every call</h2><div class="scroll"><table><tr><th>Posted (UTC)</th><th>Market</th><th>Side</th><th>Entry</th><th>Stop</th><th>Targets</th><th>As posted</th><th>As follower</th><th>Notes</th></tr>
 ${rows}</table></div>
 <h2>How this was measured</h2><ul class="small mut">
-<li>${audit.options.manage === 'ladder' ? 'Ladder management: the position is split equally across every target; after the first target fills, the stop moves to the entry price. The stop, or the next target, whichever price touches first.' : 'Exit at the stop or the first target, whichever price touched first.'} If both fall inside one candle the stop is assumed first and the trade is marked "same-bar". Gaps through a stop exit at the worse open; gaps through a target are not credited.</li>
+<li>${audit.options.manage === 'ladder' ? 'Ladder management: the position is split equally across every target; after the first target fills, the stop moves to the entry price. The stop, or the next target, whichever price touches first.' : 'Exit at the stop or the first target, whichever price touched first.'} If both fall inside one candle the stop is assumed first and the trade is marked "same-bar". Gaps through a stop exit at the worse open; gaps through a target are not credited. In the candle where a limit order fills, a target counts only if the candle also closes beyond it.</li>
 <li>Trades still open after ${audit.options.maxHoldDays} days are closed at the last price. Pending limit/stop calls expire after ${audit.options.pendingExpiryHours}h.</li>
 <li>Costs: ${audit.options.costPct != null ? `${audit.options.costPct}% round trip on every call` : `typical retail round trip as a share of the position: ${Object.entries(DEFAULT_ROUND_TRIP_COST_PCT).map(([k, v]) => `${k} ${v}%`).join(', ')}`}. Swap and funding are not charged.</li>
 <li>Prices: ${feeds.map(esc).join('; ')}. Futures proxies (e.g. COMEX gold for XAUUSD) are shifted by the median gap between the channel's entries and the feed, which can hide part of any lateness.</li>
 <li>Calls without a stop loss have no R and are left out of the averages, but counted above.</li>
-<li>Luck test: bet a fixed share on every call in turn. If the calls have no edge after costs, the chance of that money ever growing 20 times over is at most 5%, however often you check and whatever the win rate. Calls open at the same time count as one bet. It assumes a loss is normally no worse than 2R.</li>
+<li>Luck test: bet a fixed share on every call in turn. If the calls have no edge after costs, the chance of that money ever growing 20 times over is at most 5%, however often you check and whatever the win rate. Calls that overlap share the same money, and a call that is still open, or was edited after posting, counts as a loss. It assumes a loss is normally no worse than twice the loss at the stop.</li>
 <li>Input fingerprint (SHA-256 of the parsed calls): <code>${audit.inputHash}</code>. Re-run the audit on the same export and you get the same fingerprint.</li>
 </ul>
 <p class="mut small">Made with <a href="https://github.com/naimkatiman/tradeclaw">TradeClaw</a>, open source (MIT). Not financial advice. Past calls say nothing certain about future ones.</p>

@@ -41,7 +41,9 @@ export async function runAuditCore(calls, opts) {
   let done = 0;
   await pool(sorted.map((call, i) => async () => {
     const start = call.time - 5 * MIN;
-    const end = call.time + pendingExpiryMs + maxHoldMs;
+    // Markets that close need a few more days, to see the first price after a hold that ends on a
+    // weekend or holiday. Without it a finished trade looks as if it were still open.
+    const end = call.time + pendingExpiryMs + maxHoldMs + (call.market.assetClass === 'crypto' ? 0 : 4 * DAY);
     try {
       windows[i] = await fetchCandles(call.market, start, end);
     } catch (err) {
@@ -83,7 +85,7 @@ export async function runAuditCore(calls, opts) {
     return { call, result, feed: { name: w.feed, resolution: w.resolution, proxy: w.proxy, basis, basisSource: w.basisSource ?? null } };
   });
 
-  const card = scorecard(rows, { riskPerTradePct: opts.riskPerTradePct });
+  const card = scorecard(rows, { riskPerTradePct: opts.riskPerTradePct, horizonMs: pendingExpiryMs + maxHoldMs + 4 * DAY });
   return {
     generatedAt: new Date().toISOString(),
     inputHash: await hashCalls(calls),

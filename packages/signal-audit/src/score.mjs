@@ -6,8 +6,26 @@ import { edgeTest } from './edge.mjs';
 const SCORED = new Set(['win', 'loss', 'timeout']);
 
 /**
+ * Calls as bets for the luck test, each placed when the call was posted. A call without a stop has
+ * no R, and one without prices cannot be followed: both are known up front, so they are left out.
+ * An edit is not, and it can remove the stop or change the market. So every edited call counts, as
+ * a loss that closed at some moment within `horizonMs` of the post.
+ */
+const asBets = (legs, horizonMs) => legs
+  .filter(({ call, leg }) => call.source.edited || (call.sl != null && leg.status !== 'no-data'))
+  .map(({ call, leg }) => call.source.edited
+    ? { net: null, edited: true, from: call.time, to: call.time + horizonMs }
+    : {
+        net: SCORED.has(leg.status) ? leg.netR : null,
+        unit: leg.costR != null ? 1 + leg.costR : 1, // what the stop would cost, known at the fill
+        unknown: leg.status === 'open',
+        from: call.time,
+        to: leg.status === 'open' ? null : leg.closedBy ?? leg.entryTime ?? call.time,
+      });
+
+/**
  * @param {Array<{ call: import('./calls.mjs').Call, result: ReturnType<typeof import('./resolve.mjs').resolveCall> }>} rows
- * @param {{ riskPerTradePct?: number }} [opts]
+ * @param {{ riskPerTradePct?: number, horizonMs?: number }} [opts] `horizonMs`: the longest a call can stay open
  */
 export function scorecard(rows, opts = {}) {
   const risk = (opts.riskPerTradePct ?? 1) / 100;
@@ -58,7 +76,8 @@ export function scorecard(rows, opts = {}) {
       avgCostR: withR.length ? costR / withR.length : null,
       avgNetR: withR.length ? netR / withR.length : null,
       totalNetR: netR,
-      evidence: edgeTest(withR.map((x) => ({ net: x.leg.netR, from: x.leg.entryTime, to: x.leg.exitTime }))),
+      // Only a follower's fills use prices from after the post, which the test needs.
+      ...(key === 'follower' ? { evidence: edgeTest(asBets(all, opts.horizonMs ?? Infinity)) } : {}),
       profitFactor: negR > 0 ? posR / negR : null,
       equityEnd: equity,
       maxDrawdown: maxDd,
