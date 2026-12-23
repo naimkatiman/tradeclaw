@@ -130,7 +130,7 @@ export function SiteFooter() {
         <div className="flex flex-col items-start justify-between gap-4 pt-6 text-sm text-[var(--text-secondary)] lg:flex-row lg:items-center">
           <p className="shrink-0">&copy; {year} TradeClaw. MIT licensed.</p>
           <div className="flex flex-wrap items-center gap-x-5 lg:justify-end">
-            <Link href="/terms" className="inline-flex min-h-11 items-center transition-colors hover:text-[var(--foreground)]">
+            <Link href="/terms" className="inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-[var(--foreground)]">
               Terms
             </Link>
             <Link href="/privacy" className="inline-flex min-h-11 items-center transition-colors hover:text-[var(--foreground)]">
