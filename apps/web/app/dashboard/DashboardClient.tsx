@@ -672,6 +672,18 @@ export function DashboardClient({ initialSignals, initialSyntheticSymbols }: { i
           </div>
         </div>
 
+        {/* Where the prices come from, and where the fallback starts, before the list that uses them */}
+        <div className="mb-6 max-w-[90ch] space-y-1 text-sm text-[var(--text-secondary)]" data-testid="price-source">
+          <p>
+            {t.transparency.providerBefore}{' '}
+            <a href="https://twelvedata.com" target="_blank" rel="noopener noreferrer" className="text-link text-[var(--foreground)]">
+              <bdi dir="ltr">Twelve Data API</bdi>
+            </a>{' '}
+            {t.transparency.providerAfter}
+          </p>
+          <p>{t.transparency.provenance}</p>
+        </div>
+
         {/* Signal grid */}
         <div data-tour-id="signal-grid">
         {(() => {
@@ -775,18 +787,6 @@ export function DashboardClient({ initialSignals, initialSyntheticSymbols }: { i
 
         {/* Signal history / track record */}
         <SignalHistory />
-
-        {/* Where the prices come from, and where the fallback starts */}
-        <section className="mt-16 max-w-[75ch] border-t border-[var(--border)] pt-6 text-sm text-[var(--text-secondary)]">
-          <p>
-            {t.transparency.providerBefore}{' '}
-            <a href="https://twelvedata.com" target="_blank" rel="noopener noreferrer" className="text-link text-[var(--foreground)]">
-              <bdi dir="ltr">Twelve Data API</bdi>
-            </a>{' '}
-            {t.transparency.providerAfter}
-          </p>
-          <p className="mt-2">{t.transparency.provenance}</p>
-        </section>
 
         <footer className="mt-10 text-sm">
           <p>{t.footer.disclaimer}</p>
