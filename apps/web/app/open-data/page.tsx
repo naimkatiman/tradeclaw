@@ -10,8 +10,8 @@ import { EXPERIMENT_SHELF } from '../../lib/strategy-study-catalog';
  * docs/research/experiments/. This page documents both so a developer,
  * researcher, or skeptic can call the data directly, reproduce it, or fork it.
  *
- * Server component, zero client JS. Design language matches ProofHero:
- * display headline, mono for all code, ledger rows over card grids. See
+ * Server component, zero client JS. Display headline, mono for all
+ * code, hairline rows over card grids. See
  * PRODUCT.md ("give the data away") and DESIGN.md.
  */
 
@@ -145,19 +145,11 @@ const ENDPOINTS: Endpoint[] = [
   },
 ];
 
-function Kicker({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="font-mono text-xs text-[var(--text-secondary)]">
-      {children}
-    </p>
-  );
-}
-
 function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
   return (
     <h2
       id={id}
-      className="text-[clamp(1.35rem,3vw,2rem)] font-semibold leading-[1] tracking-tight"
+      className="scroll-mt-24 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl"
     >
       {children}
     </h2>
@@ -166,8 +158,8 @@ function SectionHeading({ id, children }: { id: string; children: React.ReactNod
 
 function CodeBlock({ children }: { children: string }) {
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--glass-bg)]">
-      <pre className="p-4 font-mono text-xs leading-relaxed text-[var(--foreground)]">
+    <div className="lab-plate overflow-x-auto" tabIndex={0} role="region" aria-label="Code example">
+      <pre className="p-4 font-mono text-sm">
         <code>{children}</code>
       </pre>
     </div>
@@ -176,75 +168,55 @@ function CodeBlock({ children }: { children: string }) {
 
 function EndpointRow({ ep }: { ep: Endpoint }) {
   return (
-    <article className="py-7">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-mono text-xs font-semibold text-[var(--text-secondary)]">
-          {ep.method}
-        </span>
-        <code className="font-mono text-sm font-semibold text-[var(--foreground)] break-all">
-          {ep.path}
-        </code>
-        {ep.headline && (
-          <span className="rounded-[var(--radius-pill)] border border-[var(--border)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
-            new
-          </span>
-        )}
-      </div>
+    <article id={endpointId(ep.path)} className="scroll-mt-20 border-t border-[var(--border)] py-8">
+      <h3 className="flex flex-wrap items-baseline gap-x-3">
+        <span className="text-sm font-medium text-[var(--text-secondary)]">{ep.method}</span>
+        <code className="break-all font-mono text-lg font-semibold">{ep.path}</code>
+        {ep.headline && <span className="text-sm font-medium text-[var(--brand)]">new</span>}
+      </h3>
+      <p className="mt-2 max-w-[75ch] text-base text-[var(--text-secondary)]">{ep.desc}</p>
 
-      <p className="mt-3 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
-        {ep.desc}
-      </p>
-
-      <dl className="mt-4 space-y-1.5">
-        {ep.params.map((p) => (
-          <div key={p.name} className="flex flex-wrap items-baseline gap-x-2 text-xs leading-relaxed">
-            <dt className="font-mono text-[var(--foreground)]">
-              {p.name}
-              {p.values ? (
-                <span className="text-[var(--text-secondary)]"> = {p.values}</span>
-              ) : null}
-            </dt>
-            <dd className="text-[var(--text-secondary)]">{p.note}</dd>
+      <div className="mt-5 grid gap-x-10 gap-y-6 lg:grid-cols-2">
+        <dl>
+          {ep.params.map((p) => (
+            <div key={p.name} className="border-t border-[var(--border)] py-2 first:border-t-0 first:pt-0">
+              <dt className="font-mono text-sm">
+                {p.name}
+                {p.values ? <span className="text-[var(--text-secondary)]"> = {p.values}</span> : null}
+              </dt>
+              <dd className="text-[var(--text-secondary)]">{p.note}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="min-w-0 space-y-4">
+          <CodeBlock>{ep.curl}</CodeBlock>
+          {ep.altCurl && (
+            <div>
+              <p className="mb-1.5 text-[var(--text-secondary)]">{ep.altCurl.label}</p>
+              <CodeBlock>{ep.altCurl.command}</CodeBlock>
+            </div>
+          )}
+          <div>
+            <p className="text-[var(--text-secondary)]">Response shape</p>
+            <p className="mt-1 break-words font-mono text-xs text-[var(--text-secondary)]">{ep.shape}</p>
           </div>
-        ))}
-      </dl>
-
-      <p className="mt-4 text-xs text-[var(--text-secondary)]">
-        Response shape
-      </p>
-      <div className="mt-1.5 overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--glass-bg)]">
-        <pre className="p-3 font-mono text-xs leading-relaxed text-[var(--text-secondary)]">
-          <code>{ep.shape}</code>
-        </pre>
-      </div>
-
-      <div className="mt-3">
-        <CodeBlock>{ep.curl}</CodeBlock>
-      </div>
-
-      {ep.altCurl && (
-        <div className="mt-3">
-          <p className="mb-1.5 text-xs text-[var(--text-secondary)]">
-            {ep.altCurl.label}
-          </p>
-          <CodeBlock>{ep.altCurl.command}</CodeBlock>
+          {ep.rendered && (
+            <p className="text-[var(--text-secondary)]">
+              Rendered on{' '}
+              <a href={ep.rendered.href} className="text-link font-mono text-[var(--foreground)]">
+                {ep.rendered.label}
+              </a>
+              .
+            </p>
+          )}
         </div>
-      )}
-
-      {ep.rendered && (
-        <p className="mt-3 text-xs text-[var(--text-secondary)]">
-          Rendered on{' '}
-          <a
-            href={ep.rendered.href}
-            className="font-mono text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 hover:decoration-[var(--foreground)]"
-          >
-            {ep.rendered.label}
-          </a>
-          .
-        </p>
-      )}
+      </div>
     </article>
   );
+}
+
+function endpointId(path: string): string {
+  return path.replace(/[^a-z]+/gi, '-').replace(/^-|-$/g, '');
 }
 
 const RECIPE_CURL = `# Count net-positive trades in the cost field (net R = grossR - costR)
@@ -283,20 +255,20 @@ export default function OpenDataPage() {
   return (
     <>
       <Navbar />
-      <main className="pt-28 pb-24">
-        <div className="mx-auto max-w-5xl px-4">
+      <main className="pb-24 pt-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {/* Intro */}
-          <header className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <header className="grid items-end gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_26rem]">
             <div>
-              <Kicker>Public evidence archive</Kicker>
-              <h1 className="mt-4 text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[0.95] tracking-tight">
+              <h1 className="text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-tight">
                 Every number here
                 <br />
                 is an endpoint
                 <br />
                 you can call.
               </h1>
-              <p className="mt-6 max-w-prose text-base leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 text-lg">Public evidence archive</p>
+              <p className="mt-5 max-w-[65ch] text-base text-[var(--text-secondary)]">
                 TradeClaw publishes its pinned systematic-research intake, completed
                 evidence overlays, recorded signal rows, OHLCV-resolved outcomes,
                 modeled per-trade costs, and the sequential equity simulation used by
@@ -304,29 +276,39 @@ export default function OpenDataPage() {
                 below. These datasets are public and untiered; call them, cache them,
                 fork them, and audit the assumptions.
               </p>
-              <p className="mt-4 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
+              <p className="mt-3 max-w-[65ch] text-base text-[var(--text-secondary)]">
                 The full reference lives at{' '}
-                <a
-                  href="/api-docs"
-                  className="font-mono text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 hover:decoration-[var(--foreground)]"
-                >
+                <a href="/api-docs" className="text-link font-mono text-[var(--foreground)]">
                   /api-docs
                 </a>
                 . Everything below runs against{' '}
                 <code className="font-mono text-[var(--foreground)]">https://tradeclaw.win</code>.
               </p>
             </div>
+            <nav className="lab-plate p-4 sm:p-5" aria-label="Endpoints on this page">
+              <p className="mb-2 font-semibold">{ENDPOINTS.length} public endpoints, no key</p>
+              <ul>
+                {ENDPOINTS.map((ep) => (
+                  <li key={ep.path} className="border-t border-[var(--lab-line)]">
+                    <a href={`#${endpointId(ep.path)}`} className="flex min-h-11 items-center gap-3 font-mono text-sm hover:text-[var(--brand)]">
+                      <span className="text-[var(--text-secondary)]">{ep.method}</span>
+                      <span className="min-w-0 break-all">{ep.path}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </header>
 
           {/* Endpoints */}
-          <section className="reveal mt-16">
+          <section className="reveal mt-14">
             <SectionHeading id="endpoints">Live endpoints</SectionHeading>
-            <p className="mt-3 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-3 max-w-[75ch] text-base text-[var(--text-secondary)]">
               Read-only GET routes. Responses carry public cache headers with a cadence
               suited to the underlying data, so a reverse proxy or your own cache can
               absorb repeat calls.
             </p>
-            <div className="mt-6 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+            <div className="mt-6 border-b border-[var(--border)]">
               {ENDPOINTS.map((ep) => (
                 <EndpointRow key={ep.path} ep={ep} />
               ))}
@@ -334,13 +316,13 @@ export default function OpenDataPage() {
           </section>
 
           {/* Committed artifacts */}
-          <section className="reveal mt-16">
+          <section className="reveal mt-14">
             <SectionHeading id="artifacts">Committed research artifacts</SectionHeading>
-            <p className="mt-3 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-3 max-w-[75ch] text-base text-[var(--text-secondary)]">
               The 2026 signal archive is committed to{' '}
               <code className="font-mono text-[var(--foreground)]">data/</code> at the
               repo root, and every verdict on{' '}
-              <a href="/research" className="underline decoration-[var(--border)] underline-offset-4 hover:text-[var(--foreground)]">
+              <a href="/research" className="text-link">
                 /research
               </a>{' '}
               is backed by a deterministic backtest JSON in{' '}
@@ -357,17 +339,17 @@ export default function OpenDataPage() {
                 data-evidence-target="data/signal-log.json"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex flex-col gap-1 py-5"
+                className="group block py-4"
               >
                 <div className="flex flex-wrap items-baseline gap-x-3">
-                  <code className="min-w-0 break-all font-mono text-sm font-semibold text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 group-hover:decoration-[var(--foreground)]">
+                  <code className="text-link min-w-0 break-all font-mono text-sm">
                     data/signal-log.json
                   </code>
-                  <span className="font-mono text-xs text-[var(--text-secondary)]">
+                  <span className="text-[var(--text-secondary)]">
                     timestamped log
                   </span>
                 </div>
-                <p className="max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
+                <p className="max-w-[75ch] text-[var(--text-secondary)]">
                   The historical git-committed signal log, frozen 2026-05-02 when
                   in-repo logging was retired. Each record carries entry, tp1, sl,
                   confidence, strategy, and 4h/24h outcomes, and for that window
@@ -383,17 +365,17 @@ export default function OpenDataPage() {
                 data-evidence-target="data/SIGNAL-LOG.md"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex flex-col gap-1 py-5"
+                className="group block py-4"
               >
                 <div className="flex flex-wrap items-baseline gap-x-3">
-                  <code className="min-w-0 break-all font-mono text-sm font-semibold text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 group-hover:decoration-[var(--foreground)]">
+                  <code className="text-link min-w-0 break-all font-mono text-sm">
                     data/SIGNAL-LOG.md
                   </code>
-                  <span className="font-mono text-xs text-[var(--text-secondary)]">
+                  <span className="text-[var(--text-secondary)]">
                     human-readable
                   </span>
                 </div>
-                <p className="max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
+                <p className="max-w-[75ch] text-[var(--text-secondary)]">
                   The same historical log in a readable table, covering the same
                   frozen window. Verify provenance yourself with{' '}
                   <code className="font-mono text-[var(--foreground)]">git log --oneline data/signal-log.json</code>.
@@ -406,17 +388,17 @@ export default function OpenDataPage() {
                 data-evidence-target="docs/research/experiments/REGISTRY.md"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex flex-col gap-1 py-5"
+                className="group block py-4"
               >
                 <div className="flex flex-wrap items-baseline gap-x-3">
-                  <code className="font-mono text-sm font-semibold text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 group-hover:decoration-[var(--foreground)]">
+                  <code className="text-link font-mono text-sm">
                     REGISTRY.md
                   </code>
-                  <span className="font-mono text-xs text-[var(--text-secondary)]">
+                  <span className="text-[var(--text-secondary)]">
                     run ledger
                   </span>
                 </div>
-                <p className="max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
+                <p className="max-w-[75ch] text-[var(--text-secondary)]">
                   Append-only ledger of every backtest. One line per run with its
                   spec and headline result. Read it before re-testing a hypothesis;
                   if the spec ran before, the answer is here.
@@ -431,23 +413,23 @@ export default function OpenDataPage() {
                   data-evidence-target={a.file}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex flex-col gap-1 py-5"
+                  className="group block py-4"
                 >
                   <div className="flex flex-wrap items-baseline gap-x-3">
-                    <code className="min-w-0 break-all font-mono text-xs font-semibold text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 group-hover:decoration-[var(--foreground)]">
+                    <code className="text-link min-w-0 break-all font-mono text-sm">
                       {a.file}
                     </code>
-                    <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+                    <span className="tabular-nums text-[var(--text-secondary)]">
                       {a.runDate}
                     </span>
-                    <span className="rounded-[var(--radius-pill)] border border-[var(--border)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
+                    <span className="text-[var(--text-secondary)]">
                       {a.disposition === 'featured-source' ? 'featured source' : 'shelved'}
                     </span>
                   </div>
-                  <p className="max-w-prose text-sm font-medium leading-relaxed text-[var(--foreground)]">
+                  <p className="mt-1 max-w-[75ch] font-medium">
                     {a.label}
                   </p>
-                  <p className="max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
+                  <p className="max-w-[75ch] text-[var(--text-secondary)]">
                     {a.reason}
                   </p>
                 </a>
@@ -456,41 +438,41 @@ export default function OpenDataPage() {
           </section>
 
           {/* Use it */}
-          <section className="reveal mt-16">
+          <section className="reveal mt-14">
             <SectionHeading id="use-it">Use it</SectionHeading>
-            <p className="mt-3 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-3 max-w-[75ch] text-base text-[var(--text-secondary)]">
               Three recipes against the live routes. Each references only fields
               that actually appear in the responses above.
             </p>
 
             <div className="mt-6 space-y-8">
               <div>
-                <p className="mb-2 font-mono text-xs text-[var(--text-secondary)]">
+                <h3 className="mb-2 font-semibold">
                   1. Shell: count net-positive trades
-                </p>
+                </h3>
                 <CodeBlock>{RECIPE_CURL}</CodeBlock>
               </div>
 
               <div>
-                <p className="mb-2 font-mono text-xs text-[var(--text-secondary)]">
+                <h3 className="mb-2 font-semibold">
                   2. JavaScript: read the net edge per trade
-                </p>
+                </h3>
                 <CodeBlock>{RECIPE_JS}</CodeBlock>
               </div>
 
               <div>
-                <p className="mb-2 font-mono text-xs text-[var(--text-secondary)]">
+                <h3 className="mb-2 font-semibold">
                   3. Python: mean net R by asset class
-                </p>
+                </h3>
                 <CodeBlock>{RECIPE_PY}</CodeBlock>
               </div>
             </div>
           </section>
 
           {/* License and disclosure */}
-          <section className="reveal mt-16">
+          <section className="reveal mt-14">
             <SectionHeading id="license">License and terms</SectionHeading>
-            <p className="mt-3 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-3 max-w-[75ch] text-base text-[var(--text-secondary)]">
               The code is MIT licensed. Use, modify, and redistribute it freely,
               including the API routes and the research pipeline. The datasets
               carry the same spirit: take them, cite them, build on them. Source
@@ -499,23 +481,23 @@ export default function OpenDataPage() {
                 href={GITHUB_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-[var(--foreground)] underline decoration-[var(--border)] underline-offset-4 hover:decoration-[var(--foreground)]"
+                className="font-mono text-link"
               >
                 github.com/naimkatiman/tradeclaw
               </a>
               .
             </p>
-            <p className="mt-4 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-3 max-w-[75ch] text-base text-[var(--text-secondary)]">
               No API key is required. Public routes use fair-use rate limits to
               protect shared availability. Cache responses on your side rather
               than polling in a tight loop; the s-maxage headers make that cheap.
             </p>
 
-            <div className="mt-6 rounded-[var(--radius-card)] border border-amber-500/30 bg-amber-500/[0.06] px-4 py-4">
-              <p className="text-xs font-semibold text-amber-700 dark:text-amber-100">
+            <div className="note mt-6">
+              <p className="font-semibold">
                 Informational only, not advice.
               </p>
-              <p className="mt-1.5 max-w-prose text-xs leading-relaxed text-amber-700 dark:text-[var(--warn)]">
+              <p className="mt-1 max-w-[80ch]">
                 This data combines recorded signal rows, OHLCV-resolved outcomes,
                 and modeled fee/slippage assumptions. It contains no broker-fill or
                 customer-account ledger. Under the published assumptions, the
@@ -527,26 +509,26 @@ export default function OpenDataPage() {
           </section>
 
           {/* Read next */}
-          <section className="reveal mt-16">
+          <section className="reveal mt-14">
             <SectionHeading id="read-next">Read next</SectionHeading>
             <div className="mt-5 flex flex-wrap gap-3">
               <a
                 href="/methodology"
                 data-evidence-event="methodology_viewed"
-                className="rounded-[var(--radius-pill)] border border-[var(--border)] px-5 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors duration-200 hover:text-[var(--foreground)]"
+                className="premium-button-secondary"
               >
                 Methodology
               </a>
               <a
                 href="/research"
-                className="rounded-[var(--radius-pill)] border border-[var(--border)] px-5 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors duration-200 hover:text-[var(--foreground)]"
+                className="premium-button-secondary"
               >
                 What we tested and killed
               </a>
               <a
                 href="/track-record"
                 data-evidence-event="record_inspected"
-                className="rounded-[var(--radius-pill)] border border-[var(--border)] px-5 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors duration-200 hover:text-[var(--foreground)]"
+                className="premium-button-secondary"
               >
                 Signal study
               </a>

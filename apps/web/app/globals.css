@@ -538,6 +538,20 @@ html:not(.dark) .text-white\/20 { color: rgb(0 0 0 / 0.3); }
     padding-inline-end: 0;
   }
 
+  /* Long reading text: a comfortable line, quieter than the figures in it. */
+  .prose-lab {
+    color: var(--text-secondary);
+    line-height: 1.65;
+  }
+
+  .prose-lab > :is(p, ul, ol, h3) {
+    max-width: 70ch;
+  }
+
+  .prose-lab .text-link {
+    color: var(--foreground);
+  }
+
   /* Disclosure, risk and method notes. */
   .note {
     border: 1px solid var(--warn-border);
