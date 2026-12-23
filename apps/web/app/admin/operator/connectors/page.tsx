@@ -13,10 +13,10 @@ export default async function ConnectorsPage() {
   await requireAdmin();
 
   return (
-    <main className="min-h-screen bg-[#050505] px-4 py-10">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-10">
       <div className="mx-auto max-w-4xl">
-        <h1 className="text-2xl font-bold text-white">Connector Status</h1>
-        <p className="mt-1 text-sm text-zinc-400">
+        <h1 className="text-2xl font-semibold text-[var(--foreground)]">Connector Status</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
           Live health checks for external services and integrations.
         </p>
         <div className="mt-6">

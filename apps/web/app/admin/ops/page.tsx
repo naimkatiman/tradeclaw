@@ -55,13 +55,13 @@ function StatCard({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-5">
+    <div className="rounded-xl border border-[var(--border)] p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">{label}</p>
-        <Icon size={16} className="text-zinc-500" />
+        <p className="text-xs font-medium text-[var(--text-secondary)]">{label}</p>
+        <Icon size={16} className="text-[var(--text-secondary)]" />
       </div>
-      <p className="mt-2 text-2xl font-bold text-white">{value}</p>
-      {hint && <p className="mt-1 text-[11px] text-zinc-500">{hint}</p>}
+      <p className="mt-2 text-2xl font-semibold text-[var(--foreground)]">{value}</p>
+      {hint && <p className="mt-1 text-xs text-[var(--text-secondary)]">{hint}</p>}
     </div>
   );
 }
@@ -69,10 +69,10 @@ function StatCard({
 function DirectionPill({ direction }: { direction: 'BUY' | 'SELL' }) {
   const cls =
     direction === 'BUY'
-      ? 'bg-emerald-500/15 text-emerald-400'
-      : 'bg-red-500/15 text-red-400';
+      ? 'bg-emerald-500/15 text-[var(--color-up)]'
+      : 'bg-rose-500/15 text-[var(--color-down)]';
   return (
-    <span className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${cls}`}>
+    <span className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold ${cls}`}>
       {direction}
     </span>
   );
@@ -87,7 +87,7 @@ function OutcomePill({
 }) {
   if (!outcome) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-zinc-800/60 px-2 py-0.5 text-[10px] text-zinc-400">
+      <span className="inline-flex items-center gap-1 rounded bg-[var(--surface-raised)] px-2 py-0.5 text-xs text-[var(--text-secondary)]">
         <Clock size={10} />
         {label}: pending
       </span>
@@ -96,14 +96,14 @@ function OutcomePill({
   const pnl = typeof outcome.pnlPct === 'number' ? `${outcome.pnlPct.toFixed(2)}%` : '—';
   if (outcome.hit === true) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-400">
+      <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-[var(--color-up)]">
         <CheckCircle2 size={10} />
         {label} hit · {pnl}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-medium text-red-400">
+    <span className="inline-flex items-center gap-1 rounded bg-rose-500/15 px-2 py-0.5 text-xs font-medium text-[var(--color-down)]">
       <XCircle size={10} />
       {label} miss · {pnl}
     </span>
@@ -118,8 +118,8 @@ function TodayPanel({ today }: { today: TodayCounts }) {
   const lastRunAge = formatRelativeTime(today.lastRunStartedAt);
   return (
     <section>
-      <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-        <Activity size={14} className="text-emerald-400" />
+      <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+        <Activity size={14} className="text-[var(--color-up)]" />
         Today (last 24h)
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -148,11 +148,11 @@ function TodayPanel({ today }: { today: TodayCounts }) {
         />
       </div>
       {today.lastRunStartedAt && (
-        <div className="mt-3 rounded-lg border border-white/[0.06] bg-white/[0.02] px-4 py-2.5 text-xs text-zinc-400">
+        <div className="mt-3 rounded-lg border border-[var(--border)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
           Last run wrote {today.lastRunTotalSignals ?? 0} signals (
           {today.lastRunVerifiedSignals ?? 0} verified ·{' '}
-          <span className="text-emerald-400">{today.lastRunWinCount ?? 0}W</span> /{' '}
-          <span className="text-red-400">{today.lastRunLossCount ?? 0}L</span> ·{' '}
+          <span className="text-[var(--color-up)]">{today.lastRunWinCount ?? 0}W</span> /{' '}
+          <span className="text-[var(--color-down)]">{today.lastRunLossCount ?? 0}L</span> ·{' '}
           {today.lastRunPendingCount ?? 0} pending) at{' '}
           <span className="font-mono">{today.lastRunStartedAt.slice(0, 19).replace('T', ' ')}</span>
           {today.lastRunFinishedAt && (
@@ -173,13 +173,13 @@ function TodayPanel({ today }: { today: TodayCounts }) {
 function GatedPanel({ rows }: { rows: GatedSignalRow[] }) {
   return (
     <section>
-      <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-        <ShieldAlert size={14} className="text-amber-400" />
+      <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+        <ShieldAlert size={14} className="text-[var(--warn)]" />
         Gated signals — last 30 by recency
       </div>
-      <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02]">
+      <div className="overflow-hidden rounded-xl border border-[var(--border)]">
         <table className="w-full text-sm">
-          <thead className="bg-white/[0.03] text-left text-xs uppercase tracking-wider text-zinc-500">
+          <thead className="text-left text-xs text-[var(--text-secondary)]">
             <tr>
               <th className="px-4 py-2.5 font-medium">Pair</th>
               <th className="px-4 py-2.5 font-medium">Dir</th>
@@ -192,27 +192,27 @@ function GatedPanel({ rows }: { rows: GatedSignalRow[] }) {
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td className="px-4 py-6 text-center text-zinc-500" colSpan={6}>
+                <td className="px-4 py-6 text-center text-[var(--text-secondary)]" colSpan={6}>
                   No gate-blocked signals on record.
                 </td>
               </tr>
             )}
             {rows.map((r) => (
-              <tr key={r.id} className="border-t border-white/[0.04]">
-                <td className="px-4 py-2.5 font-mono text-xs text-white">{r.pair}</td>
+              <tr key={r.id} className="border-t border-[var(--border)]">
+                <td className="px-4 py-2.5 font-mono text-xs text-[var(--foreground)]">{r.pair}</td>
                 <td className="px-4 py-2.5">
                   <DirectionPill direction={r.direction} />
                 </td>
-                <td className="px-4 py-2.5 font-mono text-xs text-zinc-300">
+                <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)]">
                   {formatConfidence(r.confidence)}
                 </td>
-                <td className="px-4 py-2.5 text-xs text-zinc-300">
-                  {r.gate_reason ?? <span className="text-zinc-600">—</span>}
+                <td className="px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+                  {r.gate_reason ?? <span className="text-[var(--text-secondary)]">—</span>}
                 </td>
-                <td className="px-4 py-2.5 text-xs text-zinc-500">
-                  {r.strategy_id ?? <span className="text-zinc-700">—</span>}
+                <td className="px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+                  {r.strategy_id ?? <span className="text-[var(--text-secondary)]">—</span>}
                 </td>
-                <td className="px-4 py-2.5 text-xs text-zinc-500">
+                <td className="px-4 py-2.5 text-xs text-[var(--text-secondary)]">
                   {formatRelativeTime(r.created_at)}
                 </td>
               </tr>
@@ -227,13 +227,13 @@ function GatedPanel({ rows }: { rows: GatedSignalRow[] }) {
 function RecentPanel({ rows }: { rows: RecentSignalRow[] }) {
   return (
     <section>
-      <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-        <Activity size={14} className="text-emerald-400" />
+      <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+        <Activity size={14} className="text-[var(--color-up)]" />
         Recent signals — last 30
       </div>
-      <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02]">
+      <div className="overflow-hidden rounded-xl border border-[var(--border)]">
         <table className="w-full text-sm">
-          <thead className="bg-white/[0.03] text-left text-xs uppercase tracking-wider text-zinc-500">
+          <thead className="text-left text-xs text-[var(--text-secondary)]">
             <tr>
               <th className="px-4 py-2.5 font-medium">Pair</th>
               <th className="px-4 py-2.5 font-medium">Dir</th>
@@ -247,37 +247,37 @@ function RecentPanel({ rows }: { rows: RecentSignalRow[] }) {
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td className="px-4 py-6 text-center text-zinc-500" colSpan={7}>
+                <td className="px-4 py-6 text-center text-[var(--text-secondary)]" colSpan={7}>
                   No signals yet.
                 </td>
               </tr>
             )}
             {rows.map((r) => (
-              <tr key={r.id} className="border-t border-white/[0.04]">
-                <td className="px-4 py-2.5 font-mono text-xs text-white">{r.pair}</td>
+              <tr key={r.id} className="border-t border-[var(--border)]">
+                <td className="px-4 py-2.5 font-mono text-xs text-[var(--foreground)]">{r.pair}</td>
                 <td className="px-4 py-2.5">
                   <DirectionPill direction={r.direction} />
                 </td>
-                <td className="px-4 py-2.5 font-mono text-xs text-zinc-300">
+                <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)]">
                   {formatConfidence(r.confidence)}
                 </td>
-                <td className="px-4 py-2.5 font-mono text-xs text-zinc-300">{r.entry_price}</td>
+                <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)]">{r.entry_price}</td>
                 <td className="px-4 py-2.5">
                   <div className="flex flex-wrap gap-1.5">
                     <OutcomePill outcome={r.outcome_4h} label="4h" />
                     <OutcomePill outcome={r.outcome_24h} label="24h" />
                     {r.gate_blocked && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-400">
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-[var(--warn)]">
                         <ShieldAlert size={10} />
                         gated
                       </span>
                     )}
                   </div>
                 </td>
-                <td className="px-4 py-2.5 text-xs text-zinc-500">
-                  {r.strategy_id ?? <span className="text-zinc-700">—</span>}
+                <td className="px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+                  {r.strategy_id ?? <span className="text-[var(--text-secondary)]">—</span>}
                 </td>
-                <td className="px-4 py-2.5 text-xs text-zinc-500">
+                <td className="px-4 py-2.5 text-xs text-[var(--text-secondary)]">
                   {formatRelativeTime(r.created_at)}
                 </td>
               </tr>
@@ -299,26 +299,26 @@ export default async function AdminOpsPage() {
   const generatedAt = new Date().toISOString();
 
   return (
-    <main className="min-h-screen bg-[#050505] px-4 py-10">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-10">
       <div className="mx-auto max-w-6xl">
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <Gauge size={20} className="text-emerald-400" />
-              <h1 className="text-2xl font-bold text-white">Ops Dashboard</h1>
+              <Gauge size={20} className="text-[var(--color-up)]" />
+              <h1 className="text-2xl font-semibold text-[var(--foreground)]">Ops Dashboard</h1>
             </div>
-            <p className="mt-1 text-sm text-zinc-400">
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
               Signed in as{' '}
-              <span className="font-mono text-emerald-400">
+              <span className="font-mono text-[var(--color-up)]">
                 {grant.email ?? 'tc_admin (secret)'}
               </span>
               {' · '}
-              <span className="font-mono text-zinc-500">{generatedAt}</span>
+              <span className="font-mono text-[var(--text-secondary)]">{generatedAt}</span>
             </p>
           </div>
           <Link
             href="/admin"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/5"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-raised)]"
           >
             <ArrowLeft size={12} />
             Admin home

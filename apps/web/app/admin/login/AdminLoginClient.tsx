@@ -2,7 +2,6 @@
 
 import { useState, FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { BackgroundDecor } from '@/components/background/BackgroundDecor';
 
 // Why: prevents open-redirect — attacker can craft ?redirect=//evil.com or ?redirect=https://evil.com
 function isSafeRedirect(target: string | null): boolean {
@@ -49,19 +48,18 @@ export function AdminLoginClient() {
   }
 
   return (
-    <div className="relative isolate min-h-screen overflow-hidden bg-[#0a0a0f] flex items-center justify-center px-4">
-      <BackgroundDecor variant="minimal" />
+    <div className="relative isolate min-h-screen overflow-hidden bg-[var(--background)] flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <h1 className="text-white text-2xl font-bold mb-1">TradeClaw Admin</h1>
-          <p className="text-gray-500 text-sm">
+          <h1 className="text-[var(--foreground)] text-2xl font-semibold mb-1">TradeClaw Admin</h1>
+          <p className="text-[var(--text-secondary)] text-sm">
             Enter your admin secret to continue
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="secret" className="block text-gray-400 text-xs mb-1.5">
+            <label htmlFor="secret" className="block text-[var(--text-secondary)] text-xs mb-1.5">
               Admin Secret
             </label>
             <input
@@ -72,25 +70,25 @@ export function AdminLoginClient() {
               placeholder="Enter ADMIN_SECRET"
               required
               autoFocus
-              className="w-full px-3 py-2.5 bg-white/5 border border-gray-800 rounded-lg text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
+              className="w-full px-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)] rounded-lg text-[var(--foreground)] text-sm placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
             />
           </div>
 
           {error && (
-            <p className="text-rose-400 text-sm">{error}</p>
+            <p className="text-[var(--color-down)] text-sm">{error}</p>
           )}
 
           <button
             type="submit"
             disabled={loading || !secret}
-            className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+            className="w-full py-2.5 bg-[var(--foreground)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-[var(--background)] text-sm font-medium rounded-lg transition-colors"
           >
             {loading ? 'Authenticating...' : 'Login'}
           </button>
         </form>
 
-        <p className="text-gray-600 text-xs text-center mt-6">
-          Set <code className="text-gray-500">ADMIN_SECRET</code> in your environment to enable admin access.
+        <p className="text-[var(--text-secondary)] text-xs text-center mt-6">
+          Set <code className="text-[var(--text-secondary)]">ADMIN_SECRET</code> in your environment to enable admin access.
         </p>
       </div>
     </div>
