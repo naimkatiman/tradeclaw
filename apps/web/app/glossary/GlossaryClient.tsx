@@ -65,7 +65,7 @@ function TermCard({ term }: { term: GlossaryTerm }) {
           <Link
             key={rt}
             href={`#${rt}`}
-            className="inline-block rounded-md bg-[var(--surface-raised)] px-2 py-0.5 text-xs text-[var(--text-secondary)] hover:text-[var(--color-up)] hover:bg-[var(--surface-raised)] transition-colors"
+            className="inline-flex items-center justify-center rounded-md bg-[var(--surface-raised)] px-2 py-0.5 text-xs pointer-coarse:min-w-11 text-[var(--text-secondary)] hover:text-[var(--color-up)] hover:bg-[var(--surface-raised)] transition-colors"
           >
             {rt}
           </Link>
@@ -87,7 +87,7 @@ function TermCard({ term }: { term: GlossaryTerm }) {
           href={`https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 rounded-md bg-[var(--surface-raised)] px-2 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--surface-raised)] transition-colors"
+          className="inline-flex items-center justify-center gap-1 rounded-md bg-[var(--surface-raised)] px-2 py-1 pointer-coarse:min-w-11 text-xs text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--surface-raised)] transition-colors"
           aria-label={`Share ${term.term} on X`}
         >
           <Share2 className="w-3 h-3" />

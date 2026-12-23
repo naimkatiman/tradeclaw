@@ -103,7 +103,7 @@ function SortableHeader({
       <button
         type="button"
         onClick={() => onSort(value)}
-        className={`inline-flex min-h-8 items-center gap-1 hover:text-[var(--foreground)] ${active ? 'text-[var(--foreground)]' : ''}`}
+        className={`inline-flex min-h-8 items-center gap-1 pointer-coarse:min-w-11 hover:text-[var(--foreground)] ${active ? 'text-[var(--foreground)]' : ''}`}
       >
         {label}
         <Icon className={`h-3.5 w-3.5 ${active ? '' : 'opacity-60'}`} aria-hidden="true" />
