@@ -17,6 +17,8 @@ export const runtime = 'nodejs';
 
 const MAX_PER_WINDOW = 200; // a few long channels per visitor
 const WINDOW_MS = 10 * 60_000;
+/** All visitors together, so t.me never sees more than about 3 pages a second from us. Cached pages don't count. */
+const MAX_ALL_PER_WINDOW = 1_500;
 const TIMEOUT_MS = 15_000;
 
 function clientKey(req: NextRequest): string {
@@ -38,6 +40,11 @@ export async function GET(req: NextRequest) {
   const decision = await rateLimitCheck(clientKey(req), { max: MAX_PER_WINDOW, windowMs: WINDOW_MS });
   if (!decision.allowed) {
     return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers: { 'Retry-After': '60' } });
+  }
+
+  const all = await rateLimitCheck('global:audit-channel', { max: MAX_ALL_PER_WINDOW, windowMs: WINDOW_MS });
+  if (!all.allowed) {
+    return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers: { 'Retry-After': '120' } });
   }
 
   const url = `https://t.me/s/${encodeURIComponent(parsed.name)}${before ? `?before=${before}` : ''}`;

@@ -361,6 +361,12 @@ export default function AuditClient() {
             </p>
           )}
           <h2 className="text-[clamp(1.4rem,3vw,2rem)] font-bold leading-tight text-[var(--foreground)]">{verdict(audit)}</h2>
+          {s.follower.withR > 0 && s.follower.withR < 30 && (
+            <p className="mt-2 text-[14px] text-[var(--text-secondary)]">
+              Only {s.follower.withR} scored call{s.follower.withR === 1 ? '' : 's'}, so treat this as a first look, not a
+              settled result.
+            </p>
+          )}
           <p className="mt-2 text-[14px] text-[var(--text-secondary)]">
             {title} · {s.calls} calls
             {parsed?.calls && parsed.calls.length > MAX_CALLS ? ` (newest ${MAX_CALLS} of ${parsed.calls.length})` : ''}
@@ -370,6 +376,8 @@ export default function AuditClient() {
               {source.complete
                 ? `Every post on t.me/${source.name}'s public page (${source.posts} posts).`
                 : `The newest ${source.posts} posts on t.me/${source.name}'s public page. Older calls are not in this score.`}{' '}
+              This measures those posts under the assumptions in the report below, as of today. It says nothing about the
+              people who run the channel.{' '}
               <button
                 type="button"
                 className="underline underline-offset-4"
