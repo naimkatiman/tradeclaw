@@ -501,7 +501,7 @@ function KillLedgerEntry({ entry }: { entry: KillEntry }) {
         <ul className="content-start space-y-2">
           {entry.artifacts.map((art) => (
             <li key={art.href}>
-              <ExternalLink href={art.href} className="min-h-11 md:min-h-0">{art.label}</ExternalLink>
+              <ExternalLink href={art.href} className="min-h-11 pointer-fine:min-h-0">{art.label}</ExternalLink>
             </li>
           ))}
         </ul>

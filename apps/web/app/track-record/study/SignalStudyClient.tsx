@@ -556,7 +556,7 @@ function ExperimentShelf() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`JSON: ${entry.label}`}
-              className="text-link inline-flex min-h-11 items-center self-start sm:min-h-0"
+              className="text-link inline-flex min-h-11 items-center self-start pointer-fine:min-h-0"
             >
               JSON
             </a>

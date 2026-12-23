@@ -207,7 +207,7 @@ function WatchButton({ symbol, watched, onToggle, copy, text = false }: {
       aria-label={label}
       aria-pressed={watched}
       title={label}
-      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--foreground)] md:min-h-8"
+      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--foreground)] pointer-fine:min-h-8"
     >
       <Star className="h-4 w-4" fill={watched ? 'currentColor' : 'none'} aria-hidden="true" />
       {text && copy.actions.watch}

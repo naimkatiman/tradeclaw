@@ -159,7 +159,7 @@ export function EvidenceChart() {
             ? 'Results added up in R, trade by trade. This is not an account balance.'
             : 'One result per resolved, sized trade.'}
         </span>
-        <a href={DATA_URL} className="text-link inline-flex min-h-11 items-center sm:min-h-6">
+        <a href={DATA_URL} className="text-link inline-flex min-h-11 items-center pointer-fine:min-h-6">
           Raw JSON
         </a>
       </figcaption>

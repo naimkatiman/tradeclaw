@@ -225,7 +225,7 @@ function MetricCard({ label, value, sub, tooltip }: { label: string; value: stri
         {label}
         {tooltip && <InfoHint text={tooltip} label={`What ${label} means`} />}
       </dt>
-      <dd className="text-xl font-semibold tabular-nums">
+      <dd className="text-xl font-semibold tabular-nums [overflow-wrap:anywhere]">
         {value}
         {sub && <span className="block text-xs font-normal text-[var(--text-secondary)]">{sub}</span>}
       </dd>

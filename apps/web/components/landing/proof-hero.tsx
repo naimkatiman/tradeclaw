@@ -214,7 +214,7 @@ export async function ProofHero() {
           <h2 className="text-base font-semibold">What costs did to the record</h2>
           <a
             href="/api/signals/equity?summaryOnly=1&scope=pro"
-            className="text-link inline-flex min-h-11 items-center sm:min-h-6 text-xs text-[var(--text-secondary)]"
+            className="text-link inline-flex min-h-11 items-center pointer-fine:min-h-6 text-xs text-[var(--text-secondary)]"
           >
             Raw data
           </a>
@@ -264,7 +264,7 @@ export async function ProofHero() {
               <p>
                 R = the amount planned to risk on one trade.
               </p>
-              <a href="/methodology" className="text-link inline-flex min-h-11 items-center sm:min-h-6">
+              <a href="/methodology" className="text-link inline-flex min-h-11 items-center pointer-fine:min-h-6">
                 Calculation methodology
               </a>
             </div>

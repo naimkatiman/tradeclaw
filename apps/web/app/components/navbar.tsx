@@ -152,7 +152,7 @@ export function Navbar({ variant = 'full' }: NavbarProps = {}) {
                 className="flex min-h-11 shrink-0 items-center gap-1.5 rounded bg-white px-3 text-sm font-semibold text-black transition-colors duration-150 hover:bg-[#dcfce7] sm:gap-2 sm:px-4"
               >
                 <span>{copy.links.evidence}</span>
-                <span aria-hidden="true">{locale === 'ar' ? '←' : '→'}</span>
+                <span aria-hidden="true" className="max-[399px]:hidden">{locale === 'ar' ? '←' : '→'}</span>
               </Link>
             ) : null}
 

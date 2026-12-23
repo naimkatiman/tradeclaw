@@ -276,7 +276,7 @@ function SignalCard({ signal, tfDirections }: { signal: TradingSignal; tfDirecti
             type="button"
             onClick={() => setExpanded(value => !value)}
             aria-expanded={expanded}
-            className="inline-flex min-h-11 items-center text-sm text-[var(--text-secondary)] hover:text-[var(--foreground)] lg:min-h-8"
+            className="inline-flex min-h-11 items-center text-sm text-[var(--text-secondary)] hover:text-[var(--foreground)] pointer-fine:min-h-8"
           >
             <span aria-hidden="true" className="me-1.5">{expanded ? '−' : '+'}</span>
             {t.common.details}

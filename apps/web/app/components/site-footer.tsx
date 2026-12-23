@@ -106,7 +106,7 @@ export function SiteFooter() {
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-h-11 items-center text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--foreground)] md:min-h-9"
+                        className="flex min-h-11 items-center text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--foreground)] pointer-fine:min-h-9"
                       >
                         {link.label}
                       </a>
@@ -115,7 +115,7 @@ export function SiteFooter() {
                     <li key={link.href}>
                       <Link
                         href={link.href}
-                        className="flex min-h-11 items-center text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--foreground)] md:min-h-9"
+                        className="flex min-h-11 items-center text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--foreground)] pointer-fine:min-h-9"
                       >
                         {link.label}
                       </Link>
