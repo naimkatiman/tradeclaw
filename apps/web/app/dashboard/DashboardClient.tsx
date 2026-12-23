@@ -195,7 +195,7 @@ function SignalExplanation({ signal }: { signal: TradingSignal }) {
 
 /** Column widths shared by the ledger heading and every candidate row. */
 const LEDGER_COLUMNS =
-  'lg:grid lg:grid-cols-[minmax(11rem,1.1fr)_7rem_minmax(10rem,1fr)_8rem_minmax(15rem,1.8fr)_6rem] lg:gap-x-6';
+  'lg:grid lg:grid-cols-[minmax(9rem,1.1fr)_6.5rem_minmax(8.5rem,1fr)_7.5rem_minmax(12rem,1.8fr)_5rem] lg:gap-x-6';
 
 function SignalCard({ signal, tfDirections }: { signal: TradingSignal; tfDirections?: TFDirection[] }) {
   const { t, language } = useDashboardCopy();

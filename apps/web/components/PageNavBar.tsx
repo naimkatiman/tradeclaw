@@ -251,7 +251,7 @@ export function PageNavBar() {
         </div>
 
         {/* Identity affordance — visible on all breakpoints. */}
-        <div className="ms-auto flex items-center gap-2 md:ms-0">
+        <div className="ms-auto flex items-center gap-1 sm:gap-2 md:ms-0">
           <ProductLocaleSwitcher />
           <ThemeToggle />
           <UserMenu />
