@@ -18,10 +18,10 @@ export function ProductLocaleSwitcher({ className = '' }: { className?: string }
         disabled={!ready}
         onChange={(event) => setLocale(event.target.value as Locale)}
         dir="ltr"
-        className="h-8 min-w-[58px] cursor-pointer rounded-sm border border-white/[0.10] bg-white/[0.035] px-2 text-[11px] font-semibold text-white/[0.70] outline-none transition-colors hover:border-white/[0.18] hover:text-white focus:border-[var(--brand)]/50 disabled:cursor-wait disabled:opacity-60"
+        className="chrome-control cursor-pointer px-2 disabled:cursor-wait disabled:opacity-60"
       >
         {SUPPORTED_LOCALES.map((item) => (
-          <option key={item.code} value={item.code} className="bg-[#090b0e] text-white">
+          <option key={item.code} value={item.code} className="bg-[var(--background)] text-[var(--foreground)]">
             {item.label}
           </option>
         ))}

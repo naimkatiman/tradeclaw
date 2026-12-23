@@ -15,7 +15,7 @@ export function ConnectionStatus({ state }: ConnectionStatusProps) {
   if (state === 'connected') {
     return (
       <div
-        className="flex items-center gap-1.5"
+        className="flex items-center gap-2 text-sm"
         title={t.connection.connectedTooltip}
         aria-label={t.connection.connectedTooltip}
         role="status"
@@ -23,7 +23,7 @@ export function ConnectionStatus({ state }: ConnectionStatusProps) {
         aria-atomic="true"
       >
         <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
-        <span className="text-[11px] font-bold text-emerald-400 tracking-widest uppercase">{t.common.live}</span>
+        <span className="">{t.common.live}</span>
       </div>
     );
   }
@@ -31,7 +31,7 @@ export function ConnectionStatus({ state }: ConnectionStatusProps) {
   if (state === 'connecting') {
     return (
       <div
-        className="flex items-center gap-1.5"
+        className="flex items-center gap-2 text-sm"
         title={t.connection.connectingTooltip}
         aria-label={t.connection.connectingTooltip}
         role="status"
@@ -39,14 +39,14 @@ export function ConnectionStatus({ state }: ConnectionStatusProps) {
         aria-atomic="true"
       >
         <span className="h-2 w-2 rounded-full bg-zinc-400 animate-pulse shrink-0" />
-        <span className="text-[11px] text-zinc-400 font-mono">···</span>
+        <span className="text-[var(--text-secondary)]">···</span>
       </div>
     );
   }
 
   return (
     <div
-      className="flex items-center gap-1.5"
+      className="flex items-center gap-2 text-sm"
       title={t.connection.disconnectedTooltip}
       aria-label={t.connection.disconnectedTooltip}
       role="status"
@@ -54,7 +54,7 @@ export function ConnectionStatus({ state }: ConnectionStatusProps) {
       aria-atomic="true"
     >
       <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-      <span className="text-[11px] text-rose-500 font-mono">{t.common.off}</span>
+      <span className="text-[var(--color-down)]">{t.common.off}</span>
     </div>
   );
 }
