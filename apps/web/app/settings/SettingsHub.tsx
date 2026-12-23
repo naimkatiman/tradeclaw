@@ -30,7 +30,7 @@ function Card({
 }) {
   return (
     <div
-      className={`bg-[var(--background)] border border-[#1a1a1a] rounded-xl p-6 transition-colors ${className}`}
+      className={`bg-[var(--background)] border border-[var(--border)] rounded-xl p-6 transition-colors ${className}`}
     >
       {children}
     </div>
@@ -49,7 +49,7 @@ function PageShell({ children }: { children: React.ReactNode }) {
       className="min-h-screen bg-[var(--background)] text-[var(--foreground)]"
       style={{ fontFamily: 'var(--font-geist-sans, sans-serif)' }}
     >
-      <div className="border-b border-[#1a1a1a]">
+      <div className="border-b border-[var(--border)]">
         <div className="max-w-4xl mx-auto px-6 py-6">
           <div className="flex items-center gap-3 mb-1">
             <SettingsIcon className="h-6 w-6 text-[var(--color-up)]" />
@@ -103,7 +103,7 @@ function ProfileCard({ session }: { session: ClientSession }) {
             src={session.avatarUrl}
             alt=""
             referrerPolicy="no-referrer"
-            className="h-14 w-14 rounded-full border border-[#1a1a1a] object-cover flex-shrink-0"
+            className="h-14 w-14 rounded-full border border-[var(--border)] object-cover flex-shrink-0"
           />
         ) : (
           <div className="h-14 w-14 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-sm font-semibold text-[var(--color-up)] flex-shrink-0">
@@ -152,7 +152,7 @@ function HubLink({ href, icon, title, description }: HubLinkProps) {
   return (
     <Link
       href={href}
-      className="group block bg-[var(--background)] border border-[#1a1a1a] rounded-xl p-5 hover:border-emerald-500/30 transition-colors"
+      className="group block bg-[var(--background)] border border-[var(--border)] rounded-xl p-5 hover:border-emerald-500/30 transition-colors"
     >
       <div className="flex items-center gap-4">
         <div className="h-10 w-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-[var(--color-up)] flex-shrink-0">

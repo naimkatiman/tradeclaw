@@ -56,7 +56,7 @@ function relativeTime(iso: string): string {
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <div
-      className={`bg-[var(--background)] border border-[#1a1a1a] rounded-xl p-6 transition-colors ${className}`}
+      className={`bg-[var(--background)] border border-[var(--border)] rounded-xl p-6 transition-colors ${className}`}
     >
       {children}
     </div>
@@ -236,7 +236,7 @@ function WebhookCard({
 
       {/* Delivery log (expandable) */}
       {expanded && (
-        <div className="mt-4 pt-4 border-t border-[#1a1a1a]">
+        <div className="mt-4 pt-4 border-t border-[var(--border)]">
           <p className="text-xs font-medium text-[var(--text-secondary)] mb-2">
             Delivery Log (last 10)
           </p>
@@ -299,7 +299,7 @@ function AddWebhookForm({ onAdded }: { onAdded: () => void }) {
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://discord.com/api/webhooks/… or https://hooks.slack.com/…"
             required
-            className="w-full bg-[#111] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm font-mono text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
+            className="w-full bg-[var(--surface-inset)] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm font-mono text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
           />
           <p className="text-xs text-[var(--text-secondary)] mt-1">
             Discord and Slack webhooks are auto-detected and formatted natively.
@@ -314,7 +314,7 @@ function AddWebhookForm({ onAdded }: { onAdded: () => void }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. My Discord Server"
-              className="w-full bg-[#111] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
+              className="w-full bg-[var(--surface-inset)] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
             />
           </div>
 
@@ -326,7 +326,7 @@ function AddWebhookForm({ onAdded }: { onAdded: () => void }) {
                 value={secret}
                 onChange={(e) => setSecret(e.target.value)}
                 placeholder="your-secret-key"
-                className="flex-1 bg-[#111] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm font-mono text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
+                className="flex-1 bg-[var(--surface-inset)] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm font-mono text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
               />
               <button
                 type="button"
@@ -482,7 +482,7 @@ export default function WebhooksSettingsPage() {
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]" style={{ fontFamily: 'var(--font-geist-sans, sans-serif)' }}>
       {/* Header */}
-      <div className="border-b border-[#1a1a1a]">
+      <div className="border-b border-[var(--border)]">
         <div className="max-w-4xl mx-auto px-6 py-6">
           <div className="flex items-center gap-3 mb-1">
             <Webhook className="h-6 w-6 text-[var(--color-up)]" />
@@ -561,7 +561,7 @@ export default function WebhooksSettingsPage() {
             Each signal delivery sends this JSON to your endpoint. Discord and Slack URLs are
             automatically formatted as native embeds/blocks.
           </p>
-          <pre className="text-xs text-[var(--text-secondary)] bg-[var(--background)] border border-[#1a1a1a] rounded-lg p-4 overflow-x-auto">
+          <pre className="text-xs text-[var(--text-secondary)] bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 overflow-x-auto">
             {SAMPLE_PAYLOAD}
           </pre>
         </Card>
@@ -576,7 +576,7 @@ export default function WebhooksSettingsPage() {
                 When a webhook has a secret, every delivery includes a signature header so you can
                 verify the request came from TradeClaw:
               </p>
-              <div className="bg-[var(--background)] border border-[#1a1a1a] rounded-lg p-3">
+              <div className="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
                 <code className="text-xs text-[var(--text-secondary)]">
                   X-TradeClaw-Signature: sha256=&lt;HMAC-SHA256 of body using your secret&gt;
                 </code>

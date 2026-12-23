@@ -124,14 +124,14 @@ export default function UnifiedAlertSetup() {
 
   const sectionLabel = 'text-xs text-[var(--text-secondary)] font-mono ';
   const fieldClass =
-    'mt-1 w-full bg-[var(--background)] border border-[#1f1f1f] rounded-lg px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:border-emerald-500/40 transition-colors';
+    'mt-1 w-full bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:border-emerald-500/40 transition-colors';
 
   return (
     <div
       className="min-h-screen bg-[var(--background)] text-[var(--foreground)]"
       style={{ fontFamily: 'var(--font-geist-sans, sans-serif)' }}
     >
-      <div className="border-b border-[#1a1a1a]">
+      <div className="border-b border-[var(--border)]">
         <div className="max-w-3xl mx-auto px-6 py-6">
           <Link
             href="/settings"
@@ -159,7 +159,7 @@ export default function UnifiedAlertSetup() {
         )}
 
         {/* Create Form */}
-        <section className="bg-[var(--background)] border border-[#1a1a1a] rounded-xl p-6 space-y-5">
+        <section className="bg-[var(--background)] border border-[var(--border)] rounded-xl p-6 space-y-5">
           <div className="flex items-center gap-2">
             <Plus className="h-4 w-4 text-[var(--color-up)]" />
             <h2 className="text-sm font-semibold text-[var(--foreground)]">New Rule</h2>
@@ -242,7 +242,7 @@ export default function UnifiedAlertSetup() {
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                       active
                         ? 'bg-emerald-500/10 border-emerald-500/30 text-[var(--color-up)]'
-                        : 'bg-[var(--background)] border-[#1f1f1f] text-[var(--text-secondary)] hover:border-[var(--border)] hover:text-[var(--foreground)]'
+                        : 'bg-[var(--background)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border)] hover:text-[var(--foreground)]'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -286,7 +286,7 @@ export default function UnifiedAlertSetup() {
               {rules.map((rule) => (
                 <div
                   key={rule.id}
-                  className="bg-[var(--background)] border border-[#1a1a1a] rounded-xl px-4 py-3 flex items-center justify-between gap-3 hover:border-emerald-500/20 transition-colors"
+                  className="bg-[var(--background)] border border-[var(--border)] rounded-xl px-4 py-3 flex items-center justify-between gap-3 hover:border-emerald-500/20 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-[var(--foreground)] truncate">{rule.name}</p>
@@ -342,7 +342,7 @@ export default function UnifiedAlertSetup() {
           </section>
         ) : (
           !loadError && (
-            <div className="bg-[var(--background)] border border-dashed border-[#1a1a1a] rounded-xl px-6 py-10 text-center">
+            <div className="bg-[var(--background)] border border-dashed border-[var(--border)] rounded-xl px-6 py-10 text-center">
               <Bell className="h-7 w-7 mx-auto text-[var(--text-secondary)] mb-3" />
               <p className="text-sm text-[var(--text-secondary)]">No alert rules yet</p>
               <p className="text-xs text-[var(--text-secondary)] mt-1">
