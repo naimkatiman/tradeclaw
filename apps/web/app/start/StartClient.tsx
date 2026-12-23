@@ -38,9 +38,9 @@ function CopyButton({ text, label }: { text: string; label?: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-zinc-700 hover:bg-zinc-600 text-zinc-300 hover:text-white transition-colors"
+      className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-[var(--surface-raised)] hover:bg-zinc-600 text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors"
     >
-      {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+      {copied ? <Check className="w-3 h-3 text-[var(--color-up)]" /> : <Copy className="w-3 h-3" />}
       {copied ? 'Copied!' : (label ?? 'Copy')}
     </button>
   );
@@ -48,12 +48,12 @@ function CopyButton({ text, label }: { text: string; label?: string }) {
 
 function CodeBlock({ code, language = 'bash' }: { code: string; language?: string }) {
   return (
-    <div className="relative rounded-lg bg-zinc-900 border border-zinc-700 overflow-hidden mt-3">
-      <div className="flex items-center justify-between px-4 py-2 bg-zinc-800 border-b border-zinc-700">
-        <span className="text-xs text-zinc-400 font-mono">{language}</span>
+    <div className="relative rounded-lg bg-[var(--bg-card)] border border-[var(--border)] overflow-hidden mt-3">
+      <div className="flex items-center justify-between px-4 py-2 bg-[var(--surface-raised)] border-b border-[var(--border)]">
+        <span className="text-xs text-[var(--text-secondary)] font-mono">{language}</span>
         <CopyButton text={code} />
       </div>
-      <pre className="p-4 text-sm font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap leading-relaxed">
+      <pre className="p-4 text-sm font-mono text-[var(--color-up)] overflow-x-auto whitespace-pre-wrap leading-relaxed">
         {code}
       </pre>
     </div>
@@ -63,8 +63,8 @@ function CodeBlock({ code, language = 'bash' }: { code: string; language?: strin
 function TabCodeBlock({ tabs }: { tabs: { label: string; code: string; language?: string }[] }) {
   const [active, setActive] = useState(0);
   return (
-    <div className="rounded-lg bg-zinc-900 border border-zinc-700 overflow-hidden mt-3">
-      <div className="flex items-center justify-between border-b border-zinc-700 bg-zinc-800">
+    <div className="rounded-lg bg-[var(--bg-card)] border border-[var(--border)] overflow-hidden mt-3">
+      <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-raised)]">
         <div className="flex">
           {tabs.map((tab, i) => (
             <button
@@ -72,8 +72,8 @@ function TabCodeBlock({ tabs }: { tabs: { label: string; code: string; language?
               onClick={() => setActive(i)}
               className={`px-4 py-2 text-xs font-medium transition-colors ${
                 active === i
-                  ? 'text-emerald-400 border-b-2 border-emerald-400 bg-zinc-900/50'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  ? 'text-[var(--color-up)] border-b-2 border-emerald-400 bg-[var(--bg-card)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--foreground)]'
               }`}
             >
               {tab.label}
@@ -84,7 +84,7 @@ function TabCodeBlock({ tabs }: { tabs: { label: string; code: string; language?
           <CopyButton text={tabs[active].code} />
         </div>
       </div>
-      <pre className="p-4 text-sm font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap leading-relaxed">
+      <pre className="p-4 text-sm font-mono text-[var(--color-up)] overflow-x-auto whitespace-pre-wrap leading-relaxed">
         {tabs[active].code}
       </pre>
     </div>
@@ -94,19 +94,19 @@ function TabCodeBlock({ tabs }: { tabs: { label: string; code: string; language?
 function Step1() {
   return (
     <div className="space-y-4">
-      <p className="text-zinc-300">
+      <p className="text-[var(--text-secondary)]">
         Clone the TradeClaw repository from GitHub to get started. No npm install needed yet — just clone and enter the
         directory.
       </p>
       <CodeBlock code={`git clone https://github.com/naimkatiman/tradeclaw\ncd tradeclaw`} />
       <div className="flex items-start gap-3 mt-4 p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-        <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+        <CheckCircle className="w-5 h-5 text-[var(--color-up)] flex-shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-medium text-emerald-300">You should see:</p>
-          <p className="text-sm text-zinc-400 mt-1">
-            A <code className="text-emerald-300">tradeclaw/</code> folder with{' '}
-            <code className="text-emerald-300">apps/</code>, <code className="text-emerald-300">packages/</code>, and{' '}
-            <code className="text-emerald-300">docker-compose.yml</code>
+          <p className="text-sm font-medium text-[var(--color-up)]">You should see:</p>
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
+            A <code className="text-[var(--color-up)]">tradeclaw/</code> folder with{' '}
+            <code className="text-[var(--color-up)]">apps/</code>, <code className="text-[var(--color-up)]">packages/</code>, and{' '}
+            <code className="text-[var(--color-up)]">docker-compose.yml</code>
           </p>
         </div>
       </div>
@@ -114,7 +114,7 @@ function Step1() {
         href="https://github.com/naimkatiman/tradeclaw"
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-emerald-400 transition-colors mt-2"
+        className="inline-flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--color-up)] transition-colors mt-2"
       >
         <ExternalLink className="w-4 h-4" />
         View on GitHub
@@ -126,7 +126,7 @@ function Step1() {
 function Step2() {
   return (
     <div className="space-y-4">
-      <p className="text-zinc-300">
+      <p className="text-[var(--text-secondary)]">
         Docker Compose reads the root environment file. Copy the template, then set the required database and signing
         secrets before starting the stack.
       </p>
@@ -138,8 +138,8 @@ function Step2() {
 # USER_SESSION_SECRET
 # AUTH_SECRET`}
       />
-      <div className="mt-4 p-4 rounded-lg bg-zinc-800/50 border border-zinc-700">
-        <p className="text-sm font-medium text-zinc-300 mb-3">Optional: Add Telegram notifications</p>
+      <div className="mt-4 p-4 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+        <p className="text-sm font-medium text-[var(--text-secondary)] mb-3">Optional: Add Telegram notifications</p>
         <CodeBlock
           code={`# In .env
 TELEGRAM_BOT_TOKEN=your_bot_token_here
@@ -147,13 +147,13 @@ TELEGRAM_FREE_CHANNEL_ID=your_channel_id
 TELEGRAM_WEBHOOK_SECRET=your_random_secret
 CRON_SECRET=your_cron_secret`}
         />
-        <p className="text-xs text-zinc-500 mt-2">
+        <p className="text-xs text-[var(--text-secondary)] mt-2">
           Get a bot token from{' '}
           <a
             href="https://t.me/BotFather"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-emerald-400 hover:underline"
+            className="text-[var(--color-up)] hover:underline"
           >
             @BotFather
           </a>{' '}
@@ -162,9 +162,9 @@ CRON_SECRET=your_cron_secret`}
           values. Skip these values to run without Telegram delivery.
         </p>
       </div>
-      <div className="flex items-start gap-3 p-4 rounded-lg bg-zinc-800/30 border border-zinc-700">
-        <Settings className="w-5 h-5 text-zinc-400 flex-shrink-0 mt-0.5" />
-        <p className="text-sm text-zinc-400">
+      <div className="flex items-start gap-3 p-4 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+        <Settings className="w-5 h-5 text-[var(--text-secondary)] flex-shrink-0 mt-0.5" />
+        <p className="text-sm text-[var(--text-secondary)]">
           No API keys are required for the default public-data paths. The market-data hub is used when configured, with
           Binance for crypto and Stooq for forex/metals as fallbacks. Synthetic candles are labeled and excluded from
           the public signal list.
@@ -177,7 +177,7 @@ CRON_SECRET=your_cron_secret`}
 function Step3() {
   return (
     <div className="space-y-4">
-      <p className="text-zinc-300">
+      <p className="text-[var(--text-secondary)]">
         Choose how to run TradeClaw locally. Docker Compose is the repository&apos;s documented self-host path and
         builds the application plus its PostgreSQL, Redis, migration, and WebSocket services.
       </p>
@@ -207,17 +207,17 @@ npm run dev --workspace=apps/web
         ]}
       />
       <div className="flex items-start gap-3 mt-4 p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-        <Terminal className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+        <Terminal className="w-5 h-5 text-[var(--color-up)] flex-shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-medium text-emerald-300">Health check:</p>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-sm font-medium text-[var(--color-up)]">Health check:</p>
+          <p className="text-xs text-[var(--text-secondary)] mt-1">
             Confirm that the JSON response contains{' '}
-            <code className="text-emerald-300">&quot;status&quot;: &quot;ok&quot;</code>. Version, uptime, timestamp,
+            <code className="text-[var(--color-up)]">&quot;status&quot;: &quot;ok&quot;</code>. Version, uptime, timestamp,
             Node version, and build values are runtime-specific.
           </p>
         </div>
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-[var(--text-secondary)]">
         Docker mode requires Docker Engine with the Compose plugin. Developer mode requires Node.js 20+, npm, and
         PostgreSQL. The default app port is 3000 and can be changed with APP_PORT in Docker mode.
       </p>
@@ -228,7 +228,7 @@ npm run dev --workspace=apps/web
 function Step4() {
   return (
     <div className="space-y-4">
-      <p className="text-zinc-300">
+      <p className="text-[var(--text-secondary)]">
         Once the health check passes, inspect what data is actually available before relying on any analytical output.
       </p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
@@ -261,12 +261,12 @@ function Step4() {
           <Link
             key={item.href}
             href={item.href}
-            className="group flex flex-col gap-1 p-3 rounded-lg bg-zinc-800/50 border border-zinc-700 hover:border-emerald-500/50 transition-colors"
+            className="group flex flex-col gap-1 p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] hover:border-emerald-500/50 transition-colors"
           >
-            <span className="text-sm font-medium text-white group-hover:text-emerald-400 transition-colors">
+            <span className="text-sm font-medium text-[var(--foreground)] group-hover:text-[var(--color-up)] transition-colors">
               {item.label}
             </span>
-            <span className="text-xs text-zinc-400">{item.desc}</span>
+            <span className="text-xs text-[var(--text-secondary)]">{item.desc}</span>
           </Link>
         ))}
       </div>
@@ -274,9 +274,9 @@ function Step4() {
         code={`# Fetch currently available analytical signals
 curl "http://localhost:3000/api/signals?symbol=BTCUSD&timeframe=H1"`}
       />
-      <div className="flex items-start gap-3 p-4 rounded-lg bg-zinc-800/30 border border-zinc-700 mt-2">
-        <BarChart2 className="w-5 h-5 text-zinc-400 flex-shrink-0 mt-0.5" />
-        <p className="text-sm text-zinc-400">
+      <div className="flex items-start gap-3 p-4 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] mt-2">
+        <BarChart2 className="w-5 h-5 text-[var(--text-secondary)] flex-shrink-0 mt-0.5" />
+        <p className="text-sm text-[var(--text-secondary)]">
           The Node runtime attempts its sync route on a nominal five-minute interval. Signal freshness is not
           guaranteed: cron authentication, process uptime, upstream data, and route failures can delay or empty the
           result. Modeled backtest results are not live trading performance.
@@ -297,7 +297,7 @@ function Step5({ stars }: { stars: number | null }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-zinc-300">
+      <p className="text-[var(--text-secondary)]">
         If your health check and data-source fields look correct, you can share the repository using the factual draft
         below.
       </p>
@@ -306,8 +306,8 @@ function Step5({ stars }: { stars: number | null }) {
       <div className="p-4 rounded-lg bg-gradient-to-r from-emerald-500/10 to-emerald-600/5 border border-emerald-500/30">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <p className="text-sm font-medium text-emerald-300">Star on GitHub</p>
-            <p className="text-xs text-zinc-400 mt-0.5">
+            <p className="text-sm font-medium text-[var(--color-up)]">Star on GitHub</p>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               {stars === null ? 'Current star count unavailable' : `${stars} stars reported by the GitHub API`}
             </p>
           </div>
@@ -315,7 +315,7 @@ function Step5({ stars }: { stars: number | null }) {
             href="https://github.com/naimkatiman/tradeclaw"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-sm transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--foreground)] hover:opacity-90 text-[var(--background)] font-semibold text-sm transition-colors"
           >
             <Star className="w-4 h-4" />
             Star on GitHub
@@ -325,15 +325,15 @@ function Step5({ stars }: { stars: number | null }) {
 
       {/* Share kit */}
       <div className="space-y-2">
-        <p className="text-sm font-medium text-zinc-300">Share your setup</p>
-        <div className="p-3 rounded-lg bg-zinc-800/50 border border-zinc-700">
-          <p className="text-xs font-mono text-zinc-400 leading-relaxed whitespace-pre-wrap">{tweet}</p>
+        <p className="text-sm font-medium text-[var(--text-secondary)]">Share your setup</p>
+        <div className="p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+          <p className="text-xs font-mono text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap">{tweet}</p>
           <div className="flex gap-2 mt-3">
             <a
               href={tweetUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1d9bf0] hover:bg-[#1a8cd8] text-white text-xs font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#1d9bf0] hover:bg-[#1a8cd8] text-[var(--foreground)] text-xs font-medium transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Tweet this
@@ -344,9 +344,9 @@ function Step5({ stars }: { stars: number | null }) {
                 setCopiedTweet(true);
                 setTimeout(() => setCopiedTweet(false), 2000);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-zinc-700 hover:bg-zinc-600 text-zinc-300 text-xs font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[var(--surface-raised)] hover:bg-zinc-600 text-[var(--text-secondary)] text-xs font-medium transition-colors"
             >
-              {copiedTweet ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedTweet ? <Check className="w-3.5 h-3.5 text-[var(--color-up)]" /> : <Copy className="w-3.5 h-3.5" />}
               {copiedTweet ? 'Copied!' : 'Copy'}
             </button>
             <a
@@ -362,27 +362,27 @@ function Step5({ stars }: { stars: number | null }) {
         </div>
       </div>
 
-      <div className="flex items-start gap-3 p-4 rounded-lg bg-zinc-800/30 border border-zinc-700">
-        <Rocket className="w-5 h-5 text-zinc-400 flex-shrink-0 mt-0.5" />
-        <p className="text-sm text-zinc-400">
+      <div className="flex items-start gap-3 p-4 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]">
+        <Rocket className="w-5 h-5 text-[var(--text-secondary)] flex-shrink-0 mt-0.5" />
+        <p className="text-sm text-[var(--text-secondary)]">
           Explore the full feature set:{' '}
-          <Link href="/dashboard" className="text-emerald-400 hover:underline">
+          <Link href="/dashboard" className="text-[var(--color-up)] hover:underline">
             dashboard
           </Link>
           ,{' '}
-          <Link href="/plugins" className="text-emerald-400 hover:underline">
+          <Link href="/plugins" className="text-[var(--color-up)] hover:underline">
             plugins
           </Link>
           ,{' '}
-          <Link href="/backtest" className="text-emerald-400 hover:underline">
+          <Link href="/backtest" className="text-[var(--color-up)] hover:underline">
             backtest
           </Link>
           ,{' '}
-          <Link href="/api-docs" className="text-emerald-400 hover:underline">
+          <Link href="/api-docs" className="text-[var(--color-up)] hover:underline">
             API docs
           </Link>
           , and{' '}
-          <Link href="/docs" className="text-emerald-400 hover:underline">
+          <Link href="/docs" className="text-[var(--color-up)] hover:underline">
             full documentation
           </Link>
           .
@@ -491,37 +491,37 @@ export default function StartClient() {
   const progressPct = ((currentStep + 1) / STEPS_META.length) * 100;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <div className="max-w-5xl mx-auto px-4 py-10 md:py-16">
         {/* Header */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 mb-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-emerald-500/10 border border-emerald-500/20 text-xs text-[var(--color-up)] mb-4">
             <Rocket className="w-3.5 h-3.5" />
             Setup Guide
           </div>
-          <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">Get Started with TradeClaw</h1>
-          <p className="text-zinc-400 text-lg">
+          <h1 className="text-3xl md:text-4xl font-semibold text-[var(--foreground)] mb-2">Get Started with TradeClaw</h1>
+          <p className="text-[var(--text-secondary)] text-lg">
             Build a self-hosted market-analysis instance and verify its data sources
           </p>
         </div>
 
         {/* Resume banner */}
         {isResuming && (
-          <div className="mb-6 p-4 rounded-lg bg-zinc-800/80 border border-zinc-700 flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
+          <div className="mb-6 p-4 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
             <div>
-              <p className="text-sm font-medium text-zinc-200">You were in the middle of setup</p>
-              <p className="text-xs text-zinc-400">Continue where you left off?</p>
+              <p className="text-sm font-medium text-[var(--foreground)]">You were in the middle of setup</p>
+              <p className="text-xs text-[var(--text-secondary)]">Continue where you left off?</p>
             </div>
             <div className="flex gap-2">
               <button
                 onClick={handleResume}
-                className="px-3 py-1.5 rounded bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-medium transition-colors"
+                className="px-3 py-1.5 rounded bg-[var(--foreground)] hover:opacity-90 text-[var(--background)] text-sm font-medium transition-colors"
               >
                 Resume
               </button>
               <button
                 onClick={handleStartFresh}
-                className="px-3 py-1.5 rounded bg-zinc-700 hover:bg-zinc-600 text-zinc-300 text-sm transition-colors"
+                className="px-3 py-1.5 rounded bg-[var(--surface-raised)] hover:bg-zinc-600 text-[var(--text-secondary)] text-sm transition-colors"
               >
                 Start fresh
               </button>
@@ -532,8 +532,8 @@ export default function StartClient() {
         <div className="flex flex-col md:flex-row gap-6">
           {/* Left sidebar — checklist (desktop) */}
           <div className="hidden md:block w-56 flex-shrink-0">
-            <div className="sticky top-8 p-4 rounded-xl bg-zinc-900/60 border border-zinc-800">
-              <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-4">Steps</p>
+            <div className="sticky top-8 p-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border)]">
+              <p className="text-xs font-semibold text-[var(--text-secondary)] mb-4">Steps</p>
               <div className="space-y-1">
                 {STEPS_META.map((step, i) => {
                   const isCompleted = completedSteps.includes(i);
@@ -543,37 +543,37 @@ export default function StartClient() {
                       key={i}
                       onClick={() => setCurrentStep(i)}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors ${
-                        isCurrent ? 'bg-emerald-500/15 border border-emerald-500/30' : 'hover:bg-zinc-800/50'
+                        isCurrent ? 'bg-emerald-500/15 border border-emerald-500/30' : 'hover:bg-[var(--surface-raised)]'
                       }`}
                     >
                       <div className="flex-shrink-0">
                         {isCompleted ? (
-                          <CheckCircle className="w-4 h-4 text-emerald-400" />
+                          <CheckCircle className="w-4 h-4 text-[var(--color-up)]" />
                         ) : (
-                          <Circle className={`w-4 h-4 ${isCurrent ? 'text-emerald-400' : 'text-zinc-600'}`} />
+                          <Circle className={`w-4 h-4 ${isCurrent ? 'text-[var(--color-up)]' : 'text-[var(--text-secondary)]'}`} />
                         )}
                       </div>
                       <div className="min-w-0">
                         <p
-                          className={`text-xs font-medium truncate ${isCurrent ? 'text-emerald-300' : isCompleted ? 'text-zinc-300' : 'text-zinc-500'}`}
+                          className={`text-xs font-medium truncate ${isCurrent ? 'text-[var(--color-up)]' : isCompleted ? 'text-[var(--text-secondary)]' : 'text-[var(--text-secondary)]'}`}
                         >
                           {step.title}
                         </p>
-                        <p className="text-[10px] text-zinc-600 mt-0.5">Step {i + 1}</p>
+                        <p className="text-xs text-[var(--text-secondary)] mt-0.5">Step {i + 1}</p>
                       </div>
                     </button>
                   );
                 })}
               </div>
-              <div className="mt-4 pt-4 border-t border-zinc-800">
-                <p className="text-xs text-zinc-500 mb-1.5">Overall progress</p>
-                <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+              <div className="mt-4 pt-4 border-t border-[var(--border)]">
+                <p className="text-xs text-[var(--text-secondary)] mb-1.5">Overall progress</p>
+                <div className="w-full h-1.5 bg-[var(--surface-raised)] rounded-full overflow-hidden">
                   <div
                     className="h-full bg-emerald-500 rounded-full transition-all duration-500"
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
-                <p className="text-xs text-zinc-500 mt-1">
+                <p className="text-xs text-[var(--text-secondary)] mt-1">
                   {currentStep + 1} of {STEPS_META.length}
                 </p>
               </div>
@@ -583,12 +583,12 @@ export default function StartClient() {
           {/* Main content */}
           <div className="flex-1 min-w-0">
             {/* Mobile step indicator */}
-            <div className="md:hidden mb-4 p-3 rounded-lg bg-zinc-900/60 border border-zinc-800">
+            <div className="md:hidden mb-4 p-3 rounded-lg bg-[var(--bg-card)] border border-[var(--border)]">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-[var(--text-secondary)]">
                   Step {currentStep + 1} of {STEPS_META.length}
                 </p>
-                <p className="text-xs text-zinc-500">Verify before continuing</p>
+                <p className="text-xs text-[var(--text-secondary)]">Verify before continuing</p>
               </div>
               <div className="flex gap-1">
                 {STEPS_META.map((_, i) => (
@@ -596,7 +596,7 @@ export default function StartClient() {
                     key={i}
                     onClick={() => setCurrentStep(i)}
                     className={`flex-1 h-1.5 rounded-full transition-colors ${
-                      i <= currentStep ? 'bg-emerald-500' : 'bg-zinc-700'
+                      i <= currentStep ? 'bg-emerald-500' : 'bg-[var(--surface-raised)]'
                     }`}
                   />
                 ))}
@@ -604,16 +604,16 @@ export default function StartClient() {
             </div>
 
             {/* Step card */}
-            <div className="rounded-xl bg-zinc-900/60 border border-zinc-800 overflow-hidden">
+            <div className="rounded-xl bg-[var(--bg-card)] border border-[var(--border)] overflow-hidden">
               {/* Step header */}
-              <div className="px-6 py-5 border-b border-zinc-800 bg-zinc-900/40">
+              <div className="px-6 py-5 border-b border-[var(--border)] bg-[var(--bg-card)]">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-emerald-500/15 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
-                    <StepIcon className="w-5 h-5 text-emerald-400" />
+                    <StepIcon className="w-5 h-5 text-[var(--color-up)]" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-semibold text-white">{current.title}</h2>
-                    <p className="text-sm text-zinc-400">{current.subtitle}</p>
+                    <h2 className="text-lg font-semibold text-[var(--foreground)]">{current.title}</h2>
+                    <p className="text-sm text-[var(--text-secondary)]">{current.subtitle}</p>
                   </div>
                 </div>
               </div>
@@ -622,11 +622,11 @@ export default function StartClient() {
               <div className="px-6 py-6">{stepComponents[currentStep]}</div>
 
               {/* Navigation */}
-              <div className="px-6 py-4 border-t border-zinc-800 flex items-center justify-between gap-4">
+              <div className="px-6 py-4 border-t border-[var(--border)] flex items-center justify-between gap-4">
                 <button
                   onClick={() => goToStep(currentStep - 1)}
                   disabled={currentStep === 0}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--surface-raised)] hover:bg-[var(--surface-raised)] text-[var(--text-secondary)] text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   Back
@@ -640,7 +640,7 @@ export default function StartClient() {
                           ? 'bg-emerald-400'
                           : completedSteps.includes(i)
                             ? 'bg-emerald-600'
-                            : 'bg-zinc-700'
+                            : 'bg-[var(--surface-raised)]'
                       }`}
                     />
                   ))}
@@ -648,7 +648,7 @@ export default function StartClient() {
                 {isLast ? (
                   <Link
                     href="/dashboard"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--foreground)] hover:opacity-90 text-[var(--background)] text-sm font-semibold transition-colors"
                   >
                     Open Dashboard
                     <ChevronRight className="w-4 h-4" />
@@ -656,7 +656,7 @@ export default function StartClient() {
                 ) : (
                   <button
                     onClick={() => goToStep(currentStep + 1)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--foreground)] hover:opacity-90 text-[var(--background)] text-sm font-semibold transition-colors"
                   >
                     Next Step
                     <ChevronRight className="w-4 h-4" />
@@ -666,12 +666,12 @@ export default function StartClient() {
             </div>
 
             {/* Bottom links */}
-            <div className="mt-6 flex flex-wrap gap-4 justify-center text-sm text-zinc-500">
-              <Link href="/docs" className="hover:text-zinc-300 transition-colors flex items-center gap-1">
+            <div className="mt-6 flex flex-wrap gap-4 justify-center text-sm text-[var(--text-secondary)]">
+              <Link href="/docs" className="hover:text-[var(--text-secondary)] transition-colors flex items-center gap-1">
                 <ExternalLink className="w-3.5 h-3.5" />
                 Full documentation
               </Link>
-              <Link href="/api-docs" className="hover:text-zinc-300 transition-colors flex items-center gap-1">
+              <Link href="/api-docs" className="hover:text-[var(--text-secondary)] transition-colors flex items-center gap-1">
                 <ExternalLink className="w-3.5 h-3.5" />
                 API reference
               </Link>
@@ -679,7 +679,7 @@ export default function StartClient() {
                 href="https://github.com/naimkatiman/tradeclaw/discussions"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-zinc-300 transition-colors flex items-center gap-1"
+                className="hover:text-[var(--text-secondary)] transition-colors flex items-center gap-1"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 GitHub Discussions

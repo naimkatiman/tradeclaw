@@ -14,9 +14,9 @@ export default function PluginsPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-emerald-400 font-medium mb-2">Integrations</p>
-        <h1 className="text-4xl font-bold text-white tracking-tight mb-4">Plugins</h1>
-        <p className="text-lg text-zinc-400 leading-relaxed">
+        <p className="text-sm text-[var(--color-up)] font-medium mb-2">Integrations</p>
+        <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Plugins</h1>
+        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
           The plugin system lets you extend TradeClaw with custom technical indicators
           written in plain JavaScript. Each plugin is a single function that receives
           OHLCV candles and returns a signal value — no build step, no dependencies.
@@ -25,12 +25,12 @@ export default function PluginsPage() {
 
       {/* Plugin interface */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Plugin Interface</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Plugin Interface</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           A plugin is a JavaScript function assigned to{' '}
-          <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">module.exports</code>.
+          <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">module.exports</code>.
           It receives an array of candles and an optional parameters object, and must return
-          a <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">PluginResult</code>.
+          a <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">PluginResult</code>.
         </p>
         <CodeBlock
           language="typescript"
@@ -62,10 +62,10 @@ module.exports = function(candles: Candle[], params: Record<string, number>): Pl
 
       {/* Sandboxed execution */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Sandboxed Execution</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Sandboxed Execution</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           Plugin code runs inside a V8 isolate with a 500ms CPU budget. Network calls,
-          file system access, and <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">require()</code> calls
+          file system access, and <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">require()</code> calls
           to external modules are blocked. Only pure computation is allowed.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
@@ -73,27 +73,27 @@ module.exports = function(candles: Candle[], params: Record<string, number>): Pl
             { label: 'Allowed', items: ['Math.*', 'Array methods', 'JSON.*', 'console.log (dev only)', 'Closures and recursion'] },
             { label: 'Blocked', items: ['fetch / XMLHttpRequest', 'require() / import()', 'process / Buffer', 'fs / path', 'setTimeout / setInterval'] },
           ].map(g => (
-            <div key={g.label} className="p-4 rounded-xl border border-white/5 bg-white/[0.02]">
-              <p className={`text-sm font-medium mb-2 ${g.label === 'Allowed' ? 'text-emerald-400' : 'text-red-400'}`}>{g.label}</p>
+            <div key={g.label} className="p-4 rounded-xl border border-[var(--border)]">
+              <p className={`text-sm font-medium mb-2 ${g.label === 'Allowed' ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>{g.label}</p>
               <ul className="space-y-1">
                 {g.items.map(i => (
-                  <li key={i} className="text-xs text-zinc-500 font-mono">{i}</li>
+                  <li key={i} className="text-xs text-[var(--text-secondary)] font-mono">{i}</li>
                 ))}
               </ul>
             </div>
           ))}
         </div>
-        <div className="rounded-xl border border-zinc-500/10 bg-zinc-500/5 p-4 text-sm text-zinc-400">
-          <strong className="text-zinc-400">CPU budget:</strong> Plugins that exceed 500ms are killed and the run
+        <div className="rounded-xl border border-[var(--border)] bg-zinc-500/5 p-4 text-sm text-[var(--text-secondary)]">
+          <strong className="text-[var(--text-secondary)]">CPU budget:</strong> Plugins that exceed 500ms are killed and the run
           is marked as timed out. Test your plugin with{' '}
-          <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">GET /api/plugins/test?id=xxx</code> before deploying.
+          <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">GET /api/plugins/test?id=xxx</code> before deploying.
         </div>
       </section>
 
       {/* Built-in plugins */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-2">Built-in Plugins</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-2">Built-in Plugins</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           TradeClaw ships four production-ready plugins. They are visible in the plugin
           panel and can be used as references for custom implementations.
         </p>
@@ -120,12 +120,12 @@ module.exports = function(candles: Candle[], params: Record<string, number>): Pl
               desc: 'Ichimoku Cloud (Tenkan-sen 9, Kijun-sen 26, Senkou Span B 52). Returns BUY when price is above the cloud and Tenkan crosses above Kijun.',
             },
           ].map(p => (
-            <div key={p.name} className="p-4 rounded-xl border border-white/5 bg-white/[0.02]">
+            <div key={p.name} className="p-4 rounded-xl border border-[var(--border)]">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-sm font-semibold text-zinc-200">{p.name}</p>
-                <code className="text-[10px] font-mono text-emerald-400 bg-emerald-500/8 border border-emerald-500/15 px-2 py-0.5 rounded">{p.category}</code>
+                <p className="text-sm font-semibold text-[var(--foreground)]">{p.name}</p>
+                <code className="text-xs font-mono text-[var(--color-up)] bg-emerald-500/8 border border-emerald-500/15 px-2 py-0.5 rounded">{p.category}</code>
               </div>
-              <p className="text-xs text-zinc-500 leading-relaxed">{p.desc}</p>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{p.desc}</p>
             </div>
           ))}
         </div>
@@ -133,10 +133,10 @@ module.exports = function(candles: Candle[], params: Record<string, number>): Pl
 
       {/* Categories */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Plugin Categories</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Plugin Categories</h2>
         <div className="flex flex-wrap gap-2">
           {['Momentum', 'Trend', 'Volatility', 'Volume', 'Oscillator', 'Pattern', 'Custom'].map(cat => (
-            <span key={cat} className="px-3 py-1 text-sm font-mono text-emerald-400 bg-emerald-500/8 border border-emerald-500/15 rounded-full">
+            <span key={cat} className="px-3 py-1 text-sm font-mono text-[var(--color-up)] bg-emerald-500/8 border border-emerald-500/15 rounded">
               {cat}
             </span>
           ))}
@@ -145,24 +145,24 @@ module.exports = function(candles: Candle[], params: Record<string, number>): Pl
 
       {/* API routes */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">API Routes</h2>
-        <div className="rounded-xl border border-white/6 overflow-hidden">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">API Routes</h2>
+        <div className="rounded-xl border border-[var(--border)] overflow-hidden">
           {[
             { method: 'GET', path: '/api/plugins', desc: 'List all installed plugins with metadata.' },
             { method: 'POST', path: '/api/plugins', desc: 'Install a plugin. Pass name, description, category, and JS code.', params: 'name, description, version, category, code, params' },
             { method: 'GET', path: '/api/plugins/[id]', desc: 'Retrieve full plugin details including source code.' },
             { method: 'GET', path: '/api/plugins/test', desc: 'Run plugin against 100 dummy candles and return result.', params: 'id' },
           ].map(ep => (
-            <div key={ep.path} className="p-4 border-b border-white/4 last:border-0">
+            <div key={ep.path} className="p-4 border-b border-[var(--border)] last:border-0">
               <div className="flex items-center gap-2.5 mb-1">
-                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border shrink-0 ${ep.method === 'GET' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' : 'bg-blue-500/15 text-blue-400 border-blue-500/25'}`}>
+                <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border shrink-0 ${ep.method === 'GET' ? 'bg-emerald-500/15 text-[var(--color-up)] border-emerald-500/25' : 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]'}`}>
                   {ep.method}
                 </span>
-                <code className="text-sm font-mono text-zinc-200">{ep.path}</code>
+                <code className="text-sm font-mono text-[var(--foreground)]">{ep.path}</code>
               </div>
-              <p className="text-sm text-zinc-500">{ep.desc}</p>
+              <p className="text-sm text-[var(--text-secondary)]">{ep.desc}</p>
               {'params' in ep && ep.params && (
-                <p className="mt-1 text-xs font-mono text-zinc-600">{ep.params}</p>
+                <p className="mt-1 text-xs font-mono text-[var(--text-secondary)]">{ep.params}</p>
               )}
             </div>
           ))}
@@ -171,8 +171,8 @@ module.exports = function(candles: Candle[], params: Record<string, number>): Pl
 
       {/* Williams %R example */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Example: Williams %R Plugin</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Example: Williams %R Plugin</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           Williams %R is a momentum oscillator similar to Stochastic but inverted.
           Values near -100 indicate oversold conditions; values near 0 indicate overbought.
           This example shows a complete, installable plugin.

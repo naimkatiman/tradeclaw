@@ -14,9 +14,9 @@ export default function WebhooksPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-emerald-400 font-medium mb-2">Integrations</p>
-        <h1 className="text-4xl font-bold text-white tracking-tight mb-4">Webhooks</h1>
-        <p className="text-lg text-zinc-400 leading-relaxed">
+        <p className="text-sm text-[var(--color-up)] font-medium mb-2">Integrations</p>
+        <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Webhooks</h1>
+        <p className="text-lg text-[var(--text-secondary)] leading-relaxed">
           TradeClaw can push signal and price events to any URL — signals fire on
           the 5-minute cron, price events stream within seconds for crypto and
           ≤60s for FX/metals/stocks. Each delivery is signed with HMAC-SHA256 so
@@ -27,10 +27,10 @@ export default function WebhooksPage() {
 
       {/* Setup */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Setup via the UI</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
-          Navigate to <strong className="text-zinc-200">Settings → Webhooks</strong> in the dashboard.
-          Click <strong className="text-zinc-200">Add Webhook</strong>, enter your endpoint URL,
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Setup via the UI</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
+          Navigate to <strong className="text-[var(--foreground)]">Settings → Webhooks</strong> in the dashboard.
+          Click <strong className="text-[var(--foreground)]">Add Webhook</strong>, enter your endpoint URL,
           optionally provide a secret, and save. You can test delivery immediately from the same panel.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
@@ -39,12 +39,12 @@ export default function WebhooksPage() {
             { step: '2', title: 'Set Secret', desc: 'Optional. Used to sign and verify payloads' },
             { step: '3', title: 'Test Delivery', desc: 'Send a sample payload to confirm connectivity' },
           ].map(s => (
-            <div key={s.step} className="p-4 rounded-xl border border-white/5 bg-white/[0.02]">
+            <div key={s.step} className="p-4 rounded-xl border border-[var(--border)]">
               <div className="w-7 h-7 rounded-full bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center mb-3">
-                <span className="text-xs font-bold text-emerald-400">{s.step}</span>
+                <span className="text-xs font-semibold text-[var(--color-up)]">{s.step}</span>
               </div>
-              <p className="text-sm font-medium text-zinc-200 mb-1">{s.title}</p>
-              <p className="text-xs text-zinc-500">{s.desc}</p>
+              <p className="text-sm font-medium text-[var(--foreground)] mb-1">{s.title}</p>
+              <p className="text-xs text-[var(--text-secondary)]">{s.desc}</p>
             </div>
           ))}
         </div>
@@ -72,20 +72,20 @@ export default function WebhooksPage() {
 
       {/* Signing */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-2">HMAC-SHA256 Signing</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
-          Every delivery includes an <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">X-TradeClaw-Signature</code> header.
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-2">HMAC-SHA256 Signing</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
+          Every delivery includes an <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">X-TradeClaw-Signature</code> header.
           The value is the HMAC-SHA256 of the raw request body using your webhook secret as the key,
-          encoded as a hex string prefixed with <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">sha256=</code>.
+          encoded as a hex string prefixed with <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">sha256=</code>.
         </p>
-        <div className="p-4 rounded-xl border border-white/5 bg-white/[0.02] mb-5 font-mono text-xs text-zinc-400 leading-loose">
-          <p><span className="text-zinc-500">Header:</span> X-TradeClaw-Signature</p>
-          <p><span className="text-zinc-500">Value:</span> sha256=&lt;hex(HMAC-SHA256(secret, rawBody))&gt;</p>
-          <p><span className="text-zinc-500">Also includes:</span> X-TradeClaw-Delivery (unique delivery ID)</p>
-          <p><span className="text-zinc-500">Also includes:</span> X-TradeClaw-Event (event type string)</p>
+        <div className="p-4 rounded-xl border border-[var(--border)] mb-5 font-mono text-xs text-[var(--text-secondary)] leading-loose">
+          <p><span className="text-[var(--text-secondary)]">Header:</span> X-TradeClaw-Signature</p>
+          <p><span className="text-[var(--text-secondary)]">Value:</span> sha256=&lt;hex(HMAC-SHA256(secret, rawBody))&gt;</p>
+          <p><span className="text-[var(--text-secondary)]">Also includes:</span> X-TradeClaw-Delivery (unique delivery ID)</p>
+          <p><span className="text-[var(--text-secondary)]">Also includes:</span> X-TradeClaw-Event (event type string)</p>
         </div>
-        <div className="rounded-xl border border-zinc-500/10 bg-zinc-500/5 p-4 text-sm text-zinc-400 mb-5">
-          <strong className="text-zinc-400">Important:</strong> Always verify the signature before processing
+        <div className="rounded-xl border border-[var(--border)] bg-zinc-500/5 p-4 text-sm text-[var(--text-secondary)] mb-5">
+          <strong className="text-[var(--text-secondary)]">Important:</strong> Always verify the signature before processing
           the payload. Use a constant-time comparison to prevent timing attacks.
         </div>
         <CodeBlock
@@ -122,9 +122,9 @@ app.post('/webhooks/tradeclaw', express.raw({ type: '*/*' }), (req, res) => {
 
       {/* Payload schema */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Payload Schema</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
-          All webhook payloads share a common envelope. The <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">data</code> field
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Payload Schema</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
+          All webhook payloads share a common envelope. The <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">data</code> field
           contains the event-specific object.
         </p>
         <CodeBlock
@@ -164,25 +164,25 @@ type WebhookEventType =
 
       {/* Discord / Slack */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Discord &amp; Slack Auto-Formatting</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Discord &amp; Slack Auto-Formatting</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           TradeClaw detects Discord and Slack webhook URLs automatically and sends rich formatted
           messages instead of raw JSON — no middleware required.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-          <div className="p-4 rounded-xl border border-white/5 bg-white/[0.02]">
-            <p className="text-sm font-medium text-zinc-200 mb-2">Discord</p>
-            <p className="text-xs text-zinc-500 leading-relaxed">
-              Sends an <strong className="text-zinc-400">embed</strong> with colored sidebar
+          <div className="p-4 rounded-xl border border-[var(--border)]">
+            <p className="text-sm font-medium text-[var(--foreground)] mb-2">Discord</p>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Sends an <strong className="text-[var(--text-secondary)]">embed</strong> with colored sidebar
               (green for BUY, red for SELL), symbol, direction, confidence, entry, TP levels, and SL.
-              URLs matching <code className="text-emerald-400">discord.com/api/webhooks</code> are auto-detected.
+              URLs matching <code className="text-[var(--color-up)]">discord.com/api/webhooks</code> are auto-detected.
             </p>
           </div>
-          <div className="p-4 rounded-xl border border-white/5 bg-white/[0.02]">
-            <p className="text-sm font-medium text-zinc-200 mb-2">Slack</p>
-            <p className="text-xs text-zinc-500 leading-relaxed">
-              Sends a <strong className="text-zinc-400">Block Kit</strong> message with sections
-              and context blocks. URLs matching <code className="text-emerald-400">hooks.slack.com</code> are
+          <div className="p-4 rounded-xl border border-[var(--border)]">
+            <p className="text-sm font-medium text-[var(--foreground)] mb-2">Slack</p>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Sends a <strong className="text-[var(--text-secondary)]">Block Kit</strong> message with sections
+              and context blocks. URLs matching <code className="text-[var(--color-up)]">hooks.slack.com</code> are
               auto-detected and formatted accordingly.
             </p>
           </div>
@@ -191,18 +191,18 @@ type WebhookEventType =
 
       {/* Retry logic */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Retry Logic</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Retry Logic</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           If your endpoint returns a non-2xx status code or times out, TradeClaw retries
           with exponential backoff. A delivery is considered failed after 3 attempts.
         </p>
-        <div className="rounded-xl border border-white/6 overflow-hidden mb-5">
+        <div className="rounded-xl border border-[var(--border)] overflow-hidden mb-5">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-white/6 bg-white/[0.02]">
-                <th className="px-4 py-2.5 text-xs font-semibold text-zinc-500 uppercase tracking-wide">Attempt</th>
-                <th className="px-4 py-2.5 text-xs font-semibold text-zinc-500 uppercase tracking-wide">Delay</th>
-                <th className="px-4 py-2.5 text-xs font-semibold text-zinc-500 uppercase tracking-wide">Timeout</th>
+              <tr className="border-b border-[var(--border)]">
+                <th className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] ">Attempt</th>
+                <th className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] ">Delay</th>
+                <th className="px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] ">Timeout</th>
               </tr>
             </thead>
             <tbody>
@@ -211,42 +211,42 @@ type WebhookEventType =
                 { attempt: '2nd', delay: '5 seconds', timeout: '5s' },
                 { attempt: '3rd (final)', delay: '25 seconds', timeout: '5s' },
               ].map(row => (
-                <tr key={row.attempt} className="border-b border-white/4 last:border-0">
-                  <td className="px-4 py-3 text-sm text-zinc-300">{row.attempt}</td>
-                  <td className="px-4 py-3 text-sm font-mono text-emerald-400">{row.delay}</td>
-                  <td className="px-4 py-3 text-sm font-mono text-zinc-400">{row.timeout}</td>
+                <tr key={row.attempt} className="border-b border-[var(--border)] last:border-0">
+                  <td className="px-4 py-3 text-sm text-[var(--text-secondary)]">{row.attempt}</td>
+                  <td className="px-4 py-3 text-sm font-mono text-[var(--color-up)]">{row.delay}</td>
+                  <td className="px-4 py-3 text-sm font-mono text-[var(--text-secondary)]">{row.timeout}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-[var(--text-secondary)]">
           View delivery history and retry status at{' '}
-          <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">GET /api/webhooks/[id]/deliveries</code>.
+          <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">GET /api/webhooks/[id]/deliveries</code>.
           Trigger a manual redeliver with{' '}
-          <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">POST /api/webhooks/deliver</code>.
+          <code className="text-[var(--color-up)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">POST /api/webhooks/deliver</code>.
         </p>
       </section>
 
       {/* Rate limiting */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Rate Limiting</h2>
-        <p className="text-zinc-400 mb-3 leading-relaxed">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Rate Limiting</h2>
+        <p className="text-[var(--text-secondary)] mb-3 leading-relaxed">
           Webhook deliveries are rate-limited to one per 5 seconds per endpoint URL.
           High-frequency price events are batched before dispatch to avoid overwhelming
           receivers. Signal events are never batched — each signal triggers an individual delivery.
         </p>
-        <div className="rounded-xl border border-white/5 bg-white/[0.02] p-4 font-mono text-xs text-zinc-400 leading-loose">
-          <p><span className="text-zinc-500">Max delivery rate:</span> 1 per 5 seconds per URL</p>
-          <p><span className="text-zinc-500">Signal events:</span> Immediate, never batched</p>
-          <p><span className="text-zinc-500">Price events:</span> Batched into 5s windows</p>
-          <p><span className="text-zinc-500">Max webhooks per instance:</span> 20</p>
+        <div className="rounded-xl border border-[var(--border)] p-4 font-mono text-xs text-[var(--text-secondary)] leading-loose">
+          <p><span className="text-[var(--text-secondary)]">Max delivery rate:</span> 1 per 5 seconds per URL</p>
+          <p><span className="text-[var(--text-secondary)]">Signal events:</span> Immediate, never batched</p>
+          <p><span className="text-[var(--text-secondary)]">Price events:</span> Batched into 5s windows</p>
+          <p><span className="text-[var(--text-secondary)]">Max webhooks per instance:</span> 20</p>
         </div>
       </section>
 
       {/* Python receiver */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Python Flask Receiver</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Python Flask Receiver</h2>
         <CodeBlock
           language="python"
           filename="webhook_receiver.py"

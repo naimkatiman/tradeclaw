@@ -18,22 +18,22 @@ export function CodeBlock({ code, language = 'bash', filename }: CodeBlockProps)
   };
 
   return (
-    <div className="relative my-4 rounded-xl border border-white/8 bg-[#0a0a0a] overflow-hidden">
+    <div className="relative my-4 rounded-xl border border-[var(--border)] bg-[var(--background)] overflow-hidden">
       {(filename || language) && (
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/5 bg-white/[0.02]">
-          <span className="text-xs font-mono text-zinc-500">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--border)]">
+          <span className="text-xs font-mono text-[var(--text-secondary)]">
             {filename ?? language}
           </span>
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
+            className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-secondary)] transition-colors"
           >
             {copied ? (
               <>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-400">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--color-up)]">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span className="text-emerald-400">Copied</span>
+                <span className="text-[var(--color-up)]">Copied</span>
               </>
             ) : (
               <>
@@ -50,17 +50,17 @@ export function CodeBlock({ code, language = 'bash', filename }: CodeBlockProps)
       {!filename && !language && (
         <button
           onClick={handleCopy}
-          className="absolute top-3 right-3 flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-300 transition-colors bg-[#0a0a0a] border border-white/8 rounded px-2 py-1"
+          className="absolute top-3 right-3 flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-secondary)] transition-colors bg-[var(--background)] border border-[var(--border)] rounded px-2 py-1"
         >
           {copied ? (
-            <span className="text-emerald-400">Copied!</span>
+            <span className="text-[var(--color-up)]">Copied!</span>
           ) : (
             'Copy'
           )}
         </button>
       )}
       <pre className="overflow-x-auto p-4 text-sm leading-relaxed">
-        <code className={`language-${language} text-zinc-300 font-mono`}>
+        <code className={`language-${language} text-[var(--text-secondary)] font-mono`}>
           {code.trim()}
         </code>
       </pre>
