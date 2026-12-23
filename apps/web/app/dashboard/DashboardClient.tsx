@@ -682,6 +682,8 @@ export function DashboardClient({ initialSignals, initialSyntheticSymbols }: { i
             {t.transparency.providerAfter}
           </p>
           <p>{t.transparency.provenance}</p>
+          {/* From lg up the same hint sits on the price column. */}
+          {signals.length > 0 && <p className="lg:hidden">{t.levels.entry}: {t.levels.entryHint}</p>}
         </div>
 
         {/* Signal grid */}
