@@ -199,6 +199,15 @@ function toneOf(value: number | null): string {
   return value > 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]';
 }
 
+/** The 4h value under the 24h one on phones, where its own column does not fit. */
+function PhoneLine4h({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="mt-0.5 block text-end text-xs text-[var(--text-secondary)] sm:hidden">
+      <bdi dir="ltr">4h</bdi> {children}
+    </span>
+  );
+}
+
 /** A hit rate is a share, not a gain or loss, so it stays neutral. */
 function HitRateBar({ value }: { value: number }) {
   return (
@@ -600,12 +609,14 @@ export function TrackRecordClient() {
               <Figure
                 label={t.header.priceMoveSum}
                 value={hasResolvedEvidence && stats ? signedPct(stats.totalPnlPct) : '—'}
+                tone={toneOf(hasResolvedEvidence && stats ? stats.totalPnlPct : null)}
                 hint={t.stats.priceMoveSumHint}
                 tooltip={t.hints.priceMoveSum}
               />
               <Figure
                 label={t.stats.streak}
                 value={hasResolvedEvidence && stats ? `${stats.streak > 0 ? '+' : stats.streak < 0 ? '−' : ''}${Math.abs(stats.streak)}` : '—'}
+                tone={toneOf(hasResolvedEvidence && stats ? stats.streak : null)}
                 hint={streakHint}
                 tooltip={t.hints.streak}
               />
@@ -770,7 +781,10 @@ export function TrackRecordClient() {
                       </td>
                       <td className="text-end text-[var(--text-secondary)]">{asset.totalSignals}</td>
                       <td className="hidden sm:table-cell"><HitRateBar value={asset.hitRate4h} /></td>
-                      <td><HitRateBar value={asset.hitRate24h} /></td>
+                      <td>
+                        <HitRateBar value={asset.hitRate24h} />
+                        <PhoneLine4h>{asset.hitRate4h > 0 ? `${asset.hitRate4h}%` : '—'}</PhoneLine4h>
+                      </td>
                       <td className={`text-end font-semibold ${
                         asset.resolved24h === 0 ? 'text-[var(--text-secondary)]' : asset.avgPnl >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'
                       }`}>
@@ -955,6 +969,7 @@ export function TrackRecordClient() {
                           <span className={outcome24hCell.className}>
                             {outcome24hCell.text}
                           </span>
+                          <PhoneLine4h><span className={outcome4hCell.className}>{outcome4hCell.text}</span></PhoneLine4h>
                         </td>
                         <td className={`text-end font-semibold ${
                           pnl == null ? 'text-[var(--text-secondary)]' : pnl >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'

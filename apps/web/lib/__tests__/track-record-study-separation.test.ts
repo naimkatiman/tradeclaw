@@ -42,6 +42,15 @@ describe('track-record evidence-surface separation', () => {
     expect(record.split('t.header.headlineDisclosure')).toHaveLength(2);
   });
 
+  it('keeps the loss tone on both sums and the 4h figures on phones', () => {
+    const record = source('app/track-record/TrackRecordClient.tsx');
+
+    expect(record).toContain('tone={toneOf(hasResolvedEvidence && stats ? stats.totalPnlPct : null)}');
+    expect(record).toContain('tone={toneOf(hasResolvedEvidence && stats ? stats.streak : null)}');
+    expect(record).toMatch(/<PhoneLine4h>\{asset\.hitRate4h > 0/);
+    expect(record).toMatch(/<PhoneLine4h><span className=\{outcome4hCell\.className\}>\{outcome4hCell\.text\}/);
+  });
+
   it.each([
     ['en', 'before sizing or costs'],
     ['es', 'antes del tamaño y los costes'],
