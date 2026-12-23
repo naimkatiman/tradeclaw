@@ -89,6 +89,12 @@
   --chart-axis: #8d9a9e;
   --chart-gross: #5d6e75;
   --chart-gap: rgba(79, 95, 102, 0.12);
+  /* Lines that name a thing, not a gain or a loss; fixed order. */
+  --series-1: #2a78d6;
+  --series-2: #b85c00;
+  --series-3: #6a4bc4;
+  --series-4: #8a6d00;
+  --series-5: #c2417c;
 
   /* The evidence plate: a green-tinted instrument surface for the main chart. */
   --lab-plate: #eef5f1;
@@ -150,6 +156,11 @@
   --chart-axis: #55636a;
   --chart-gross: #a9b5ba;
   --chart-gap: rgba(152, 165, 170, 0.13);
+  --series-1: #4c9be8;
+  --series-2: #d95926;
+  --series-3: #8b7be8;
+  --series-4: #c98500;
+  --series-5: #d55181;
 
   --lab-plate: #07130f;
   --lab-line: #1d3a30;
@@ -426,6 +437,14 @@ html:not(.dark) .text-white\/20 { color: rgb(0 0 0 / 0.3); }
     scrollbar-width: none;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-button);
+  }
+
+  .segmented-full {
+    display: flex;
+  }
+
+  .segmented-full > button {
+    flex: 1 1 0;
   }
 
   .segmented > button {

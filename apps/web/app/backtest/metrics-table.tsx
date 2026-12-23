@@ -13,7 +13,7 @@ export function MetricsTable({ results, presetNames }: MetricsTableProps) {
   if (results.length === 0) return null;
 
   const columns = [
-    { key: 'totalReturn' as const, label: 'Total Return', format: pct, best: 'max' as const, hint: STAT_HINTS.backtestTotalReturn },
+    { key: 'totalReturn' as const, label: 'Total Return', format: signedPct, best: 'max' as const, hint: STAT_HINTS.backtestTotalReturn },
     { key: 'winRate' as const, label: 'Win Rate', format: pct, best: 'max' as const, hint: STAT_HINTS.winRate24h },
     { key: 'profitFactor' as const, label: 'Profit Factor', format: num, best: 'max' as const, hint: STAT_HINTS.backtestProfitFactor },
     { key: 'maxDrawdown' as const, label: 'Max Drawdown', format: pct, best: 'min' as const, hint: STAT_HINTS.maxDrawdown },
@@ -32,12 +32,12 @@ export function MetricsTable({ results, presetNames }: MetricsTableProps) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm text-[var(--foreground)]">
+      <table className="data-table">
         <thead>
-          <tr className="border-b border-[var(--border)]">
-            <th className="text-left p-2">Preset</th>
+          <tr>
+            <th scope="col">Preset</th>
             {columns.map((c) => (
-              <th key={c.key} className="text-right p-2">
+              <th key={c.key} scope="col" className="!text-end">
                 <span className="inline-flex items-center gap-1 justify-end">{c.label} <InfoHint text={c.hint} label={`What ${c.label} means`} /></span>
               </th>
             ))}
@@ -45,17 +45,20 @@ export function MetricsTable({ results, presetNames }: MetricsTableProps) {
         </thead>
         <tbody>
           {results.map((r) => (
-            <tr key={r.strategyId} className="border-b border-[var(--border)]">
-              <td className="p-2 font-medium">{presetNames[r.strategyId] ?? r.strategyId}</td>
+            <tr key={r.strategyId}>
+              <td className="font-medium">{presetNames[r.strategyId] ?? r.strategyId}</td>
               {columns.map((c) => {
                 const v = r[c.key] as number;
                 const isBest = bestByColumn.get(c.key) === v && c.best !== 'none';
                 return (
                   <td
                     key={c.key}
-                    className={`p-2 text-right ${isBest ? 'text-[var(--color-up)] font-semibold' : ''}`}
+                    className={`whitespace-nowrap text-end tabular-nums ${isBest ? 'font-semibold' : ''}`}
                   >
                     {c.format(v)}
+                    {isBest && results.length > 1 && (
+                      <span className="block text-xs font-normal text-[var(--text-secondary)]">best here</span>
+                    )}
                   </td>
                 );
               })}
@@ -65,6 +68,11 @@ export function MetricsTable({ results, presetNames }: MetricsTableProps) {
       </table>
     </div>
   );
+}
+
+function signedPct(n: number): string {
+  if (!Number.isFinite(n)) return '—';
+  return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n * 100).toFixed(2)}%`;
 }
 
 function pct(n: number): string {

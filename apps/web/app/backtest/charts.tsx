@@ -1,6 +1,8 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
+import { useEffect, useRef, type DependencyList } from 'react';
+import { useTheme } from 'next-themes';
+import { axisTicks } from '@/components/landing/cost-field/cost-series';
 
 // ─── Types ───────────────────────────────────────────────────
 
@@ -19,10 +21,45 @@ export interface SignalPoint {
   price: number;
 }
 
-// ─── Canvas Hook ─────────────────────────────────────────────
+// ─── Shared drawing ──────────────────────────────────────────
 
-function useCanvas(draw: (ctx: CanvasRenderingContext2D, W: number, H: number) => void, deps: unknown[]) {
+/** Colours and type come from the page tokens, so both themes are exact. */
+interface Ink {
+  text: string;
+  muted: string;
+  grid: string;
+  zero: string;
+  up: string;
+  down: string;
+  plate: string;
+  series: string[];
+  font: string;
+}
+
+const SERIES_COUNT = 5;
+
+function readInk(canvas: HTMLCanvasElement): Ink {
+  const style = getComputedStyle(canvas);
+  const token = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    text: token('--foreground'),
+    muted: token('--text-secondary'),
+    grid: token('--lab-grid'),
+    zero: token('--brand'),
+    up: token('--color-up'),
+    down: token('--color-down'),
+    plate: token('--lab-plate'),
+    series: Array.from({ length: SERIES_COUNT }, (_, i) => token(`--series-${i + 1}`)),
+    font: style.fontFamily,
+  };
+}
+
+export function useCanvas(
+  draw: (ctx: CanvasRenderingContext2D, W: number, H: number, ink: Ink) => void,
+  deps: DependencyList,
+) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -38,88 +75,79 @@ function useCanvas(draw: (ctx: CanvasRenderingContext2D, W: number, H: number) =
       canvas.height = rect.height * dpr;
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, rect.width, rect.height);
-      draw(ctx, rect.width, rect.height);
+      const ink = readInk(canvas);
+      ctx.font = `13px ${ink.font}`;
+      ctx.lineJoin = 'round';
+      draw(ctx, rect.width, rect.height, ink);
     };
 
-    render();
+    // One frame later, so a theme change has already reached the tokens.
+    const frame = requestAnimationFrame(render);
     const ro = new ResizeObserver(render);
     ro.observe(canvas);
-    return () => ro.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...deps, resolvedTheme]);
 
   return canvasRef;
 }
 
-// ─── Equity Curve Canvas ─────────────────────────────────────
+export function formatBarDate(timestamp: number): string {
+  return new Date(timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
+}
 
-export function EquityCurveCanvas({ curve, startBalance }: { curve: number[]; startBalance: number }) {
-  const canvasRef = useCanvas((ctx, W, H) => {
-    if (curve.length < 2) return;
-    const pad = { top: 16, right: 16, bottom: 28, left: 52 };
-    const cW = W - pad.left - pad.right;
-    const cH = H - pad.top - pad.bottom;
+/** Four dates along the bottom edge: first bar, two between, last bar. */
+export function drawDates(
+  ctx: CanvasRenderingContext2D,
+  times: number[],
+  toX: (index: number) => number,
+  y: number,
+  color: string,
+) {
+  const last = times.length - 1;
+  const count = last >= 3 ? 4 : 2;
+  ctx.fillStyle = color;
+  ctx.textBaseline = 'alphabetic';
+  for (let k = 0; k < count; k++) {
+    const i = Math.round((k / (count - 1)) * last);
+    ctx.textAlign = k === 0 ? 'left' : k === count - 1 ? 'right' : 'center';
+    ctx.fillText(formatBarDate(times[i]), toX(i), y);
+  }
+}
 
-    const min = Math.min(...curve) * 0.995;
-    const max = Math.max(...curve) * 1.005;
-    const range = max - min || 1;
-    const toX = (i: number) => pad.left + (i / (curve.length - 1)) * cW;
-    const toY = (v: number) => pad.top + cH - ((v - min) / range) * cH;
+function drawLine(
+  ctx: CanvasRenderingContext2D,
+  values: number[],
+  toX: (index: number) => number,
+  toY: (value: number) => number,
+  color: string,
+  width = 1.5,
+) {
+  ctx.beginPath();
+  let started = false;
+  values.forEach((value, i) => {
+    if (isNaN(value)) return;
+    if (started) ctx.lineTo(toX(i), toY(value));
+    else ctx.moveTo(toX(i), toY(value));
+    started = true;
+  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-    ctx.lineWidth = 1;
-    for (let g = 0; g <= 4; g++) {
-      const y = pad.top + (g / 4) * cH;
-      ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
-    }
-
-    const zeroY = toY(startBalance);
-    if (zeroY >= pad.top && zeroY <= pad.top + cH) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(pad.left, zeroY); ctx.lineTo(W - pad.right, zeroY); ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    const isProfit = curve[curve.length - 1] >= startBalance;
-    const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + cH);
-    grad.addColorStop(0, isProfit ? 'rgba(16,185,129,0.25)' : 'rgba(239,68,68,0.25)');
-    grad.addColorStop(1, isProfit ? 'rgba(16,185,129,0.0)' : 'rgba(239,68,68,0.0)');
-
-    ctx.beginPath();
-    ctx.moveTo(toX(0), toY(curve[0]));
-    for (let i = 1; i < curve.length; i++) ctx.lineTo(toX(i), toY(curve[i]));
-    ctx.lineTo(toX(curve.length - 1), pad.top + cH);
-    ctx.lineTo(toX(0), pad.top + cH);
-    ctx.closePath();
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(toX(0), toY(curve[0]));
-    for (let i = 1; i < curve.length; i++) ctx.lineTo(toX(i), toY(curve[i]));
-    ctx.strokeStyle = isProfit ? '#10B981' : '#EF4444';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';
-    ctx.font = '10px monospace';
-    ctx.textAlign = 'right';
-    for (let g = 0; g <= 4; g++) {
-      const v = min + (range * (4 - g)) / 4;
-      const y = pad.top + (g / 4) * cH;
-      ctx.fillText(v >= 1000 ? `$${(v / 1000).toFixed(1)}k` : `$${v.toFixed(0)}`, pad.left - 4, y + 4);
-    }
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255,255,255,0.2)';
-    [0, 0.25, 0.5, 0.75, 1].forEach(p => {
-      const i = Math.floor(p * (curve.length - 1));
-      ctx.fillText(`T${i}`, toX(i), pad.top + cH + 18);
-    });
-  }, [curve, startBalance]);
-
-  return <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />;
+/** Name a line beside the plot, on a halo so it stays readable over marks. */
+function drawTag(ctx: CanvasRenderingContext2D, label: string, x: number, y: number, ink: Ink) {
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = ink.plate;
+  ctx.lineWidth = 4;
+  ctx.strokeText(label, x, y);
+  ctx.fillStyle = ink.text;
+  ctx.fillText(label, x, y);
 }
 
 // ─── Price Chart Canvas ──────────────────────────────────────
@@ -132,258 +160,184 @@ export function PriceChartCanvas({
   ema50: number[];
   signals: SignalPoint[];
 }) {
-  const canvasRef = useCanvas((ctx, W, H) => {
+  const canvasRef = useCanvas((ctx, W, H, ink) => {
     if (priceData.length < 2) return;
-    const pad = { top: 16, right: 16, bottom: 28, left: 60 };
+    const pad = { top: 12, right: 58, bottom: 28, left: 66 };
     const cW = W - pad.left - pad.right;
     const cH = H - pad.top - pad.bottom;
     const n = priceData.length;
 
-    const allPrices = priceData.flatMap(c => [c.high, c.low]);
-    const min = Math.min(...allPrices) * 0.998;
-    const max = Math.max(...allPrices) * 1.002;
-    const range = max - min || 1;
-
+    let min = Infinity;
+    let max = -Infinity;
+    for (const c of priceData) {
+      min = Math.min(min, c.low);
+      max = Math.max(max, c.high);
+    }
+    const margin = (max - min || max * 0.01) * 0.05;
+    min -= margin;
+    max += margin;
     const toX = (i: number) => pad.left + (i / (n - 1)) * cW;
-    const toY = (v: number) => pad.top + cH - ((v - min) / range) * cH;
+    const toY = (v: number) => pad.top + ((max - v) / (max - min)) * cH;
 
-    // Grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-    ctx.lineWidth = 1;
+    // Price scale
+    ctx.textBaseline = 'middle';
     for (let g = 0; g <= 4; g++) {
-      const y = pad.top + (g / 4) * cH;
+      const value = min + ((max - min) * (4 - g)) / 4;
+      const y = toY(value);
+      ctx.strokeStyle = ink.grid;
+      ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+      ctx.fillStyle = ink.muted;
+      ctx.textAlign = 'right';
+      ctx.fillText(
+        value.toLocaleString('en-US', { maximumFractionDigits: value > 1000 ? 0 : value > 10 ? 2 : 4 }),
+        pad.left - 8,
+        y,
+      );
     }
 
-    // Candlesticks
-    const candleWidth = Math.max(1, cW / n * 0.6);
+    // Candles: rising bars are hollow, falling bars are filled.
+    const candleWidth = Math.max(1, (cW / n) * 0.6);
     for (let i = 0; i < n; i++) {
       const c = priceData[i];
       const x = toX(i);
-      const bullish = c.close >= c.open;
-      const color = bullish ? '#10B981' : '#EF4444';
-
-      // Wick
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = ink.muted;
       ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x, toY(c.high));
-      ctx.lineTo(x, toY(c.low));
-      ctx.stroke();
-
-      // Body
-      const bodyTop = toY(Math.max(c.open, c.close));
-      const bodyBottom = toY(Math.min(c.open, c.close));
-      ctx.fillStyle = color;
-      ctx.fillRect(x - candleWidth / 2, bodyTop, candleWidth, Math.max(1, bodyBottom - bodyTop));
+      ctx.beginPath(); ctx.moveTo(x, toY(c.high)); ctx.lineTo(x, toY(c.low)); ctx.stroke();
+      const top = toY(Math.max(c.open, c.close));
+      const height = Math.max(1, toY(Math.min(c.open, c.close)) - top);
+      ctx.fillStyle = c.close >= c.open ? ink.plate : ink.muted;
+      ctx.fillRect(x - candleWidth / 2, top, candleWidth, height);
+      if (candleWidth >= 3) ctx.strokeRect(x - candleWidth / 2, top, candleWidth, height);
     }
 
-    // EMA lines
-    const drawEMA = (values: number[], color: string) => {
-      ctx.beginPath();
-      let started = false;
-      for (let i = 0; i < values.length; i++) {
-        if (isNaN(values[i])) continue;
-        const x = toX(i);
-        const y = toY(values[i]);
-        if (!started) { ctx.moveTo(x, y); started = true; }
-        else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    };
-    drawEMA(ema20, 'rgba(96,165,250,0.6)');
-    drawEMA(ema50, 'rgba(251,191,36,0.5)');
+    drawLine(ctx, ema20, toX, toY, ink.series[0]);
+    drawLine(ctx, ema50, toX, toY, ink.series[1]);
 
-    // Signal markers
+    // Entries: a triangle pointing the way of the trade, clear of the bar.
     for (const sig of signals) {
-      if (sig.barIndex < 0 || sig.barIndex >= n) continue;
-      const x = toX(sig.barIndex);
-      const y = toY(sig.price);
+      const candle = priceData[sig.barIndex];
+      if (!candle) continue;
       const isBuy = sig.direction === 'BUY';
+      const x = toX(sig.barIndex);
+      const y = isBuy ? toY(candle.low) + 5 : toY(candle.high) - 5;
+      const size = isBuy ? 8 : -8;
       ctx.beginPath();
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
-      ctx.fillStyle = isBuy ? '#10B981' : '#EF4444';
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 5, y + size);
+      ctx.lineTo(x + 5, y + size);
+      ctx.closePath();
+      ctx.fillStyle = isBuy ? ink.up : ink.down;
       ctx.fill();
-      ctx.strokeStyle = isBuy ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.strokeStyle = ink.plate;
+      ctx.lineWidth = 1;
       ctx.stroke();
     }
 
-    // Y-axis labels
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';
-    ctx.font = '10px monospace';
-    ctx.textAlign = 'right';
-    for (let g = 0; g <= 4; g++) {
-      const v = min + (range * (4 - g)) / 4;
-      const y = pad.top + (g / 4) * cH;
-      ctx.fillText(v.toFixed(v > 100 ? 1 : 4), pad.left - 4, y + 4);
-    }
+    const y20 = toY(ema20[n - 1]);
+    let y50 = toY(ema50[n - 1]);
+    if (Math.abs(y20 - y50) < 16) y50 = y20 + (y50 >= y20 ? 16 : -16);
+    if (!isNaN(y20)) drawTag(ctx, 'EMA 20', W - pad.right + 6, y20, ink);
+    if (!isNaN(y50)) drawTag(ctx, 'EMA 50', W - pad.right + 6, y50, ink);
+    drawDates(ctx, priceData.map((c) => c.timestamp), toX, H - 8, ink.muted);
   }, [priceData, ema20, ema50, signals]);
 
-  return <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />;
+  return (
+    <canvas
+      ref={canvasRef}
+      role="img"
+      aria-label={`Price chart, ${priceData.length} bars with 20 and 50 bar averages and ${signals.length} modeled entries. The trade log lists each entry.`}
+      className="block h-full w-full"
+    />
+  );
 }
 
 // ─── Indicators Canvas ───────────────────────────────────────
 
 export function IndicatorsCanvas({
-  rsiValues, macdLine, macdSignalLine, macdHistogram,
+  times, rsiValues, macdLine, macdSignalLine, macdHistogram,
 }: {
+  times: number[];
   rsiValues: number[];
   macdLine: number[];
   macdSignalLine: number[];
   macdHistogram: number[];
 }) {
-  const canvasRef = useCanvas((ctx, W, H) => {
+  const canvasRef = useCanvas((ctx, W, H, ink) => {
     const n = rsiValues.length;
     if (n < 2) return;
+    const left = 66;
+    const right = 58;
+    const cW = W - left - right;
+    const toX = (i: number) => left + (i / (n - 1)) * cW;
+    const bottom = H - 28;
+    const rsiTop = 24;
+    const rsiH = (bottom - rsiTop) * 0.42;
+    const macdTop = rsiTop + rsiH + 36;
+    const macdH = bottom - macdTop;
 
-    const PAD_L = 44;
-    const PAD_R = 16;
-    const PAD_TOP = 8;
-    const DIVIDER = 6;
-    const rsiH = Math.floor((H - PAD_TOP) * 0.42);
-    const macdH = H - PAD_TOP - rsiH - DIVIDER;
-    const cW = W - PAD_L - PAD_R;
+    const rule = (y: number, label: string, color = ink.grid, strong = false) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = strong ? 1.5 : 1;
+      ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(W - right, y); ctx.stroke();
+      ctx.fillStyle = ink.muted;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, left - 8, y);
+    };
+    const title = (label: string, y: number) => {
+      ctx.fillStyle = ink.text;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(label, left, y);
+    };
 
-    const toX = (i: number) => PAD_L + (i / (n - 1)) * cW;
-
-    // RSI panel
-    const rsiTop = PAD_TOP;
+    // RSI, 0 to 100
     const toRsiY = (v: number) => rsiTop + rsiH - (v / 100) * rsiH;
+    title('RSI 14', rsiTop - 8);
+    [0, 30, 50, 70, 100].forEach((v) => rule(toRsiY(v), String(v), v === 30 || v === 70 ? ink.muted : ink.grid));
+    drawLine(ctx, rsiValues, toX, toRsiY, ink.series[2]);
 
-    // Shaded zones
-    ctx.fillStyle = 'rgba(239,68,68,0.06)';
-    ctx.fillRect(PAD_L, toRsiY(100), cW, toRsiY(70) - toRsiY(100));
-    ctx.fillStyle = 'rgba(16,185,129,0.06)';
-    ctx.fillRect(PAD_L, toRsiY(30), cW, toRsiY(0) - toRsiY(30));
-
-    // Grid lines
-    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-    ctx.lineWidth = 1;
-    [0, 25, 50, 75, 100].forEach(v => {
-      const y = toRsiY(v);
-      ctx.beginPath(); ctx.moveTo(PAD_L, y); ctx.lineTo(W - PAD_R, y); ctx.stroke();
-    });
-
-    // 30/70 lines
-    [30, 70].forEach(v => {
-      const y = toRsiY(v);
-      ctx.strokeStyle = v === 30 ? 'rgba(16,185,129,0.25)' : 'rgba(239,68,68,0.25)';
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath(); ctx.moveTo(PAD_L, y); ctx.lineTo(W - PAD_R, y); ctx.stroke();
-      ctx.setLineDash([]);
-    });
-
-    // 50 center line
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-    ctx.beginPath(); ctx.moveTo(PAD_L, toRsiY(50)); ctx.lineTo(W - PAD_R, toRsiY(50)); ctx.stroke();
-
-    // RSI line
-    ctx.beginPath();
-    let started = false;
-    for (let i = 0; i < n; i++) {
-      if (isNaN(rsiValues[i])) continue;
-      const x = toX(i);
-      const y = toRsiY(rsiValues[i]);
-      if (!started) { ctx.moveTo(x, y); started = true; }
-      else ctx.lineTo(x, y);
+    // MACD
+    title('MACD 12, 26, 9', macdTop - 8);
+    const values = [...macdHistogram, ...macdLine, ...macdSignalLine].filter((v) => !isNaN(v));
+    if (values.length > 0) {
+      let lo = 0;
+      let hi = 0;
+      for (const v of values) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      const margin = (hi - lo || 1) * 0.06;
+      lo -= margin;
+      hi += margin;
+      const toMacdY = (v: number) => macdTop + ((hi - v) / (hi - lo)) * macdH;
+      for (const tick of axisTicks(lo, hi, 4)) {
+        rule(toMacdY(tick), tick.toLocaleString('en-US', { maximumSignificantDigits: 3 }), tick === 0 ? ink.zero : ink.grid, tick === 0);
+      }
+      const barW = Math.max(1, cW / n - 1);
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = ink.muted;
+      macdHistogram.forEach((h, i) => {
+        if (isNaN(h)) return;
+        const y = toMacdY(h);
+        ctx.fillRect(toX(i) - barW / 2, Math.min(toMacdY(0), y), barW, Math.abs(y - toMacdY(0)));
+      });
+      ctx.globalAlpha = 1;
+      drawLine(ctx, macdLine, toX, toMacdY, ink.series[0]);
+      drawLine(ctx, macdSignalLine, toX, toMacdY, ink.series[1]);
+      const yLine = toMacdY(macdLine[n - 1]);
+      let ySignal = toMacdY(macdSignalLine[n - 1]);
+      if (Math.abs(yLine - ySignal) < 16) ySignal = yLine + (ySignal >= yLine ? 16 : -16);
+      if (!isNaN(yLine)) drawTag(ctx, 'MACD', W - right + 6, yLine, ink);
+      if (!isNaN(ySignal)) drawTag(ctx, 'Signal', W - right + 6, ySignal, ink);
     }
-    ctx.strokeStyle = '#A78BFA';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    drawDates(ctx, times, toX, H - 8, ink.muted);
+  }, [times, rsiValues, macdLine, macdSignalLine, macdHistogram]);
 
-    // RSI labels
-    ctx.fillStyle = 'rgba(255,255,255,0.2)';
-    ctx.font = '9px monospace';
-    ctx.textAlign = 'right';
-    [30, 50, 70].forEach(v => {
-      ctx.fillText(String(v), PAD_L - 3, toRsiY(v) + 3);
-    });
-    ctx.fillStyle = 'rgba(167,139,250,0.6)';
-    ctx.textAlign = 'left';
-    ctx.fillText('RSI', PAD_L + 4, rsiTop + 12);
-
-    // MACD panel
-    const macdTop = rsiTop + rsiH + DIVIDER;
-    const validMacd = macdHistogram.filter(v => !isNaN(v));
-    const validLines = [...macdLine.filter(v => !isNaN(v)), ...macdSignalLine.filter(v => !isNaN(v))];
-    if (validMacd.length === 0) return;
-
-    const macdMin = Math.min(...validMacd, ...validLines) * 1.1;
-    const macdMax = Math.max(...validMacd, ...validLines) * 1.1;
-    const macdRange = macdMax - macdMin || 1;
-    const toMacdY = (v: number) => macdTop + macdH - ((v - macdMin) / macdRange) * macdH;
-
-    // Grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-    ctx.lineWidth = 1;
-    for (let g = 0; g <= 3; g++) {
-      const y = macdTop + (g / 3) * macdH;
-      ctx.beginPath(); ctx.moveTo(PAD_L, y); ctx.lineTo(W - PAD_R, y); ctx.stroke();
-    }
-
-    // Zero line
-    const zeroY = toMacdY(0);
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.beginPath(); ctx.moveTo(PAD_L, zeroY); ctx.lineTo(W - PAD_R, zeroY); ctx.stroke();
-
-    // Histogram bars
-    const barW = Math.max(1, cW / n - 1);
-    for (let i = 0; i < n; i++) {
-      const h = macdHistogram[i];
-      if (isNaN(h)) continue;
-      const x = toX(i) - barW / 2;
-      const y0 = zeroY;
-      const y1 = toMacdY(h);
-      ctx.fillStyle = h > 0 ? 'rgba(52,211,153,0.6)' : 'rgba(248,113,113,0.6)';
-      ctx.fillRect(x, Math.min(y0, y1), barW, Math.abs(y1 - y0));
-    }
-
-    // MACD line
-    ctx.beginPath();
-    started = false;
-    for (let i = 0; i < n; i++) {
-      if (isNaN(macdLine[i])) continue;
-      const x = toX(i); const y = toMacdY(macdLine[i]);
-      if (!started) { ctx.moveTo(x, y); started = true; }
-      else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    // Signal line
-    ctx.beginPath();
-    started = false;
-    for (let i = 0; i < n; i++) {
-      if (isNaN(macdSignalLine[i])) continue;
-      const x = toX(i); const y = toMacdY(macdSignalLine[i]);
-      if (!started) { ctx.moveTo(x, y); started = true; }
-      else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = 'rgba(251,191,36,0.8)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(255,255,255,0.3)';
-    ctx.font = '9px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText('MACD', PAD_L + 4, macdTop + 12);
-  }, [rsiValues, macdLine, macdSignalLine, macdHistogram]);
-
-  return <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />;
-}
-
-// ─── Loading Skeleton ────────────────────────────────────────
-
-export function ChartSkeleton() {
   return (
-    <div className="animate-pulse bg-[var(--surface-raised)] rounded-xl h-64 flex items-center justify-center">
-      <div className="text-xs text-[var(--text-secondary)]">Loading chart...</div>
-    </div>
+    <canvas
+      ref={canvasRef}
+      role="img"
+      aria-label="RSI from 0 to 100 with 30 and 70 marked, above the MACD line, its signal line and their difference as bars."
+      className="block h-full w-full"
+    />
   );
 }
