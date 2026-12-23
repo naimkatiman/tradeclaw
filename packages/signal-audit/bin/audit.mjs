@@ -225,7 +225,8 @@ async function main() {
   return 0;
 }
 
-main().then((code) => process.exit(code ?? 0)).catch((err) => {
+// exitCode, not exit(): exit() cuts off output still being written to a pipe (--json | jq).
+main().then((code) => { process.exitCode = code ?? 0; }).catch((err) => {
   console.error(`tradeclaw-audit: ${err instanceof Error ? err.message : err}`);
-  process.exit(1);
+  process.exitCode = 1;
 });

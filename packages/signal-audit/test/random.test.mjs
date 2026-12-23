@@ -1,0 +1,91 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildCall, runAuditCore, randomSentence, verdict } from '../src/index.mjs';
+
+const BAR = 15 * 60_000;
+const DAY = 86_400_000;
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** 120 days of 15-minute bars; `drift` and `vol` per year. */
+function bars(seed, drift, vol) {
+  const r = rng(seed);
+  const dt = BAR / (365 * DAY);
+  const out = [];
+  let p = 100;
+  for (let i = 0; i < (120 * DAY) / BAR; i++) {
+    const o = p;
+    let h = o;
+    let l = o;
+    for (let j = 0; j < 4; j++) {
+      const z = Math.sqrt(-2 * Math.log(r() || 1e-12)) * Math.cos(2 * Math.PI * r());
+      p *= Math.exp(((drift - (vol * vol) / 2) * dt) / 4 + vol * Math.sqrt(dt / 4) * z);
+      h = Math.max(h, p);
+      l = Math.min(l, p);
+    }
+    out.push({ t: Date.UTC(2026, 0, 1) + i * BAR, d: BAR, o, h, l, c: p });
+  }
+  return out;
+}
+
+const firstHit = (b, i) => {
+  for (let j = i; j < b.length && j < i + (7 * DAY) / BAR; j++) {
+    if (b[j].l <= b[i].o * 0.98) return 'stop';
+    if (b[j].h >= b[i].o * 1.04) return 'target';
+  }
+  return 'none';
+};
+
+async function audit(b, pick, seed) {
+  const r = rng(seed);
+  const calls = [];
+  const usable = b.length - (12 * DAY) / BAR;
+  while (calls.length < 80) {
+    let i = Math.floor(r() * usable);
+    if (pick) while (firstHit(b, i) !== 'target') i = Math.floor(r() * usable);
+    const k = b[i];
+    calls.push(buildCall({ id: `msg${calls.length}`, time: k.t, rawSymbol: 'BTCUSDT', side: 'BUY', entry: k.o, sl: k.o * 0.98, tps: [k.o * 1.04], source: { kind: 'csv', ref: 'test' } }).call);
+  }
+  return runAuditCore(calls, {
+    fillDelayMs: 0,
+    fetchCandles: async (_m, s, e) => ({ candles: b.filter((k) => k.t >= s && k.t <= e), feed: 'test', resolution: '15m', proxy: false }),
+  });
+}
+
+test('random buys in a strongly rising market do not beat random entries', async () => {
+  const b = bars(7, 1.5, 0.3);
+  const a = await audit(b, false, 11);
+  const f = a.scorecard.follower;
+  assert.ok(f.avgNetR > 0, 'the rise makes random buys profitable');
+  assert.notEqual(f.random.status, 'beats');
+  assert.ok(f.random.random > 0, 'random entries in the same days profit too');
+  assert.match(verdict(a), /random sets did as well, so the timing of the calls adds nothing clear/);
+});
+
+test('calls picked with hindsight beat random entries', async () => {
+  const b = bars(3, 0, 0.5);
+  const a = await audit(b, true, 5);
+  const f = a.scorecard.follower;
+  assert.equal(f.random.status, 'beats');
+  assert.ok(f.random.p <= 0.05);
+  assert.ok(f.random.rounds >= 200);
+  assert.match(randomSentence(f.random), /timing of the calls adds something/);
+});
+
+test('the same calls give the same answer', async () => {
+  const b = bars(9, 0.6, 0.4);
+  const [x, y] = await Promise.all([audit(b, false, 2), audit(b, false, 2)]);
+  assert.deepEqual(x.scorecard.follower.random, y.scorecard.follower.random);
+});
+
+test('too few calls say so', () => {
+  assert.equal(randomSentence({ status: 'none' }), 'Too few scored calls to compare with random entries.');
+});

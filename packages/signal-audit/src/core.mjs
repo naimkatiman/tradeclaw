@@ -6,6 +6,7 @@
 import { resolveCall } from './resolve.mjs';
 import { scorecard } from './score.mjs';
 import { estimateBasis, shiftCandles } from './basis.mjs';
+import { randomEntries } from './random.mjs';
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -21,6 +22,7 @@ const DAY = 86_400_000;
  * @property {(symbol: import('./symbols.mjs').SymbolInfo, start: number, end: number) => Promise<{ candles: import('./resolve.mjs').Candle[], feed: string, resolution: string, proxy: boolean }>} fetchCandles
  * @property {number} [concurrency]
  * @property {(done: number, total: number, note?: string) => void} [onProgress]
+ * @property {boolean} [randomEntries]  compare with random entries in the same windows (default true)
  */
 
 /**
@@ -66,6 +68,8 @@ export async function runAuditCore(calls, opts) {
     basisSamples.set(call.market.symbol, list);
   });
 
+  /** Candles each row was scored on, kept out of the result: the random-entry test replays them. */
+  const used = new Array(sorted.length);
   const rows = sorted.map((call, i) => {
     const w = windows[i];
     let candles = w.candles;
@@ -81,11 +85,16 @@ export async function runAuditCore(calls, opts) {
       candles = shiftCandles(candles, basis);
       w.basisSource = basisSource;
     }
+    used[i] = candles;
     const result = resolveCall(call, candles, opts);
     return { call, result, feed: { name: w.feed, resolution: w.resolution, proxy: w.proxy, basis, basisSource: w.basisSource ?? null } };
   });
 
   const card = scorecard(rows, { riskPerTradePct: opts.riskPerTradePct, horizonMs: pendingExpiryMs + maxHoldMs + 4 * DAY });
+  if (opts.randomEntries !== false) {
+    opts.onProgress?.(sorted.length, sorted.length, 'comparing with random entries');
+    card.follower.random = await randomEntries(rows, used, { ...opts, maxHoldMs });
+  }
   return {
     generatedAt: new Date().toISOString(),
     inputHash: await hashCalls(calls),
