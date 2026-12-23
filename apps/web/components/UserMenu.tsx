@@ -71,7 +71,7 @@ export function UserMenu() {
 
   if (status === 'anonymous' || !session) {
     return (
-      <Link href="/signin" className="chrome-control flex items-center px-3 font-semibold" data-testid="user-menu-signin">
+      <Link href="/signin" className="chrome-control flex items-center whitespace-nowrap px-3 max-sm:px-2 font-semibold" data-testid="user-menu-signin">
         {t.signIn}
       </Link>
     );

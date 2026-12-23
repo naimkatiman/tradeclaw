@@ -80,8 +80,8 @@ export function WeeklyRegimeClient({ initialCard }: WeeklyRegimeClientProps) {
 
   return (
     <form action={action} className="space-y-6">
-      <div className="overflow-hidden rounded-xl border border-[var(--border)]">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
+        <table className="w-full min-w-[44rem] text-sm">
           <thead className="text-left text-xs text-[var(--text-secondary)]">
             <tr>
               <th className="px-4 py-2.5 font-medium">Asset class</th>

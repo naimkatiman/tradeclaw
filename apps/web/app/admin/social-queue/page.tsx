@@ -63,7 +63,7 @@ export default function SocialQueuePage() {
       <h1 className="mb-6 text-2xl font-semibold">Social Post Queue</h1>
 
       {/* Filter */}
-      <div className="mb-6 flex gap-2">
+      <div className="mb-6 flex flex-wrap gap-2">
         {['', 'pending', 'approved', 'posted', 'rejected'].map((s) => (
           <button
             key={s}
