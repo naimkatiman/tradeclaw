@@ -1,14 +1,14 @@
 /**
- * Premium, evidence-first homepage hero.
+ * Evidence-first homepage hero.
  *
- * The product claim stays tied to the live cost-adjusted equity summary. The
- * visual language borrows the restraint of a premium trading terminal: bold
- * editorial type, crisp controls, quiet emerald brand cues, and data as imagery.
+ * The finding leads and the picture is the finding: the cost equation on top of
+ * the running total it comes from. Every figure is read from the live
+ * cost-adjusted equity summary or the per-trade cost field.
  */
 
-import { Activity, ArrowRight, Database, Server, ShieldCheck } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { NextRequest } from 'next/server';
-import { DesktopCostField } from './cost-field/DesktopCostField';
+import { EvidenceChart } from './cost-field/EvidenceChart';
 import { getProofHeadline, type ProofLedgerState } from './proof-hero-copy';
 import {
   GET as getEquitySummaryResponse,
@@ -46,33 +46,50 @@ function formatMetric(
   } = {},
 ): string {
   const normalized = Object.is(value, -0) ? 0 : value;
-  return `${signed && normalized > 0 ? '+' : ''}${normalized.toFixed(decimals)}${suffix}`;
+  const sign = normalized < 0 ? '−' : signed && normalized > 0 ? '+' : '';
+  return `${sign}${Math.abs(normalized).toFixed(decimals)}${suffix}`;
 }
 
-function LedgerItem({
+/**
+ * One term of the equation. The operator is drawn large beside the figure and
+ * is also part of the label, so the sum reads aloud and without colour.
+ */
+function EquationTerm({
+  operator,
   label,
   value,
   detail,
-  negative = false,
+  tone = 'plain',
 }: {
+  operator?: '−' | '=';
   label: string;
-  value: React.ReactNode;
+  value: string;
   detail?: string;
-  negative?: boolean;
+  tone?: 'plain' | 'down' | 'up';
 }) {
+  const color =
+    tone === 'down'
+      ? 'text-[var(--color-down)]'
+      : tone === 'up'
+        ? 'text-[var(--color-up)]'
+        : 'text-[var(--foreground)]';
   return (
-    <div className="flex min-w-0 flex-col gap-2 border-b border-[var(--border)] p-4 last:border-b-0 sm:p-5 sm:[&:nth-child(3)]:border-b-0 sm:[&:nth-child(4)]:border-b-0 lg:border-b-0">
-      <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+    <div className="flex items-baseline justify-between gap-4 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:gap-0">
+      <dt className="text-xs text-[var(--text-secondary)] sm:self-end">
+        {operator ? `${operator} ` : ''}
         {label}
       </dt>
       <dd
-        className={`font-mono text-xl font-semibold tabular-nums leading-none sm:text-2xl ${
-          negative ? 'text-[var(--color-down)]' : 'text-[var(--foreground)]'
-        }`}
+        className={`flex shrink-0 items-baseline gap-2 whitespace-nowrap font-mono text-2xl font-medium leading-tight tracking-[-0.03em] sm:mt-1 sm:text-[2rem] xl:text-[2.375rem] ${color}`}
       >
+        {operator && (
+          <span aria-hidden="true" className="hidden text-[var(--text-secondary)] sm:inline">
+            {operator}
+          </span>
+        )}
         {value}
       </dd>
-      {detail && <dd className="text-[11px] leading-snug text-[var(--text-secondary)]">{detail}</dd>}
+      {detail && <dd className="hidden text-xs text-[var(--text-secondary)] sm:block">{detail}</dd>}
     </div>
   );
 }
@@ -153,145 +170,129 @@ export async function ProofHero() {
         ? 'text-[var(--color-up)]'
         : 'text-[var(--foreground)]';
 
+  const net = eq?.netExpectancyR ?? null;
+
   return (
     <section
       data-testid="proof-hero"
-      className="relative mx-auto max-w-[1280px] overflow-hidden px-4 pb-6 pt-2 sm:px-6 sm:pt-8 lg:px-10"
+      className="mx-auto grid max-w-[1360px] items-start gap-x-12 gap-y-10 px-4 pb-16 pt-6 sm:px-6 sm:pt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:px-10"
     >
-      <div className="premium-grid-bg pointer-events-none absolute inset-x-0 top-0 -z-10 h-[640px] opacity-45" />
-      <div className="pointer-events-none absolute left-[18%] top-8 -z-10 h-64 w-64 rounded-full bg-[var(--brand-glow)] blur-[110px]" />
+      <div className="lg:pt-4">
+        <p className="text-sm text-[var(--text-secondary)]">
+          Open trading research lab
+          {hasMeasuredTrades ? ` · ${trades.toLocaleString('en-US')} eligible sized candidates` : ''}
+        </p>
 
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.02fr)_minmax(430px,0.98fr)] lg:gap-12">
-        <div className="relative z-10 flex flex-col justify-center py-4 sm:py-8 lg:py-14">
-          <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--text-secondary)]">
-            <span className="h-2 w-2 rounded-full bg-[var(--brand)] shadow-[0_0_18px_var(--brand)]" />
-            Open trading research lab
-            {hasMeasuredTrades ? ` · ${trades.toLocaleString('en-US')} eligible sized candidates` : ''}
-          </p>
+        <h1 className="mt-3 max-w-[16ch] text-[2.125rem] font-semibold leading-[1.06] tracking-[-0.035em] sm:text-[3rem] xl:text-[3.5rem]">
+          <span className="block">Test trading ideas.</span>{' '}
+          <span className="block text-[var(--text-secondary)]">See where they fail after costs.</span>
+        </h1>
 
-          <h1 className="font-display mt-4 max-w-[720px] text-[2.05rem] font-[720] leading-[1.01] tracking-[-0.05em] sm:mt-5 sm:text-[clamp(3rem,4.6vw,4.35rem)] sm:leading-[0.98] sm:tracking-[-0.055em]">
-            <span className="block">Test trading ideas.</span>
-            <span className="mt-1 block text-[var(--text-secondary)]">
-              See where they fail after costs.
+        <p className="mt-5 max-w-md border-s-2 border-[var(--brand)] ps-4 text-base font-medium leading-6 sm:mt-7 sm:text-lg">
+          Current finding: {headline.outcome}
+          {net != null && (
+            <span className={`mt-1 block ${outcomeColor}`}>
+              <span className="font-mono text-xl sm:text-2xl">{formatMetric(net, { signed: true, suffix: 'R' })}</span>{' '}
+              per trade
             </span>
-          </h1>
+          )}
+        </p>
 
-          <p className={`mt-4 text-sm font-semibold ${outcomeColor}`}>
-            Current finding: {headline.outcome}
-          </p>
-
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--text-secondary)] sm:text-base sm:leading-7">
-            <HeroDescription ledgerState={ledgerState} trades={trades} />
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a href="/today" className="premium-button-primary group">
-              Open today&apos;s check
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </a>
-            <a
-              href="/start"
-              className="premium-button-secondary"
-            >
-              <Server className="h-4 w-4" aria-hidden="true" />
-              Self-host TradeClaw
-            </a>
-          </div>
-
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[var(--text-secondary)]">
-            <li className="flex items-center gap-1.5">
-              <Server className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" />
-              Self-hosted
-            </li>
-            <li className="flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" />
-              MIT licensed
-            </li>
-            <li className="flex items-center gap-1.5">
-              <Database className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" />
-              Open data
-            </li>
-          </ul>
+        <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
+          <a href="/today" className="premium-button-primary">
+            Open today&apos;s check
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </a>
+          <a href="/start" className="premium-button-secondary">
+            Self-host TradeClaw
+          </a>
         </div>
 
-        <div className="premium-terminal parallax-drift-slow relative z-10 hidden min-h-[470px] md:block lg:min-h-[540px]">
-          <div className="relative z-10 flex h-14 items-center justify-between border-b border-[var(--border)] px-4 sm:px-5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--brand-soft)] text-[var(--brand)]">
-                <Activity className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold">Cost-aware evidence field</p>
-                <p className="text-[10px] text-[var(--text-secondary)]">One dot per OHLCV-resolved sized candidate</p>
-              </div>
-            </div>
-            <a
-              href="/api/signals/equity?summaryOnly=1&scope=pro"
-              className="flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--brand)]"
-            >
-              Raw data <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </a>
-          </div>
-          <div className="relative z-10 h-[414px] lg:h-[484px]">
-            <DesktopCostField />
-          </div>
-        </div>
+        <p className="mt-6 max-w-[56ch] text-base text-[var(--text-secondary)]">
+          <HeroDescription ledgerState={ledgerState} trades={trades} />
+        </p>
+        <p className="mt-4 text-sm text-[var(--text-secondary)]">
+          Self-hosted, MIT licensed, open data.
+        </p>
       </div>
 
-      {eq && hasMeasuredTrades ? (
-        <div className="mt-4 sm:mt-8">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-            <p>
-              <span className="font-mono text-[var(--foreground)]">R</span> = the amount planned to risk on one trade.
-            </p>
-            <a href="/methodology" className="inline-flex items-center gap-1 transition-colors hover:text-[var(--brand)]">
-              Calculation methodology <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </a>
-          </div>
-          <dl
-            aria-label="Before modeled costs minus modeled fees and slippage equals after modeled costs"
-            className="grid overflow-hidden rounded-[1.125rem] border border-[var(--border-strong)] bg-[var(--bg-card)] sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-[var(--border)]"
+      <div className="lab-plate -mx-4 border-x-0 sm:mx-0 sm:border-x">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 pt-4 sm:px-6 sm:pt-5">
+          <h2 className="text-base font-semibold">What costs did to the record</h2>
+          <a
+            href="/api/signals/equity?summaryOnly=1&scope=pro"
+            className="text-link inline-flex min-h-11 items-center sm:min-h-6 text-xs text-[var(--text-secondary)]"
           >
-            <LedgerItem
-              label="Before modeled costs, per trade"
-              value={eq.expectancyR != null ? formatMetric(eq.expectancyR, { signed: true, suffix: 'R' }) : '—'}
-              negative={eq.expectancyR != null && eq.expectancyR < 0}
-            />
-            <LedgerItem
-              label="− Modeled fees + slippage, per trade"
-              value={displayedCostR != null ? formatMetric(displayedCostR, { suffix: 'R' }) : '—'}
-              detail={eq.roundTripCostPct != null ? `≈ ${eq.roundTripCostPct}% of trade size` : undefined}
-              negative={displayedCostR != null && displayedCostR > 0}
-            />
-            <LedgerItem
-              label="= After modeled costs, per trade"
-              value={eq.netExpectancyR != null ? formatMetric(eq.netExpectancyR, { signed: true, suffix: 'R' }) : '—'}
-              negative={eq.netExpectancyR != null && eq.netExpectancyR < 0}
-            />
-            <LedgerItem
-              label="Separate simulation: compounded result (1% risk per trade)"
-              value={formatMetric(eq.totalReturn, {
-                decimals: fractionDigits(eq.totalReturn),
-                signed: true,
-                suffix: '%',
-              })}
-              negative={eq.totalReturn < 0}
-            />
-          </dl>
+            Raw data
+          </a>
         </div>
-      ) : (
-        <p
-          className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-4 text-sm text-[var(--text-secondary)]"
-          data-testid="proof-ledger-empty"
-        >
-          {eq
-            ? 'No resolved, position-sized trades are available in this environment yet. '
-            : 'The public modeled-cost dataset is temporarily unavailable. '}
-          Inspect the <a href="/track-record" className="underline hover:text-[var(--foreground)]">eligible signal record</a>{' '}
-          or the <a href="/api/signals/equity?summaryOnly=1&scope=pro" className="underline hover:text-[var(--foreground)]">raw summary</a>{' '}
-          instead of placeholder results.
-        </p>
-      )}
+
+        {eq && hasMeasuredTrades ? (
+          <>
+            <dl
+              aria-label="Before modeled costs minus modeled fees and slippage equals after modeled costs"
+              className="mt-3 px-4 pb-4 sm:grid sm:grid-cols-[1fr_1.25fr_1fr] sm:gap-x-4 sm:px-6"
+            >
+              <EquationTerm
+                label="Before modeled costs, per trade"
+                value={eq.expectancyR != null ? formatMetric(eq.expectancyR, { signed: true, suffix: 'R' }) : '—'}
+              />
+              <EquationTerm
+                operator="−"
+                label="Modeled fees + slippage, per trade"
+                value={displayedCostR != null ? formatMetric(displayedCostR, { suffix: 'R' }) : '—'}
+                detail={eq.roundTripCostPct != null ? `≈ ${eq.roundTripCostPct}% of trade size` : undefined}
+              />
+              <EquationTerm
+                operator="="
+                label="After modeled costs, per trade"
+                value={net != null ? formatMetric(net, { signed: true, suffix: 'R' }) : '—'}
+                tone={net == null ? 'plain' : net < 0 ? 'down' : 'up'}
+              />
+              <div className="mt-3 flex items-baseline justify-between gap-4 border-t border-[var(--lab-line)] pt-3 text-sm sm:col-span-3">
+                <dt className="text-[var(--text-secondary)]">
+                  Separate simulation: compounded result (1% risk per trade)
+                </dt>
+                <dd
+                  className={`shrink-0 font-mono text-base font-medium ${
+                    eq.totalReturn < 0 ? 'text-[var(--color-down)]' : 'text-[var(--color-up)]'
+                  }`}
+                >
+                  {formatMetric(eq.totalReturn, {
+                    decimals: fractionDigits(eq.totalReturn),
+                    signed: true,
+                    suffix: '%',
+                  })}
+                </dd>
+              </div>
+            </dl>
+            <EvidenceChart />
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-[var(--lab-line)] px-4 py-3 text-sm sm:px-6">
+              <p>
+                <span className="font-mono">R</span> = the amount planned to risk on one trade.
+              </p>
+              <a href="/methodology" className="text-link inline-flex min-h-11 items-center sm:min-h-6">
+                Calculation methodology
+              </a>
+            </div>
+          </>
+        ) : (
+          <p className="max-w-xl px-4 pb-6 pt-3 text-base sm:px-6" data-testid="proof-ledger-empty">
+            {eq
+              ? 'No resolved, position-sized trades are available in this environment yet. '
+              : 'The public modeled-cost dataset is temporarily unavailable. '}
+            Inspect the{' '}
+            <a href="/track-record" className="text-link">
+              eligible signal record
+            </a>{' '}
+            or the{' '}
+            <a href="/api/signals/equity?summaryOnly=1&scope=pro" className="text-link">
+              raw summary
+            </a>{' '}
+            instead of placeholder results.
+          </p>
+        )}
+      </div>
     </section>
   );
 }
