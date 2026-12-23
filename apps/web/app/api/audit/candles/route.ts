@@ -70,9 +70,12 @@ export async function GET(req: NextRequest) {
     if (signal.aborted) {
       return NextResponse.json({ error: 'the price source did not answer in time' }, { status: 504 });
     }
-    return NextResponse.json(
-      { error: 'no price data', detail: err instanceof Error ? err.message.slice(0, 200) : 'unknown' },
-      { status: 502 },
-    );
+    const detail = err instanceof Error ? err.message.slice(0, 200) : 'unknown';
+    // A source answers 400, 404 or 422 for a market it does not have. Anything else, or no
+    // connection, means it is refusing us, so the page should stop instead of scoring what is left.
+    if (err instanceof TypeError || /^HTTP (?!400|404|422)\d{3} /.test(detail)) {
+      return NextResponse.json({ error: 'the price source is refusing requests', detail }, { status: 503 });
+    }
+    return NextResponse.json({ error: 'no price data', detail }, { status: 502 });
   }
 }
