@@ -81,7 +81,7 @@ Times without an offset are UTC; pass `--tz +08:00` if yours are Malaysia/Singap
 | **Claims vs results** | "TP hit" and "SL hit" posts counted against the measured outcome. |
 | **Costs** | Typical retail round trip, as a share of the position: crypto 0.12%, gold 0.01%, FX 0.015%, indices 0.01%, stocks 0.05%. Every number is also shown before costs. Change it with `--cost`. |
 
-R is the result divided by the distance from entry to stop, so a call that risks 10 pips and makes 20 is +2R. A trade ends at the stop or the first target, whichever price touches first. Channels that post a ladder of targets (TP 4193 / 4196 / 4199 ...) can be scored the way they're meant to be traded with `--manage ladder`: the position is split across every target and the stop moves to entry after the first one fills. When both are inside the same candle the order is unknown, so the stop is assumed and the trade is flagged; finer candles settle it. Gaps through a stop exit at the worse price; gaps through a target are not credited. Trades open after 7 days (`--hold`) are closed at the last price.
+R is the result divided by the distance from entry to stop, so a call that risks 10 pips and makes 20 is +2R. A trade ends at the stop or the first target, whichever price touches first. Channels that post a ladder of targets (TP 4193 / 4196 / 4199 ...) can be scored the way they're meant to be traded with `--manage ladder`: the position is split across every target and the stop moves to entry after the first one fills. When both are inside the same candle the order is unknown, so the stop is assumed and the trade is flagged; finer candles settle it. Gaps through a stop exit at the worse price; gaps through a target are not credited. In the candle where a limit order fills, a target counts only if the candle also closes beyond it, because the rest of the candle may be from before the fill. Trades open after 7 days (`--hold`) are closed at the last price.
 
 ### Honest limits
 
@@ -91,6 +91,8 @@ R is the result divided by the distance from entry to stop, so a call that risks
 - **It audits calls, not people.** A bad score says these calls, followed this way, lost money. It does not prove intent.
 
 ## Share the result
+
+When a channel ends above zero, the report also says whether that could be luck. A channel with no skill ends above zero about half the time, so the badge stays amber ("could be luck") until luck alone would explain the result less than 5% of the time. Calls that overlap share the same stake, so posting one trade many times adds no evidence, and a call that is still open, or was edited after posting, counts as a loss. Deleted posts leave no result to count: the report flags the missing message ids, so read a good result next to that number.
 
 `badge.svg` is a small image for a README, a review or a channel bio. Every report carries a SHA-256 fingerprint of the parsed calls, so anyone with the same export can re-run the audit and check they get the same calls and the same numbers.
 

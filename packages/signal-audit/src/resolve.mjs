@@ -31,7 +31,8 @@ import { roundTripCostPct } from './costs.mjs';
  * @property {number | null} entryPrice
  * @property {number | null} entryTime
  * @property {number | null} exitPrice
- * @property {number | null} exitTime
+ * @property {number | null} exitTime   start of the candle it closed in
+ * @property {number} [closedBy]       when the outcome was known: the end of that candle
  * @property {number | null} pnlPct   gross, % of entry, signed for the trade direction
  * @property {number | null} riskPct  |entry - stop| / entry, %
  * @property {number | null} grossR
@@ -107,20 +108,26 @@ function fillPending(ctx, fromIdx, fromTime) {
   // BUY LIMIT / SELL STOP fill when price comes DOWN to entry;
   // SELL LIMIT / BUY STOP fill when price goes UP to entry.
   const fillsOnDrop = (call.orderType === 'limit') === (dir === 1);
+  let checked = fromTime + pendingExpiryMs;
   for (let i = fromIdx; i < candles.length && candles[i].t <= fromTime + pendingExpiryMs; i++) {
     const k = candles[i];
+    checked = Math.max(checked, k.t + k.d);
     if (fillsOnDrop ? k.l <= entry : k.h >= entry) {
       // Gapped through the level: filled at the open, not at the level.
       const px = fillsOnDrop ? Math.min(entry, k.o) : Math.max(entry, k.o);
-      return walk(ctx, i, px, Math.max(k.t, fromTime), true);
+      // A limit filled inside the candle: price came from the target's side, so the high (or low)
+      // may be from before the fill.
+      return walk(ctx, i, px, Math.max(k.t, fromTime), true, call.orderType === 'limit' && px !== k.o);
     }
   }
-  return { ...noData(), status: 'not-filled' };
+  return { ...noData(), status: 'not-filled', closedBy: checked };
 }
 
 /**
  * Walk forward from bar `idx`, entered at `entryPrice`.
  * `includeEntryBar`: whether the entry bar's own range can hit SL/TP.
+ * `closeOnly`: in the entry bar, count a target only if the bar also closes
+ * beyond it. The close is the one price that surely came after the fill.
  *
  * Management:
  *   - "tp1" (default): the whole position exits at the stop or the first
@@ -130,7 +137,7 @@ function fillPending(ctx, fromIdx, fromTime) {
  *     This is how ladder calls ("TP 4193 / 4196 / 4199 ...") are meant to
  *     be traded.
  */
-function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
+function walk(ctx, idx, entryPrice, entryTime, includeEntryBar, closeOnly = false) {
   const { call, candles, maxHoldMs, costPct, manage } = ctx;
   const dir = call.side === 'BUY' ? 1 : -1;
   const sl = call.sl;
@@ -154,6 +161,7 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
   let pnlFrac = 0; // sum of weight * signed move / entry
   let worst = 0;
   let exitTime = null;
+  let closedBy = null;
   let status = 'timeout';
   let ambiguous = false;
   let lastClose = entryPrice;
@@ -174,7 +182,7 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
       continue;
     }
     const adverse = dir === 1 ? k.l : k.h;
-    const favourable = dir === 1 ? k.h : k.l;
+    const favourable = closeOnly && i === idx ? k.c : dir === 1 ? k.h : k.l;
     const hitStop = stop != null && (adverse - stop) * dir <= 0;
     let targetsHere = 0;
     while (next + targetsHere < tps.length && (favourable - tps[next + targetsHere]) * dir >= 0) targetsHere++;
@@ -187,6 +195,7 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
       close(open, (k.o - stop) * dir < 0 ? k.o : stop);
       status = next > 0 ? 'win' : 'loss';
       exitTime = k.t;
+      closedBy = k.t + k.d;
       break;
     }
     if (targetsHere) {
@@ -196,6 +205,7 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
       if (next >= tps.length || open <= 1e-9) {
         status = 'win';
         exitTime = k.t;
+        closedBy = k.t + k.d;
         open = 0;
         break;
       }
@@ -212,6 +222,7 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
     close(open, lastClose);
     status = next > 0 ? 'win' : 'timeout';
     exitTime = lastTime;
+    closedBy = lastTime;
   }
 
   const pnlPct = pnlFrac * 100;
@@ -224,6 +235,7 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar) {
     entryTime,
     exitPrice,
     exitTime,
+    closedBy,
     pnlPct,
     riskPct,
     grossR,

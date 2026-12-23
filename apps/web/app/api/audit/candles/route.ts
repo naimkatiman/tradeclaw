@@ -16,7 +16,7 @@ import { check as rateLimitCheck } from '../../../../lib/rate-limit';
 export const runtime = 'nodejs';
 
 const DAY = 86_400_000;
-const MAX_WINDOW_MS = 10 * DAY;
+const MAX_WINDOW_MS = 14 * DAY; // 7 days held, 1 day to fill, 4 days for a closed market
 const MAX_AGE_MS = 6 * 365 * DAY;
 const MAX_PER_WINDOW = 600; // one audit of a few hundred calls
 const WINDOW_MS = 10 * 60_000;
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
     return NextResponse.json({ error: 'start and end must be epoch milliseconds, end after start' }, { status: 400 });
   }
-  if (end - start > MAX_WINDOW_MS) return NextResponse.json({ error: 'window longer than 10 days' }, { status: 400 });
+  if (end - start > MAX_WINDOW_MS) return NextResponse.json({ error: 'window longer than 14 days' }, { status: 400 });
   if (start < now - MAX_AGE_MS || start > now) return NextResponse.json({ error: 'start out of range' }, { status: 400 });
 
   const decision = await rateLimitCheck(clientKey(req), { max: MAX_PER_WINDOW, windowMs: WINDOW_MS });
