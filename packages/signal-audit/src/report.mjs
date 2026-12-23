@@ -1,6 +1,9 @@
 import { DEFAULT_ROUND_TRIP_COST_PCT } from './costs.mjs';
 import { edgeSentence } from './edge.mjs';
 
+/** Said wherever the luck test is, until it also compares the calls with random entries. */
+export const VS_ZERO = 'This compares the calls with zero, not with simply holding the market.';
+
 /**
  * Render an audit: terminal text, a self-contained HTML report, an SVG badge.
  * Plain words, signs on every number, and the unfavourable reading shown
@@ -65,7 +68,10 @@ export function verdict(audit) {
   const word = f.avgNetR >= 0 ? 'made' : 'lost';
   const result = `Following these calls ${word} ${Math.abs(f.avgNetR).toFixed(2)}R per call after costs, ${tail}.`;
   // A winning record is the claim a channel sells, so say whether it could be luck.
-  return f.avgNetR > 0 ? `${result} ${edgeSentence(f.evidence)}` : result;
+  if (!(f.avgNetR > 0)) return result;
+  // The luck test asks whether the calls beat zero. In a rising market, random buys can too.
+  const drift = f.evidence.status === 'proven' ? ` ${VS_ZERO}` : '';
+  return `${result} ${edgeSentence(f.evidence)}${drift}`;
 }
 
 /**
@@ -217,7 +223,7 @@ ${rows}</table></div>
 <li>Costs: ${audit.options.costPct != null ? `${audit.options.costPct}% round trip on every call` : `typical retail round trip as a share of the position: ${Object.entries(DEFAULT_ROUND_TRIP_COST_PCT).map(([k, v]) => `${k} ${v}%`).join(', ')}`}. Swap and funding are not charged.</li>
 <li>Prices: ${feeds.map(esc).join('; ')}. Futures proxies (e.g. COMEX gold for XAUUSD) are shifted by the median gap between the channel's entries and the feed, which can hide part of any lateness.</li>
 <li>Calls without a stop loss have no R and are left out of the averages, but counted above.</li>
-<li>Luck test: bet a fixed share on every call in turn. If the calls have no edge after costs, the chance of that money ever growing 20 times over is at most 5%, however often you check and whatever the win rate. Calls that overlap share the same money, and a call that is still open, or was edited after posting, counts as a loss. It assumes a loss is normally no worse than twice the loss at the stop.</li>
+<li>Luck test: bet a fixed share on every call in turn. If the calls have no edge after costs, the chance of that money ever growing 20 times over is at most 5%, however often you check and whatever the win rate. Calls that overlap share the same money, and a call that is still open, or was edited after posting, counts as a loss. It assumes a loss is normally no worse than twice the loss at the stop. ${VS_ZERO}</li>
 <li>Input fingerprint (SHA-256 of the parsed calls): <code>${audit.inputHash}</code>. Re-run the audit on the same export and you get the same fingerprint.</li>
 </ul>
 <p class="mut small">Made with <a href="https://github.com/naimkatiman/tradeclaw">TradeClaw</a>, open source (MIT). Not financial advice. Past calls say nothing certain about future ones.</p>
