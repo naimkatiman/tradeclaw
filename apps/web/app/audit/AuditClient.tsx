@@ -446,7 +446,7 @@ export default function AuditClient() {
               Synthetic demo: invented calls on generated prices. It shows what a report looks like, not any real channel.
             </p>
           )}
-          <h2 ref={reportRef} tabIndex={-1} className="max-w-[32ch] scroll-mt-24 outline-none text-[clamp(1.5rem,3vw,2.25rem)] font-semibold leading-tight tracking-tight">{verdict(audit)}</h2>
+          <h2 ref={reportRef} tabIndex={-1} className="max-w-[32ch] scroll-mt-24 focus-visible:outline-none! text-[clamp(1.5rem,3vw,2.25rem)] font-semibold leading-tight tracking-tight">{verdict(audit)}</h2>
           {s.follower.withR > 0 && s.follower.withR < 30 && (
             <p className="mt-2">
               Only {s.follower.withR} scored call{s.follower.withR === 1 ? '' : 's'}, so treat this as a first look, not a
@@ -466,7 +466,7 @@ export default function AuditClient() {
               people who run the channel.{' '}
               <button
                 type="button"
-                className="text-link pointer-coarse:py-2.5"
+                className="text-link mt-1 block w-fit pointer-coarse:py-2.5"
                 onClick={() => {
                   void navigator.clipboard?.writeText(window.location.href).then(() => {
                     setCopied(true);
@@ -710,7 +710,7 @@ function WatchPanel({
     panelRef.current?.focus();
   }, [watching, focusPanelRef]);
 
-  const box = 'mt-8 border-y border-[var(--border-strong)] py-5 outline-none';
+  const box = 'mt-8 border-y border-[var(--border-strong)] py-5 focus-visible:outline-none!';
   if (!watching) {
     return (
       <div ref={panelRef} tabIndex={-1} className={box}>
