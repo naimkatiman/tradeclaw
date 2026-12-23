@@ -5,9 +5,12 @@
  *
  * Phase 1.0 responsibilities:
  *   - Detect TP1 fills by comparing Binance position size vs original qty.
- *   - Move SL to breakeven once TP1 fills (idempotent, marker stored on the
- *     executions row).
- *   - Mark closed when position size hits zero on Binance.
+ *   - Add a breakeven stop once TP1 fills (idempotent). The original stop is
+ *     never cancelled while the position is open, so a rejected breakeven
+ *     order can't leave the position without a stop.
+ *   - Once position size hits zero on Binance, cancel what is left of that
+ *     trade's orders, then mark it closed. The executor doesn't enter a symbol
+ *     while a row on it is open, so a leftover never meets the next trade.
  *
  * Phase 1.5 (deferred):
  *   - Chandelier trail (max(highestHigh − 3×ATR, breakeven)).
@@ -16,19 +19,28 @@
 
 import { execute, query } from '../db-pool';
 import {
-  cancelPlacedOrder,
   currentMode,
   getAccount,
+  getExchangeInfo,
   getMarkPrice,
   getOpenOrders,
   getOrderByClientId,
   placeOrder,
+  type BinancePosition,
+  type OrderResponse,
   type OrderSide,
 } from './binance-futures';
 import { buildClientIds } from './client-ids';
-import { notifyPositionClosed } from './telegram';
+import { cancelOrders, getOwnOpenOrders } from './own-orders';
+import { extractFilters, roundPrice } from './sizing';
+import { notifyError, notifyPositionClosed } from './telegram';
 
 const BROKER = 'binance-futures';
+
+/** "Order would immediately trigger": the price is already past the stop. */
+const WOULD_TRIGGER_NOW = -2021;
+/** Entry statuses that aren't final. EXPIRED is: the rest of the order is dead. */
+const ENTRY_CAN_STILL_FILL: ReadonlySet<string> = new Set(['NEW', 'PARTIALLY_FILLED']);
 
 interface ManageTickResult {
   mode: ReturnType<typeof currentMode>;
@@ -48,6 +60,8 @@ interface OpenExecution {
   stopPrice: number;
   tp1Price: number;
   status: string;
+  /** Old enough for the account endpoint to know about the entry. */
+  settled: boolean;
   slMovedToBreakeven: boolean;
 }
 
@@ -79,6 +93,14 @@ export async function runPositionManagerTick(): Promise<ManageTickResult> {
       const liveQty = livePos ? Math.abs(livePos.positionAmt) : 0;
 
       if (liveQty === 0) {
+        // Account data can lag, most of all in a fast market, and this tick
+        // starts right after the executor's. For a new trade "no position" may
+        // simply mean "not yet", so it doesn't count as over.
+        if (!ex.settled) continue;
+        // Throws when an order couldn't be cancelled: the row then stays open
+        // and the next tick tries again.
+        const stillOpen = await cancelLeftoverOrders(ex);
+        if (stillOpen) continue;
         // Snapshot mark price at close-detection. Fail-soft: a flaky
         // markPrice fetch shouldn't block marking the row closed —
         // exit_price stays NULL and the row is still terminal.
@@ -100,7 +122,8 @@ export async function runPositionManagerTick(): Promise<ManageTickResult> {
       // liveQty < ex.qty*0.55, falsely tripping breakeven before TP1 ever ran).
       const ids = buildClientIds(ex.signalId);
       const tp1 = await getOrderByClientId(ex.symbol, ids.tp1);
-      const tp1Filled = tp1 !== null && (tp1.status === 'FILLED' || tp1.status === 'PARTIALLY_FILLED');
+      // By quantity: on a thin book TP1 can fill in part and then end as EXPIRED.
+      const tp1Filled = tp1 !== null && (tp1.status === 'FILLED' || Number(tp1.executedQty) > 0);
 
       if (tp1Filled) {
         const moved = await moveStopToBreakeven(ex);
@@ -121,36 +144,132 @@ export async function runPositionManagerTick(): Promise<ManageTickResult> {
 
 // ─── Breakeven move ────────────────────────────────────────────────────
 
+/**
+ * Protect the runner at breakeven after TP1.
+ *
+ * Binance allows one closePosition stop per side (-4130), and the original stop
+ * is that one. Swapping it means cancelling first, and if the new order is then
+ * rejected the position has no stop at all. So the breakeven stop goes in NEXT TO
+ * the original, sized to what is left and reduce-only. Whatever happens to it,
+ * the original still covers the whole position; cancelLeftoverOrders removes it
+ * once the position is closed.
+ *
+ * Returns true when the breakeven stop is in place.
+ */
 async function moveStopToBreakeven(ex: OpenExecution): Promise<boolean> {
   const ids = buildClientIds(ex.signalId);
+  const exitSide: OrderSide = ex.side === 'BUY' ? 'SELL' : 'BUY';
+
   const orders = await getOpenOrders(ex.symbol);
-  const oldSl = orders.find((o) => o.clientOrderId === ids.sl);
-  if (oldSl) {
-    try {
-      await cancelPlacedOrder(ex.symbol, oldSl);
-    } catch (err) {
-      // -2011 unknown order = already gone, treat as success
-      const msg = getMsg(err);
-      if (!msg.includes('-2011')) throw err;
+  if (orders.some((o) => o.clientOrderId === ids.slBe)) return true;
+
+  let failure: unknown = null;
+  try {
+    const earlier = await getOrderByClientId(ex.symbol, ids.slBe);
+    // It fired, and it was sized to close everything. Whatever is open on this
+    // symbol now (a trade made by hand) isn't this one, so leave it alone.
+    if (earlier?.status === 'FILLED') return false;
+    // Cancelled by hand or refused when it fired: it had its turn.
+    if (earlier === null) {
+      // Read the position again: the tick's snapshot can predate the TP1 fill.
+      const pos = await getLivePosition(ex.symbol);
+      if (!pos) return false; // closed meanwhile, the next tick finishes it
+      const placed = await placeOrder({
+        symbol: ex.symbol,
+        side: exitSide,
+        type: 'STOP_MARKET',
+        stopPrice: await breakevenPrice(ex, pos),
+        quantity: Math.abs(pos.positionAmt),
+        reduceOnly: true,
+        clientOrderId: ids.slBe,
+        workingType: 'MARK_PRICE',
+      });
+      if (placed) return true;
     }
+  } catch (err) {
+    failure = err;
   }
 
-  // Idempotency: if the breakeven order already exists (this tick was retried),
-  // skip the re-place — Binance would return -2026 (duplicate clientOrderId).
-  const existingBe = orders.find((o) => o.clientOrderId === ids.slBe);
-  if (existingBe) return true;
+  if (orders.some((o) => isFullStop(o, exitSide))) {
+    // Price already back through the entry: the original stop simply stays.
+    if (failure && errorCode(failure) !== WOULD_TRIGGER_NOW) throw failure;
+    return false;
+  }
 
-  const exitSide: OrderSide = ex.side === 'BUY' ? 'SELL' : 'BUY';
-  const placed = await placeOrder({
-    symbol: ex.symbol,
-    side: exitSide,
-    type: 'STOP_MARKET',
-    stopPrice: ex.entryPrice,
-    closePosition: true,
-    clientOrderId: ids.slBe,
-    workingType: 'MARK_PRICE',
+  // No stop at all (cancelled by hand, or by a version that cancelled first).
+  const why = failure ? getMsg(failure) : 'breakeven stop no longer open';
+  try {
+    await placeOrder({
+      symbol: ex.symbol,
+      side: exitSide,
+      type: 'STOP_MARKET',
+      stopPrice: ex.stopPrice,
+      closePosition: true,
+      clientOrderId: ids.sl,
+      workingType: 'MARK_PRICE',
+    });
+  } catch (err) {
+    void notifyError(
+      'naked_position',
+      ex.signalId,
+      `${ex.symbol} ${ex.side} is LIVE with NO STOP and none could be placed — manual action required`,
+    );
+    throw new Error(`naked_position: ${getMsg(err)} (breakeven: ${why})`);
+  }
+  await logError({
+    executionId: ex.id,
+    signalId: ex.signalId,
+    stage: 'manage',
+    errorMsg: `no stop was open; original stop put back at ${ex.stopPrice} (breakeven: ${why})`,
   });
-  return placed !== null;
+  return false;
+}
+
+/**
+ * Entry price on the symbol's price grid. An average fill price usually isn't a
+ * multiple of the tick size, and Binance rejects a stop that is off the grid.
+ */
+async function breakevenPrice(ex: OpenExecution, pos: BinancePosition): Promise<number> {
+  const info = (await getExchangeInfo()).symbols.find((s) => s.symbol === ex.symbol);
+  if (!info) throw new Error(`no exchange info for ${ex.symbol}`);
+  return roundPrice(pos.entryPrice > 0 ? pos.entryPrice : ex.entryPrice, extractFilters(info));
+}
+
+/**
+ * Cancel what a finished trade left on the exchange: the original stop after a
+ * breakeven exit, TP1 after a stop-out.
+ *
+ * Returns true when the trade turns out not to be over; nothing is cancelled
+ * then. Throws when an order may still be there.
+ */
+async function cancelLeftoverOrders(ex: OpenExecution): Promise<boolean> {
+  const ids = buildClientIds(ex.signalId);
+  const leftovers = await getOwnOpenOrders(ex.symbol, ids);
+  if (leftovers.length === 0) return false;
+
+  // One "no position" reading isn't enough to take a stop away.
+  if (await getLivePosition(ex.symbol)) return true;
+  if (ex.status !== 'filled') {
+    const entry = await getOrderByClientId(ex.symbol, ids.entry);
+    if (entry && ENTRY_CAN_STILL_FILL.has(entry.status)) return true;
+  }
+
+  await cancelOrders(ex.symbol, leftovers);
+  return false;
+}
+
+async function getLivePosition(symbol: string): Promise<BinancePosition | undefined> {
+  const { positions } = await getAccount();
+  return positions.find((p) => p.symbol === symbol && p.positionAmt !== 0);
+}
+
+/** A stop that closes the whole position, whatever its size. */
+function isFullStop(o: OrderResponse, exitSide: OrderSide): boolean {
+  return o.type === 'STOP_MARKET' && o.closePosition && o.side === exitSide;
+}
+
+function errorCode(err: unknown): number | undefined {
+  return (err as { code?: number } | null)?.code;
 }
 
 // ─── DB helpers ────────────────────────────────────────────────────────
@@ -167,8 +286,10 @@ async function fetchOpenExecutions(): Promise<OpenExecution[]> {
       stop_price: string;
       tp1_price: string;
       status: string;
+      settled: boolean;
     }>(
-      `SELECT id, signal_id, symbol, side, qty, entry_price, stop_price, tp1_price, status
+      `SELECT id, signal_id, symbol, side, qty, entry_price, stop_price, tp1_price, status,
+              created_at < NOW() - INTERVAL '2 minutes' AS settled
          FROM executions
         WHERE broker = $1 AND status IN ('filled','partially_filled','pending')
         ORDER BY created_at ASC`,
@@ -184,6 +305,7 @@ async function fetchOpenExecutions(): Promise<OpenExecution[]> {
       stopPrice: Number(r.stop_price),
       tp1Price: Number(r.tp1_price),
       status: r.status,
+      settled: r.settled,
       // Phase 1.0: re-derive from Binance state each tick instead of persisting a flag.
       // We detect "needs breakeven move" by scanning open orders for the entry SL clientId.
       slMovedToBreakeven: false,

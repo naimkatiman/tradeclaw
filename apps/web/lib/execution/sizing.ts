@@ -71,10 +71,16 @@ export function extractFilters(symbolInfo: ExchangeInfoSymbol): SymbolFilters {
 
 // ─── Rounding ────────────────────────────────────────────────────────────
 
+/**
+ * 0.3 / 0.1 is 2.9999999999999996, so a plain floor turns 0.3 into 0.2. This is
+ * far above the floating-point error and far below one step.
+ */
+export const STEP_TOLERANCE = 1e-6;
+
 /** Round qty DOWN to the nearest stepSize multiple, then to quantityPrecision. */
 export function roundQty(qty: number, filters: SymbolFilters): number {
   if (filters.stepSize <= 0) return Number(qty.toFixed(filters.quantityPrecision));
-  const stepped = Math.floor(qty / filters.stepSize) * filters.stepSize;
+  const stepped = Math.floor(qty / filters.stepSize + STEP_TOLERANCE) * filters.stepSize;
   return Number(stepped.toFixed(filters.quantityPrecision));
 }
 
