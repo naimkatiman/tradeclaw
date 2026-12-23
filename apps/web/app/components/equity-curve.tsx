@@ -500,6 +500,42 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
         </div>
       </div>
 
+      {/* What the simulation assumes, before the curve it produces. */}
+      <div className="mb-3 max-w-[90ch] space-y-1 text-[var(--text-secondary)]">
+        <p>
+          <TemplateMessage template={summaryTemplate} values={summaryValues} plainKeys={['date']} />
+        </p>
+        {summary && summary.sizedTrades !== undefined && summary.sizedTrades > 0 && (
+          <p>
+            <TemplateMessage
+              template={summary.sizedTrades === 1 ? t.sizedSignalsOne : t.sizedSignalsMany}
+              values={{ count: number(language, summary.sizedTrades) }}
+            />
+          </p>
+        )}
+        {/* R figures cover only trades with a recorded stop, which can be fewer
+           than the resolved signals; show that count. */}
+        {summary && !loading && hasSizedEvidence && summary.sizedTrades !== undefined && (
+          <p>
+            <TemplateMessage
+              template={summary.sizedTrades !== summary.totalSignals
+                ? summary.sizedTrades === 1 ? t.rStatsExcludedOne : t.rStatsExcludedMany
+                : summary.sizedTrades === 1 ? t.rStatsAllOne : t.rStatsAllMany}
+              values={{
+                sized: number(language, summary.sizedTrades),
+                resolved: number(language, summary.totalSignals),
+              }}
+            />
+            {rangeLabel && (
+              <>
+                {' '}
+                <bdi dir="ltr">{formatMessage(t.dateRange, { range: rangeLabel })}</bdi>
+              </>
+            )}
+          </p>
+        )}
+      </div>
+
       {/* A clipped curve is not the raw path; say so next to the picture, so a
          shared screenshot carries the warning too. */}
       {smooth && hasSizedEvidence && (
@@ -690,41 +726,6 @@ export function EquityCurve({ period = 'all', scope = 'pro', category = 'all', b
           />
         </dl>
       )}
-
-      <div className="mt-4 max-w-[75ch] space-y-2 text-[var(--text-secondary)]">
-        <p>
-          <TemplateMessage template={summaryTemplate} values={summaryValues} plainKeys={['date']} />
-        </p>
-        {summary && summary.sizedTrades !== undefined && summary.sizedTrades > 0 && (
-          <p>
-            <TemplateMessage
-              template={summary.sizedTrades === 1 ? t.sizedSignalsOne : t.sizedSignalsMany}
-              values={{ count: number(language, summary.sizedTrades) }}
-            />
-          </p>
-        )}
-        {/* R figures cover only trades with a recorded stop, which can be fewer
-           than the resolved signals; show that count. */}
-        {summary && !loading && hasSizedEvidence && summary.sizedTrades !== undefined && (
-          <p>
-            <TemplateMessage
-              template={summary.sizedTrades !== summary.totalSignals
-                ? summary.sizedTrades === 1 ? t.rStatsExcludedOne : t.rStatsExcludedMany
-                : summary.sizedTrades === 1 ? t.rStatsAllOne : t.rStatsAllMany}
-              values={{
-                sized: number(language, summary.sizedTrades),
-                resolved: number(language, summary.totalSignals),
-              }}
-            />
-            {rangeLabel && (
-              <>
-                {' '}
-                <bdi dir="ltr">{formatMessage(t.dateRange, { range: rangeLabel })}</bdi>
-              </>
-            )}
-          </p>
-        )}
-      </div>
     </section>
   );
 }
