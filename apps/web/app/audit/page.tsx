@@ -13,7 +13,7 @@ import AuditClient from './AuditClient';
 export const metadata: Metadata = {
   title: 'Signal audit: check a Telegram signal channel after costs | TradeClaw',
   description:
-    'Drop a Telegram channel export or a CSV of trading calls. See the win rate and result as posted versus what a follower really gets after costs, plus missing stops, late entries, edited and deleted posts. Free, open source, runs in your browser.',
+    'Paste a public Telegram channel link, or drop an export or a CSV of trading calls. See the win rate and result as posted versus what a follower really gets after costs, plus missing stops, late entries, edited and deleted posts. Free, open source, runs in your browser.',
   openGraph: {
     title: 'Is that signal channel worth it? Audit it after costs.',
     description:
@@ -37,8 +37,8 @@ export default function AuditPage() {
               Check a signal channel before you pay for it.
             </h1>
             <p className="mt-4 max-w-[70ch] text-base text-[var(--text-secondary)]">
-              Drop a Telegram channel export or a CSV of calls. Every call is replayed on real prices, twice: filled at the
-              entry the channel posted, and filled the way a follower could, a minute later. Both after costs. The gap
+              Paste a public channel&apos;s link, or drop a Telegram export or a CSV of calls. Every call is replayed on real
+              prices, twice: filled at the entry the channel posted, and filled the way a follower could, a minute later. Both after costs. The gap
               between those two numbers is what most channels never show.
             </p>
           </header>
