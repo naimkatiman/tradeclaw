@@ -270,6 +270,9 @@ export function SignalStudyClient() {
 
         <header className="mb-8 space-y-4">
           <div>
+            <p className="mb-1 text-[var(--text-secondary)]">
+              Modeled strategy studies / retrospective catalog
+            </p>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
               Strategy Study Catalog
             </h1>

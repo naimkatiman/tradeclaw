@@ -20,6 +20,8 @@ describe('strategy study catalog surface', () => {
   it('states the retrospective selection rule before any count or result', () => {
     const rule = page.indexOf('{STRATEGY_STUDY_SELECTION_POLICY}');
 
+    expect(page.indexOf('Modeled strategy studies / retrospective catalog')).toBeGreaterThan(-1);
+    expect(page.indexOf('Modeled strategy studies / retrospective catalog')).toBeLessThan(page.indexOf('<h1'));
     expect(rule).toBeGreaterThan(-1);
     expect(page.indexOf('explicitly retrospective')).toBeGreaterThan(rule);
     expect(page.indexOf('explicitly retrospective')).toBeLessThan(page.indexOf('<CatalogCount'));
