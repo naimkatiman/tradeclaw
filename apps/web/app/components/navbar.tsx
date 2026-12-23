@@ -30,8 +30,9 @@ interface NavbarProps {
   /**
    * 'full' (default) — product navbar: Evidence, Lab, Build, and hamburger.
    * 'minimal' — layer-1 marketing surface (DESIGN.md Layering): logo, locale,
-   * theme, and a single "Open the app" action. No link rows or account/social
-   * controls competing with the hero action.
+   * theme, and a single "Open the app" action. No account or social controls
+   * competing with the hero action. On narrow screens the same menu as the
+   * product routes reaches Evidence, Lab and Build.
    */
   variant?: 'full' | 'minimal';
 }
@@ -135,7 +136,7 @@ export function Navbar({ variant = 'full' }: NavbarProps = {}) {
               onChange={(e) => setLocale(e.target.value as Locale)}
               disabled={!ready}
               dir="ltr"
-              className={`${minimal ? 'block' : 'hidden sm:block'} chrome-control px-2 disabled:cursor-wait disabled:opacity-50`}
+              className="hidden sm:block chrome-control px-2 disabled:cursor-wait disabled:opacity-50"
             >
               {SUPPORTED_LOCALES.map((l) => (
                 <option key={l.code} value={l.code} className="bg-[var(--background)] text-[var(--foreground)]">
@@ -156,10 +157,11 @@ export function Navbar({ variant = 'full' }: NavbarProps = {}) {
               </Link>
             ) : null}
 
-            <ThemeToggle />
+            <span className={minimal ? 'max-[359px]:hidden' : undefined}>
+              <ThemeToggle />
+            </span>
 
             {/* Mobile hamburger */}
-            {!minimal && (
             <button
               ref={menuButtonRef}
               className="chrome-control flex w-11 flex-col items-center justify-center gap-1 lg:hidden"
@@ -184,13 +186,12 @@ export function Navbar({ variant = 'full' }: NavbarProps = {}) {
                 }`}
               />
             </button>
-            )}
           </div>
         </div>
       </nav>
 
       {/* Mobile menu overlay */}
-      {!minimal && menuOpen && (
+      {menuOpen && (
         <div
           ref={mobileMenuRef}
           id="mobile-navigation"
@@ -221,6 +222,7 @@ export function Navbar({ variant = 'full' }: NavbarProps = {}) {
                   </option>
                 ))}
               </select>
+              <ThemeToggle />
               <button
                 type="button"
                 autoFocus

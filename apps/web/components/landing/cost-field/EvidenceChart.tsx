@@ -97,7 +97,7 @@ export function EvidenceChart() {
   }
 
   return (
-    <figure data-testid="cost-field" className="border-t border-[var(--lab-line)] px-4 pb-4 pt-3 sm:px-6">
+    <figure data-testid="cost-field" className="border-t border-[var(--lab-line)] px-4 pb-3 pt-2 sm:px-6 sm:pt-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="segmented" role="group" aria-label="Evidence view">
           {VIEWS.map((item) => (
@@ -153,15 +153,10 @@ export function EvidenceChart() {
         )}
       </div>
 
-      <figcaption className="mt-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-xs text-[var(--text-secondary)]">
-        <span>
-          {view === 'total'
-            ? 'Results added up in R, trade by trade. This is not an account balance.'
-            : 'One result per resolved, sized trade.'}
-        </span>
-        <a href={DATA_URL} className="text-link inline-flex min-h-11 items-center pointer-fine:min-h-6">
-          Raw JSON
-        </a>
+      <figcaption className="mt-1 text-xs text-[var(--text-secondary)]">
+        {view === 'total'
+          ? 'Results added up in R, trade by trade. This is not an account balance.'
+          : 'One result per resolved, sized trade.'}
       </figcaption>
     </figure>
   );

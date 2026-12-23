@@ -82,7 +82,7 @@ Rose is never decorative, branded, selected, or merely "important." Always pair 
 
 ### Layer 1: marketing
 
-The homepage and localized marketing pages use a centered **1280px maximum shell** with responsive gutters. Compositions are left-anchored and controlled: clear claim, primary action, visible product proof, then deeper evidence. The home page leads with the finding, its equation, and the evidence plate. A product preview must not inherit the full dashboard navigation or floating product widgets.
+The homepage and localized marketing pages use a centered **1280px maximum shell** with responsive gutters. Compositions are left-anchored and controlled: clear claim, primary action, visible product proof, then deeper evidence. The home page leads with the finding, its equation, and the evidence plate. On narrow screens its header keeps one evidence action and a menu that reaches Evidence, Lab, and Build. A product preview must not inherit the full dashboard navigation or floating product widgets.
 
 The first screen must name TradeClaw and its finding in plain language before introducing research terminology. On mobile, place the primary action before detailed proof. When performance is discussed, show the causal equation `gross result - modeled cost = net result` and define `R` inline.
 

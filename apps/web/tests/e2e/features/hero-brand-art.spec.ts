@@ -33,7 +33,7 @@ test.describe('homepage evidence picture', () => {
 
     await hero.getByRole('button', { name: 'Per trade' }).click();
     await expect(hero.getByRole('slider', { name: /Trades counted by result/i })).toBeVisible();
-    await expect(hero.getByRole('link', { name: 'Raw JSON' })).toHaveAttribute(
+    await expect(hero.getByRole('link', { name: 'Raw JSON: every trade' })).toHaveAttribute(
       'href',
       '/api/research/cost-field',
     );

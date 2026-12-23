@@ -2,8 +2,8 @@
 
 /**
  * The finding as one picture. The upper line is the running total of R before
- * modeled costs, the lower line is the same trades after them, and every hair
- * between the two is the cost charged so far. At the right edge the three
+ * modeled costs, the lower line is the same trades after them, and the tinted
+ * gap between the two is the cost charged so far. At the right edge the three
  * lengths are the equation: before - costs = after.
  *
  * Flat SVG on purpose: exact, readable without motion, and usable by keyboard.
@@ -19,7 +19,9 @@ import {
 } from './cost-series';
 import { useWidth } from '../../../lib/hooks/use-width';
 
-const HAIR_GAP = 5;
+/** Room kept clear above and below the lines, so the end labels never sit on them. */
+const LABEL_ROOM = 24;
+const LABEL_WIDTH = 170;
 
 export function RunningTotalChart({ data, height }: { data: CostFieldData; height: number }) {
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -29,7 +31,7 @@ export function RunningTotalChart({ data, height }: { data: CostFieldData; heigh
   const n = data.t.length;
   const last = n - 1;
   const narrow = width < 520;
-  const pad = { top: 28, right: 10, bottom: 28, left: narrow ? 58 : 60 };
+  const pad = { top: 4, right: 10, bottom: 28, left: narrow ? 58 : 60 };
   const plotW = Math.max(1, width - pad.left - pad.right);
   const plotH = height - pad.top - pad.bottom;
   const endX = pad.left + plotW;
@@ -53,7 +55,8 @@ export function RunningTotalChart({ data, height }: { data: CostFieldData; heigh
 
   const x = (i: number) =>
     last === 0 ? endX : pad.left + ((data.t[i] - view.t0) / view.span) * plotW;
-  const y = (r: number) => pad.top + ((view.hi - r) / (view.hi - view.lo || 1)) * plotH;
+  const y = (r: number) =>
+    pad.top + LABEL_ROOM + ((view.hi - r) / (view.hi - view.lo || 1)) * (plotH - LABEL_ROOM * 2);
 
   /** Last trade at or before a horizontal position. */
   const indexAt = (px: number) => {
@@ -73,7 +76,9 @@ export function RunningTotalChart({ data, height }: { data: CostFieldData; heigh
 
   let grossPath = '';
   let netPath = '';
-  let hairs = '';
+  let gap = '';
+  let labelAbove = 0;
+  let labelBelow = 0;
   if (width > 0) {
     // One vertex per pixel column: the exact running total at that moment.
     let previous = -1;
@@ -87,15 +92,22 @@ export function RunningTotalChart({ data, height }: { data: CostFieldData; heigh
     }
     grossPath += `L${x(last)} ${y(totals.gross[last])}`;
     netPath += `L${x(last)} ${y(totals.net[last])}`;
-    for (let px = pad.left + HAIR_GAP; px < endX; px += HAIR_GAP) {
+    // The gap as one closed shape: out along the upper line, back along the lower.
+    gap = `${grossPath}L${netPath.slice(1).split('L').reverse().join('L')}Z`;
+    // The end labels clear whatever the lines do over the labels' own width.
+    let top = Math.min(y(0), y(totals.gross[last]));
+    let bottom = y(totals.net[last]);
+    for (let px = Math.max(pad.left, endX - LABEL_WIDTH); px <= endX; px += 2) {
       const i = indexAt(px);
-      hairs += `M${px} ${y(totals.gross[i]).toFixed(1)}V${y(totals.net[i]).toFixed(1)}`;
+      top = Math.min(top, y(totals.gross[i]));
+      bottom = Math.max(bottom, y(totals.net[i]));
     }
+    labelAbove = top - 9;
+    labelBelow = bottom + 20;
   }
 
   const ticks = axisTicks(view.lo, view.hi, narrow ? 4 : 5);
   const gapPx = Math.abs(y(totals.net[last]) - y(totals.gross[last]));
-  const roomy = gapPx > 90;
   const day = formatDay(data.t[shown], true);
   const before = formatR(totals.gross[shown]);
   const cost = formatR(totals.cost[shown], 1, false);
@@ -179,7 +191,7 @@ export function RunningTotalChart({ data, height }: { data: CostFieldData; heigh
                 </text>
               ))}
 
-            <path d={hairs} stroke={outcome} strokeOpacity={0.45} fill="none" />
+            <path d={gap} fill={outcome} fillOpacity={0.14} />
             <path d={grossPath} stroke="var(--foreground)" strokeWidth={1.75} fill="none" strokeLinejoin="round" />
             <path d={netPath} stroke={outcome} strokeWidth={2.5} fill="none" strokeLinejoin="round" />
 
@@ -194,27 +206,16 @@ export function RunningTotalChart({ data, height }: { data: CostFieldData; heigh
             />
             <circle cx={endX} cy={y(totals.gross[last])} r={4} fill="var(--foreground)" />
             <circle cx={endX} cy={y(totals.net[last])} r={5} fill={outcome} stroke="var(--lab-plate)" strokeWidth={2} />
-            <g
-              fontSize={13}
-              textAnchor="end"
-              fill="var(--foreground)"
-              stroke="var(--lab-plate)"
-              strokeWidth={6}
-              strokeLinejoin="round"
-              style={{ paintOrder: 'stroke' }}
-            >
-              <text x={endX} y={Math.max(14, y(Math.max(totals.gross[last], 0)) - 14)}>
+            <g fontSize={13} textAnchor="end" fill="var(--foreground)">
+              <text x={endX} y={labelAbove}>
                 Before costs <tspan fontWeight={600}>{formatR(totals.gross[last])}</tspan>
               </text>
-              {roomy && (
+              {gapPx > 90 && (
                 <text x={endX - 12} y={y((totals.net[last] + totals.gross[last]) / 2) + 4}>
                   − costs <tspan fontWeight={600}>{formatR(totals.cost[last], 1, false)}</tspan>
                 </text>
               )}
-              <text
-                x={endX - (roomy ? (narrow ? 40 : 72) : 12)}
-                y={Math.min(height - pad.bottom - 6, y(totals.net[last]) + (roomy ? 2 : 24))}
-              >
+              <text x={endX} y={labelBelow}>
                 = after costs <tspan fontWeight={600}>{formatR(totals.net[last])}</tspan>
               </text>
             </g>
