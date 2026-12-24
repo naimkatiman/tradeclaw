@@ -23,7 +23,9 @@ test.describe('public dashboard and sign-in', () => {
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
     const url = new URL(page.url());
     expect(url.pathname).toBe('/dashboard');
-    await expect(page.getByRole('navigation', { name: 'Member navigation' })).toBeVisible();
+    // The first visit shows a loading message while the server collects candles,
+    // which can take longer than the default five seconds in CI.
+    await expect(page.getByRole('navigation', { name: 'Member navigation' })).toBeVisible({ timeout: 25_000 });
     await expect(page.getByTestId('dashboard-connect-telegram-btn')).toHaveCount(0);
   });
 
