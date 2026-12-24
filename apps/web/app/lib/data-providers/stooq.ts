@@ -28,6 +28,12 @@ const STOOQ_INTERVALS: Record<string, string> = {
   D1: 'd',
 };
 
+// After a request that times out or is refused, leave Stooq alone for a while.
+// Without this, every caller waits out the full timeout again while it is down.
+const STOOQ_TIMEOUT_MS = 10_000;
+const STOOQ_PAUSE_MS = 5 * 60_000;
+let pausedUntil = 0;
+
 function formatDate(d: Date): string {
   const y = d.getUTCFullYear();
   const m = String(d.getUTCMonth() + 1).padStart(2, '0');
@@ -47,13 +53,19 @@ export async function fetchStooqOHLCV(
   const stooqSym = STOOQ_SYMBOLS[symbol];
   const interval = STOOQ_INTERVALS[timeframe];
   if (!stooqSym || !interval) return [];
+  if (Date.now() < pausedUntil) return [];
 
   const end = new Date();
   const start = new Date(end.getTime() - lookbackDays * 86400 * 1000);
 
   const url = `https://stooq.com/q/d/l/?s=${stooqSym}&d1=${formatDate(start)}&d2=${formatDate(end)}&i=${interval}`;
 
-  const csv = await safeFetchText(url, 10000);
+  const csv = await safeFetchText(url, STOOQ_TIMEOUT_MS);
+  if (csv === null) {
+    pausedUntil = Date.now() + STOOQ_PAUSE_MS;
+    return [];
+  }
+  pausedUntil = 0;
   if (!csv) return [];
 
   const lines = csv.trim().split('\n');
