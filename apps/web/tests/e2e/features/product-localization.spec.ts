@@ -62,6 +62,11 @@ const localeCases: Array<{
   },
 ];
 
+// WebKit reports a Next.js link prefetch that the next navigation cancels as a
+// page error. Only that exact message, for a same-origin `_rsc` request, is
+// ignored; every other page error still fails the test.
+const CANCELLED_PREFETCH = /^\S*\/localhost:\d+\/\S*[?&]_rsc=\S+ due to access control checks\.$/;
+
 async function setProductLocale(
   context: BrowserContext,
   locale: ProductLocale,
@@ -79,7 +84,9 @@ test.describe('product localization', () => {
     const hydration: string[] = [];
     pageErrors.set(page, errors);
     hydrationErrors.set(page, hydration);
-    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('pageerror', (error) => {
+      if (!CANCELLED_PREFETCH.test(error.message)) errors.push(error.message);
+    });
     page.on('console', (message) => {
       if (message.type() === 'error' && HYDRATION_ERROR.test(message.text())) {
         hydration.push(message.text());
