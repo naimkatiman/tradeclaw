@@ -1,12 +1,12 @@
 jest.mock('../../lib/ohlcv', () => ({
-  getOHLCV: jest.fn(),
+  getPriceHistory: jest.fn(),
 }));
 
 import { NextRequest } from 'next/server';
-import { getOHLCV } from '../../lib/ohlcv';
+import { getPriceHistory } from '../../lib/ohlcv';
 import { GET } from './route';
 
-const mockedGetOHLCV = getOHLCV as jest.MockedFunction<typeof getOHLCV>;
+const mockedGetPriceHistory = getPriceHistory as jest.MockedFunction<typeof getPriceHistory>;
 
 const candle = {
   timestamp: 1_700_000_000_000,
@@ -30,7 +30,7 @@ describe('/api/backtest observed-data boundary', () => {
       reason: 'synthetic-source-rejected',
     },
   ])('fails closed for $name', async ({ result, reason }) => {
-    mockedGetOHLCV.mockResolvedValue(result);
+    mockedGetPriceHistory.mockResolvedValue(result);
 
     const response = await GET(
       new NextRequest('http://localhost/api/backtest?symbol=XAUUSD&timeframe=H1'),

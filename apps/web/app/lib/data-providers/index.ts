@@ -4,7 +4,7 @@
  * 24 providers across 8 categories:
  *
  * CRYPTO (no key):     CoinGecko*, Binance*, CoinCap, Kraken, CryptoCompare†
- * FOREX (no key):      Swissquote, Stooq*, open.er-api*, Frankfurter, fawazahmed0
+ * FOREX (no key):      Swissquote, Yahoo (D1), Stooq*, open.er-api*, Frankfurter, fawazahmed0
  * STOCKS (free key):   Finnhub†, Twelve Data†, FMP†
  * COMMODITIES (no key): TradingView⚠, Stooq*, Free Gold API
  * INDICES (no key):    TradingView⚠, Stooq*
