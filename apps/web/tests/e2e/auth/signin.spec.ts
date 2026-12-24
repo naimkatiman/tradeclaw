@@ -23,12 +23,7 @@ test.describe('public dashboard and sign-in', () => {
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
     const url = new URL(page.url());
     expect(url.pathname).toBe('/dashboard');
-    // In mobile WebKit, one wait that starts while the page is still streaming in
-    // can report the menu as missing until it times out, although the recording
-    // shows it on screen within a second. Fresh, short checks do not get stuck.
-    await expect(async () => {
-      await expect(page.getByRole('navigation', { name: 'Member navigation' })).toBeVisible({ timeout: 1_000 });
-    }).toPass({ timeout: 10_000 });
+    await expect(page.getByRole('navigation', { name: 'Member navigation' })).toBeVisible();
     await expect(page.getByTestId('dashboard-connect-telegram-btn')).toHaveCount(0);
   });
 
