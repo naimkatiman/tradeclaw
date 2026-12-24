@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
 import { PageNavBar } from '../../components/PageNavBar';
@@ -458,36 +458,52 @@ export function DashboardClient({ initialSignals, initialSyntheticSymbols }: { i
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
 
+  // The candidate list and the timeframe agreement load side by side, and each
+  // shows as soon as it arrives. The list must never wait for the agreement.
+  // An answer for a filter the visitor has since changed is dropped.
+  const currentQuery = useRef('');
   const fetchSignals = useCallback(async () => {
-    try {
-      const params = new URLSearchParams();
-      if (timeframe !== 'ALL') params.set('timeframe', timeframe);
-      if (direction !== 'ALL') params.set('direction', direction);
-      params.set('minConfidence', '50');
+    const params = new URLSearchParams();
+    if (timeframe !== 'ALL') params.set('timeframe', timeframe);
+    if (direction !== 'ALL') params.set('direction', direction);
+    params.set('minConfidence', '50');
+    const query = params.toString();
+    currentQuery.current = query;
 
-      const [signalsRes, mtfRes] = await Promise.allSettled([
-        fetch(`/api/signals?${params}`).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
-        fetch('/api/signals/multi-tf').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
-      ]);
-
-      if (signalsRes.status === 'fulfilled') {
-        setSignals(signalsRes.value.signals);
-        setSyntheticSymbols(signalsRes.value.syntheticSymbols || []);
-        setCachedSignals(signalsRes.value.signals);
-      }
-      if (mtfRes.status === 'fulfilled' && mtfRes.value.results) {
-        const map = new Map<string, TFDirection[]>();
-        for (const r of mtfRes.value.results) {
-          map.set(r.symbol, r.timeframes);
+    const loadCandidates = async () => {
+      try {
+        const res = await fetch(`/api/signals?${query}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (query !== currentQuery.current) return;
+        setSignals(data.signals);
+        setSyntheticSymbols(data.syntheticSymbols || []);
+        setCachedSignals(data.signals);
+      } catch {
+        // Keep the last list; the next refresh tries again.
+      } finally {
+        if (query === currentQuery.current) {
+          setLastUpdate(new Date());
+          setLoading(false);
         }
-        setTfMap(map);
       }
-      setLastUpdate(new Date());
-    } catch {
-      // silent
-    } finally {
-      setLoading(false);
-    }
+    };
+
+    const loadAgreement = async () => {
+      try {
+        const res = await fetch('/api/signals/multi-tf');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.results) return;
+        const map = new Map<string, TFDirection[]>();
+        for (const r of data.results) map.set(r.symbol, r.timeframes);
+        setTfMap(map);
+      } catch {
+        // Keep the last agreement; the next refresh tries again.
+      }
+    };
+
+    await Promise.all([loadCandidates(), loadAgreement()]);
   }, [timeframe, direction]);
 
   // Set initial lastUpdate on mount (avoids hydration mismatch from new Date())
