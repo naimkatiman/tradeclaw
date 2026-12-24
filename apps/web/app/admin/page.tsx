@@ -80,12 +80,12 @@ function StatCard({
   icon: React.ComponentType<{ size?: number; className?: string }>;
 }) {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-5">
+    <div className="rounded-xl border border-[var(--border)] p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">{label}</p>
-        <Icon size={16} className="text-zinc-500" />
+        <p className="text-xs font-medium text-[var(--text-secondary)]">{label}</p>
+        <Icon size={16} className="text-[var(--text-secondary)]" />
       </div>
-      <p className="mt-2 text-2xl font-bold text-white">{value}</p>
+      <p className="mt-2 text-2xl font-semibold text-[var(--foreground)]">{value}</p>
     </div>
   );
 }
@@ -110,14 +110,14 @@ function Tile({
   return (
     <Outer
       {...props}
-      className="group block rounded-xl border border-white/[0.06] bg-white/[0.02] p-5 transition-all hover:border-emerald-500/30 hover:bg-white/[0.04]"
+      className="group block rounded-xl border border-[var(--border)] p-5 transition-all hover:border-emerald-500/30 hover:bg-[var(--surface-raised)]"
     >
       <div className="flex items-center gap-2">
-        <Icon size={16} className="text-emerald-400" />
-        <p className="font-semibold text-white">{title}</p>
-        {external && <ExternalLink size={12} className="text-zinc-500" />}
+        <Icon size={16} className="text-[var(--color-up)]" />
+        <p className="font-semibold text-[var(--foreground)]">{title}</p>
+        {external && <ExternalLink size={12} className="text-[var(--text-secondary)]" />}
       </div>
-      <p className="mt-1.5 text-sm text-zinc-400">{body}</p>
+      <p className="mt-1.5 text-sm text-[var(--text-secondary)]">{body}</p>
     </Outer>
   );
 }
@@ -127,17 +127,17 @@ export default async function AdminIndexPage() {
   const [counts, recentUsers] = await Promise.all([loadCounts(), loadRecentUsers()]);
 
   return (
-    <main className="min-h-screen bg-[#050505] px-4 py-10">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-10">
       <div className="mx-auto max-w-6xl">
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <ShieldCheck size={20} className="text-emerald-400" />
-              <h1 className="text-2xl font-bold text-white">Admin Dashboard</h1>
+              <ShieldCheck size={20} className="text-[var(--color-up)]" />
+              <h1 className="text-2xl font-semibold text-[var(--foreground)]">Admin Dashboard</h1>
             </div>
-            <p className="mt-1 text-sm text-zinc-400">
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
               Signed in as{' '}
-              <span className="font-mono text-emerald-400">
+              <span className="font-mono text-[var(--color-up)]">
                 {grant.email ?? 'tc_admin (secret)'}
               </span>
               .
@@ -145,7 +145,7 @@ export default async function AdminIndexPage() {
           </div>
           <Link
             href="/dashboard"
-            className="rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/5"
+            className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-raised)]"
           >
             Go to user dashboard
           </Link>
@@ -159,7 +159,7 @@ export default async function AdminIndexPage() {
         </div>
 
         {/* Tiles */}
-        <h2 className="mt-10 mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">
+        <h2 className="mt-10 mb-3 text-sm font-semibold text-[var(--text-secondary)]">
           Tools
         </h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -209,12 +209,12 @@ export default async function AdminIndexPage() {
         </div>
 
         {/* Recent users */}
-        <h2 className="mt-10 mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">
+        <h2 className="mt-10 mb-3 text-sm font-semibold text-[var(--text-secondary)]">
           Recent signups
         </h2>
-        <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02]">
+        <div className="overflow-hidden rounded-xl border border-[var(--border)]">
           <table className="w-full text-sm">
-            <thead className="bg-white/[0.03] text-left text-xs uppercase tracking-wider text-zinc-500">
+            <thead className="text-left text-xs text-[var(--text-secondary)]">
               <tr>
                 <th className="px-4 py-2.5 font-medium">Email</th>
                 <th className="px-4 py-2.5 font-medium">Created</th>
@@ -223,15 +223,15 @@ export default async function AdminIndexPage() {
             <tbody>
               {recentUsers.length === 0 && (
                 <tr>
-                  <td className="px-4 py-6 text-center text-zinc-500" colSpan={2}>
+                  <td className="px-4 py-6 text-center text-[var(--text-secondary)]" colSpan={2}>
                     No users yet.
                   </td>
                 </tr>
               )}
               {recentUsers.map((u) => (
-                <tr key={u.id} className="border-t border-white/[0.04]">
-                  <td className="px-4 py-2.5 font-mono text-xs text-white">{u.email}</td>
-                  <td className="px-4 py-2.5 text-xs text-zinc-500">
+                <tr key={u.id} className="border-t border-[var(--border)]">
+                  <td className="px-4 py-2.5 font-mono text-xs text-[var(--foreground)]">{u.email}</td>
+                  <td className="px-4 py-2.5 text-xs text-[var(--text-secondary)]">
                     {new Date(u.created_at).toISOString().slice(0, 19).replace('T', ' ')}
                   </td>
                 </tr>

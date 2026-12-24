@@ -13,9 +13,9 @@ interface ConnectorStatus {
 }
 
 const STATUS_STYLES: Record<string, { bg: string; text: string; label: string }> = {
-  healthy: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', label: 'Healthy' },
-  degraded: { bg: 'bg-yellow-500/10', text: 'text-yellow-400', label: 'Degraded' },
-  down: { bg: 'bg-red-500/10', text: 'text-red-400', label: 'Down' },
+  healthy: { bg: 'bg-emerald-500/10', text: 'text-[var(--color-up)]', label: 'Healthy' },
+  degraded: { bg: 'bg-yellow-500/10', text: 'text-[var(--warn)]', label: 'Degraded' },
+  down: { bg: 'bg-rose-500/10', text: 'text-[var(--color-down)]', label: 'Down' },
 };
 
 const STATUS_ICONS: Record<string, typeof CircleCheck> = {
@@ -55,20 +55,20 @@ export function ConnectorsClient() {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm text-red-400">
+        <div className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-sm text-[var(--color-down)]">
           {error}
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2 text-xs text-zinc-400">
-          <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">
+        <div className="flex flex-wrap gap-2 text-xs text-[var(--text-secondary)]">
+          <span className="rounded border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[var(--color-up)]">
             {healthyCount} healthy
           </span>
-          <span className="rounded-full border border-yellow-500/20 bg-yellow-500/10 px-2.5 py-1 text-yellow-300">
+          <span className="rounded border border-yellow-500/20 bg-yellow-500/10 px-2.5 py-1 text-[var(--warn)]">
             {degradedCount} degraded
           </span>
-          <span className="rounded-full border border-red-500/20 bg-red-500/10 px-2.5 py-1 text-red-300">
+          <span className="rounded border border-rose-500/20 bg-rose-500/10 px-2.5 py-1 text-[var(--color-down)]">
             {downCount} down
           </span>
         </div>
@@ -76,7 +76,7 @@ export function ConnectorsClient() {
         <button
           onClick={load}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)] disabled:opacity-40"
         >
           <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
           Re-check now
@@ -84,7 +84,7 @@ export function ConnectorsClient() {
       </div>
 
       {loading && connectors.length === 0 ? (
-        <div className="py-10 text-center text-sm text-zinc-500">Checking connectors...</div>
+        <div className="py-10 text-center text-sm text-[var(--text-secondary)]">Checking connectors...</div>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {connectors.map((c) => {
@@ -93,34 +93,34 @@ export function ConnectorsClient() {
             return (
               <div
                 key={c.id}
-                className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-5"
+                className="rounded-xl border border-[var(--border)] p-5"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <p className="font-semibold text-white">{c.name}</p>
+                  <p className="font-semibold text-[var(--foreground)]">{c.name}</p>
                   <div
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase ${style.bg} ${style.text}`}
+                    className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-semibold ${style.bg} ${style.text}`}
                   >
                     <Icon size={12} />
                     {style.label}
                   </div>
                 </div>
-                <div className="mt-3 space-y-1.5 text-xs text-zinc-500">
+                <div className="mt-3 space-y-1.5 text-xs text-[var(--text-secondary)]">
                   <p>
                     Latency:{' '}
-                    <span className="font-mono text-zinc-300">{c.latencyMs}ms</span>
+                    <span className="font-mono text-[var(--text-secondary)]">{c.latencyMs}ms</span>
                   </p>
                   <p>
                     Last check:{' '}
-                    <span className="text-zinc-400">
+                    <span className="text-[var(--text-secondary)]">
                       {new Date(c.lastCheck).toISOString().slice(0, 19).replace('T', ' ')}
                     </span>
                   </p>
                   {c.error && (
-                    <details className="rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-red-300">
-                      <summary className="cursor-pointer select-none text-xs font-medium text-red-300">
+                    <details className="rounded-lg border border-[var(--border)] bg-[var(--surface-inset)] px-3 py-2 text-[var(--color-down)]">
+                      <summary className="cursor-pointer select-none text-xs font-medium text-[var(--color-down)]">
                         Error log
                       </summary>
-                      <p className="mt-2 font-mono text-[11px] leading-5 text-red-200">{c.error}</p>
+                      <p className="mt-2 font-mono text-xs leading-5 text-[var(--color-down)]">{c.error}</p>
                     </details>
                   )}
                 </div>

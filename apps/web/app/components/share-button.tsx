@@ -35,8 +35,8 @@ export function ShareButton({ url, title, className = '' }: ShareButtonProps) {
       onClick={handleShare}
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-colors ${
         copied
-          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-          : 'bg-white/5 text-zinc-400 border border-white/10 hover:bg-white/10 hover:text-white'
+          ? 'bg-emerald-500/10 text-[var(--color-up)] border border-emerald-500/20'
+          : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] border border-[var(--border)] hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]'
       } ${className}`}
     >
       {copied ? (

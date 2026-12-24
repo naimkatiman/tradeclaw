@@ -39,7 +39,7 @@ function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) 
   return (
     <button
       onClick={copy}
-      className="text-xs px-2 py-1 rounded bg-white/10 hover:bg-white/20 transition-colors shrink-0"
+      className="text-xs px-2 py-1 rounded bg-[var(--surface-raised)] hover:bg-[var(--surface-raised)] transition-colors shrink-0"
     >
       {copied ? 'Copied!' : label}
     </button>
@@ -48,9 +48,9 @@ function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) 
 
 function ScopeBadge({ scope }: { scope: Scope }) {
   const colors: Record<Scope, string> = {
-    signals: 'bg-emerald-500/20 text-emerald-400',
-    leaderboard: 'bg-blue-500/20 text-blue-400',
-    screener: 'bg-purple-500/20 text-purple-400',
+    signals: 'bg-emerald-500/20 text-[var(--color-up)]',
+    leaderboard: 'bg-[var(--surface-raised)] text-[var(--foreground)]',
+    screener: 'bg-[var(--surface-raised)] text-[var(--foreground)]',
   };
   return (
     <span className={`text-xs px-1.5 py-0.5 rounded font-mono ${colors[scope]}`}>
@@ -62,10 +62,10 @@ function ScopeBadge({ scope }: { scope: Scope }) {
 function StatusBadge({ status }: { status: 'active' | 'revoked' }) {
   return (
     <span
-      className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+      className={`text-xs px-2 py-0.5 rounded font-medium ${
         status === 'active'
-          ? 'bg-emerald-500/20 text-emerald-400'
-          : 'bg-red-500/20 text-red-400'
+          ? 'bg-emerald-500/20 text-[var(--color-up)]'
+          : 'bg-rose-500/20 text-[var(--color-down)]'
       }`}
     >
       {status}
@@ -107,11 +107,11 @@ print(signals)`,
 function Hero() {
   return (
     <div className="mb-12 text-center">
-      <div className="inline-flex items-center gap-2 text-xs text-emerald-400 mb-4 font-mono px-3 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10">
+      <div className="inline-flex items-center gap-2 text-xs text-[var(--color-up)] mb-4 font-mono px-3 py-1 rounded border border-emerald-500/30 bg-emerald-500/10">
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse" />
         Free API Keys
       </div>
-      <h1 className="text-4xl sm:text-5xl font-bold tracking-tight mb-4">
+      <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight mb-4">
         Get your free{' '}
         <span className="bg-gradient-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent">
           API key
@@ -120,7 +120,7 @@ function Hero() {
       <p className="text-[var(--text-secondary)] text-base max-w-xl mx-auto mb-6">
         Access the current signal response, observed signal outcomes, and screener results
         programmatically. 100 requests/hour.{' '}
-        <Link href="/docs/self-hosting" className="text-emerald-400 hover:underline">
+        <Link href="/docs/self-hosting" className="text-[var(--color-up)] hover:underline">
           Self-host for unlimited.
         </Link>
       </p>
@@ -200,7 +200,7 @@ function CreateKeyForm({
     <div className="glass-card rounded-xl p-6">
       <h2 className="text-base font-semibold mb-4">Create API key</h2>
       {error && (
-        <div className="mb-4 p-3 rounded-lg border border-red-500/30 bg-red-500/10 text-sm text-red-400">
+        <div className="mb-4 p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-sm text-[var(--color-down)]">
           {error}
         </div>
       )}
@@ -208,7 +208,7 @@ function CreateKeyForm({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1">
-              Key name <span className="text-red-400">*</span>
+              Key name <span className="text-[var(--color-down)]">*</span>
             </label>
             <input
               type="text"
@@ -217,12 +217,12 @@ function CreateKeyForm({
               placeholder="e.g. my-trading-bot"
               maxLength={64}
               required
-              className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm placeholder:text-white/30 focus:outline-none focus:border-emerald-500/50"
+              className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-emerald-500/50"
             />
           </div>
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1">
-              Email <span className="text-red-400">*</span>
+              Email <span className="text-[var(--color-down)]">*</span>
             </label>
             <input
               type="email"
@@ -230,13 +230,13 @@ function CreateKeyForm({
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               required
-              className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm placeholder:text-white/30 focus:outline-none focus:border-emerald-500/50"
+              className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-emerald-500/50"
             />
           </div>
         </div>
         <div>
           <label className="block text-xs text-[var(--text-secondary)] mb-1">
-            Description <span className="text-white/30">(optional)</span>
+            Description <span className="text-[var(--text-secondary)]">(optional)</span>
           </label>
           <input
             type="text"
@@ -244,12 +244,12 @@ function CreateKeyForm({
             onChange={(e) => setDescription(e.target.value)}
             placeholder="What will you use this key for?"
             maxLength={200}
-            className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm placeholder:text-white/30 focus:outline-none focus:border-emerald-500/50"
+            className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-emerald-500/50"
           />
         </div>
         <div>
           <label className="block text-xs text-[var(--text-secondary)] mb-2">
-            Scopes <span className="text-red-400">*</span>
+            Scopes <span className="text-[var(--color-down)]">*</span>
           </label>
           <div className="flex flex-wrap gap-2">
             {scopeOptions.map(({ value, label, desc }) => (
@@ -259,8 +259,8 @@ function CreateKeyForm({
                 onClick={() => toggleScope(value)}
                 className={`flex flex-col items-start px-3 py-2 rounded-lg border text-xs transition-colors ${
                   scopes.includes(value)
-                    ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
-                    : 'border-white/10 bg-white/5 text-[var(--text-secondary)] hover:border-white/20'
+                    ? 'border-emerald-500/50 bg-emerald-500/10 text-[var(--color-up)]'
+                    : 'border-[var(--border)] bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:border-[var(--border)]'
                 }`}
               >
                 <span className="font-medium">{label}</span>
@@ -272,7 +272,7 @@ function CreateKeyForm({
         <button
           type="submit"
           disabled={loading || !name.trim() || !email.trim()}
-          className="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-black text-sm font-semibold transition-colors"
+          className="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-[var(--foreground)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-[var(--background)] text-sm font-semibold transition-colors"
         >
           {loading ? 'Generating…' : 'Generate API key'}
         </button>
@@ -291,21 +291,21 @@ function KeyRevealBanner({
   return (
     <div className="rounded-xl border-2 border-emerald-500/60 bg-emerald-500/10 p-5">
       <div className="flex items-start gap-3 mb-3">
-        <KeyRound className="w-5 h-5 text-emerald-300 mt-0.5 shrink-0" />
+        <KeyRound className="w-5 h-5 text-[var(--color-up)] mt-0.5 shrink-0" />
         <div>
-          <p className="text-sm font-semibold text-emerald-300">Your new API key</p>
-          <p className="text-xs text-emerald-400/70 mt-0.5">
+          <p className="text-sm font-semibold text-[var(--color-up)]">Your new API key</p>
+          <p className="text-xs text-[var(--color-up)] mt-0.5">
             Save this key now — we will not show it again.
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 bg-black/30 rounded-lg px-4 py-3 mb-3">
-        <code className="font-mono text-sm text-emerald-300 break-all flex-1">{apiKey}</code>
+      <div className="flex flex-wrap items-center gap-2 bg-[var(--surface-inset)] rounded-lg px-4 py-3 mb-3">
+        <code className="font-mono text-sm text-[var(--color-up)] break-all flex-1">{apiKey}</code>
         <CopyButton text={apiKey} label="Copy key" />
       </div>
       <button
         onClick={onDismiss}
-        className="text-xs text-white/40 hover:text-white/60 transition-colors"
+        className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-secondary)] transition-colors"
       >
         I&apos;ve saved it — dismiss
       </button>
@@ -341,7 +341,7 @@ function UsageTable({ email }: { email: string }) {
 
   return (
     <div className="glass-card rounded-xl overflow-hidden">
-      <div className="px-6 py-4 border-b border-white/6">
+      <div className="px-6 py-4 border-b border-[var(--border)]">
         <h2 className="text-base font-semibold mb-3">Load your keys</h2>
         <p className="mb-3 text-xs text-[var(--text-secondary)]">
           Only keys owned by the signed-in email can be loaded.
@@ -352,18 +352,18 @@ function UsageTable({ email }: { email: string }) {
             value={lookupEmail}
             onChange={(e) => setLookupEmail(e.target.value)}
             placeholder="Enter your signed-in email"
-            className="flex-1 min-w-0 rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm placeholder:text-white/30 focus:outline-none focus:border-emerald-500/50"
+            className="flex-1 min-w-0 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-emerald-500/50"
           />
           <button
             type="submit"
             disabled={loading || !lookupEmail.trim()}
-            className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/15 disabled:opacity-40 text-sm font-medium transition-colors shrink-0"
+            className="px-4 py-2 rounded-lg bg-[var(--surface-raised)] hover:bg-[var(--surface-raised)] disabled:opacity-40 text-sm font-medium transition-colors shrink-0"
           >
             {loading ? 'Loading...' : 'Load'}
           </button>
         </form>
         {error && (
-          <p className="mt-2 text-xs text-red-400">{error}</p>
+          <p className="mt-2 text-xs text-[var(--color-down)]">{error}</p>
         )}
       </div>
 
@@ -377,7 +377,7 @@ function UsageTable({ email }: { email: string }) {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-white/6 text-[var(--text-secondary)]">
+              <tr className="border-b border-[var(--border)] text-[var(--text-secondary)]">
                 <th className="px-4 py-3 text-left font-medium">Name</th>
                 <th className="px-4 py-3 text-left font-medium">Key</th>
                 <th className="px-4 py-3 text-left font-medium">Scopes</th>
@@ -385,9 +385,9 @@ function UsageTable({ email }: { email: string }) {
                 <th className="px-4 py-3 text-left font-medium">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/6">
+            <tbody className="divide-y divide-[var(--border)]">
               {keys.map((k) => (
-                <tr key={k.id} className="hover:bg-white/3 transition-colors">
+                <tr key={k.id} className="hover:bg-[var(--surface-raised)] transition-colors">
                   <td className="px-4 py-3">
                     <p className="font-medium text-[var(--foreground)]">{k.name}</p>
                     {k.description && (
@@ -426,7 +426,7 @@ function CodeExamples() {
 
   return (
     <div className="glass-card rounded-xl overflow-hidden">
-      <div className="px-6 py-4 border-b border-white/6 flex items-center justify-between">
+      <div className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between">
         <h2 className="text-base font-semibold">Quick start</h2>
         <div className="flex gap-1">
           {CODE_TABS.map((tab) => (
@@ -435,8 +435,8 @@ function CodeExamples() {
               onClick={() => setActiveTab(tab)}
               className={`text-xs px-3 py-1.5 rounded-lg transition-colors ${
                 activeTab === tab
-                  ? 'bg-emerald-500/20 text-emerald-400'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:bg-white/5'
+                  ? 'bg-emerald-500/20 text-[var(--color-up)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--surface-raised)]'
               }`}
             >
               {tab}
@@ -445,7 +445,7 @@ function CodeExamples() {
         </div>
       </div>
       <div className="relative p-4">
-        <pre className="text-xs font-mono bg-black/30 rounded-lg p-4 overflow-x-auto text-emerald-300 leading-relaxed whitespace-pre">
+        <pre className="text-xs font-mono bg-[var(--surface-inset)] rounded-lg p-4 overflow-x-auto text-[var(--color-up)] leading-relaxed whitespace-pre">
           {CODE_EXAMPLES[activeTab]}
         </pre>
         <div className="absolute top-6 right-6">
@@ -469,15 +469,15 @@ function RateLimitCard() {
         ].map(({ label, value, highlight }) => (
           <div key={label} className="flex justify-between text-sm">
             <span className="text-[var(--text-secondary)]">{label}</span>
-            <span className={highlight ? 'text-emerald-400 font-semibold' : 'text-[var(--foreground)]'}>
+            <span className={highlight ? 'text-[var(--color-up)] font-semibold' : 'text-[var(--foreground)]'}>
               {value}
             </span>
           </div>
         ))}
       </div>
-      <div className="mt-4 pt-4 border-t border-white/6 text-xs text-[var(--text-secondary)]">
+      <div className="mt-4 pt-4 border-t border-[var(--border)] text-xs text-[var(--text-secondary)]">
         Exceeded the limit?{' '}
-        <Link href="/docs/self-hosting" className="text-emerald-400 hover:underline">
+        <Link href="/docs/self-hosting" className="text-[var(--color-up)] hover:underline">
           Self-host TradeClaw
         </Link>{' '}
         for unlimited access.
@@ -531,8 +531,8 @@ export default function ApiKeysClient() {
                 { method: 'GET', path: '/api/feed.json', scope: 'signals', desc: 'JSON signal feed' },
                 { method: 'GET', path: '/api/feed.rss', scope: 'signals', desc: 'RSS signal feed' },
               ].map((ep) => (
-                <div key={ep.path} className="flex flex-wrap items-center gap-2 text-xs py-1.5 border-b border-white/5 last:border-0">
-                  <span className="font-mono text-emerald-400 w-8 shrink-0">{ep.method}</span>
+                <div key={ep.path} className="flex flex-wrap items-center gap-2 text-xs py-1.5 border-b border-[var(--border)] last:border-0">
+                  <span className="font-mono text-[var(--color-up)] w-8 shrink-0">{ep.method}</span>
                   <code className="font-mono text-[var(--foreground)] flex-1 min-w-0">{ep.path}</code>
                   <ScopeBadge scope={ep.scope as Scope} />
                   <span className="text-[var(--text-secondary)] hidden sm:block">{ep.desc}</span>
@@ -541,7 +541,7 @@ export default function ApiKeysClient() {
             </div>
             <p className="mt-4 text-xs text-[var(--text-secondary)]">
               Full API reference →{' '}
-              <Link href="/api-docs" className="text-emerald-400 hover:underline">
+              <Link href="/api-docs" className="text-[var(--color-up)] hover:underline">
                 tradeclaw.win/api-docs
               </Link>
             </p>

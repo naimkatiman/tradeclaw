@@ -6,7 +6,7 @@ const BrokerSimClient = dynamic(
   {
     loading: () => (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--background)' }}>
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <p role="status" className="text-base text-[var(--text-secondary)]">Loading…</p>
       </div>
     ),
   },

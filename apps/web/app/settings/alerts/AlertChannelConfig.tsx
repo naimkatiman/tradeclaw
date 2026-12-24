@@ -161,27 +161,27 @@ function ChannelRow({ channel, existing, telegramBotLinked, onSaved, onRemoved }
   }
 
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
+    <div className="rounded-xl border border-[var(--border)] p-4">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-semibold text-white">{CHANNEL_LABEL[channel]}</p>
+          <p className="text-sm font-semibold text-[var(--foreground)]">{CHANNEL_LABEL[channel]}</p>
           {isConfigured && (
-            <p className="mt-0.5 text-[11px] uppercase tracking-wider text-emerald-400">
+            <p className="mt-0.5 text-xs text-[var(--color-up)]">
               {enabled ? 'Configured' : 'Disabled'}
             </p>
           )}
           {!isConfigured && channel === 'telegram' && telegramBotLinked && (
-            <p className="mt-0.5 text-[11px] uppercase tracking-wider text-emerald-400">
+            <p className="mt-0.5 text-xs text-[var(--color-up)]">
               Bot linked — DM ready
             </p>
           )}
         </div>
-        <label className="flex items-center gap-2 text-xs text-zinc-400">
+        <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
           <input
             type="checkbox"
             checked={enabled}
             onChange={(e) => setEnabled(e.target.checked)}
-            className="h-4 w-4 rounded border-white/20 bg-transparent"
+            className="h-4 w-4 rounded border-[var(--border)] bg-transparent"
           />
           Enabled
         </label>
@@ -190,7 +190,7 @@ function ChannelRow({ channel, existing, telegramBotLinked, onSaved, onRemoved }
       <div className="mt-3 space-y-3">
         {fields.map((field) => (
           <div key={field.key}>
-            <label className="block text-[11px] uppercase tracking-wider text-zinc-500">
+            <label className="block text-xs text-[var(--text-secondary)]">
               {field.label}
             </label>
             <input
@@ -200,17 +200,17 @@ function ChannelRow({ channel, existing, telegramBotLinked, onSaved, onRemoved }
               onChange={(e) =>
                 setConfig((prev) => ({ ...prev, [field.key]: e.target.value }))
               }
-              className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500/40"
+              className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-inset)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-emerald-500/40"
             />
             {field.hint && (
-              <p className="mt-1 text-[11px] text-zinc-500">{field.hint}</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">{field.hint}</p>
             )}
           </div>
         ))}
       </div>
 
       {error && (
-        <p className="mt-3 rounded border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+        <p className="mt-3 rounded border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-[var(--color-down)]">
           {error}
         </p>
       )}
@@ -219,7 +219,7 @@ function ChannelRow({ channel, existing, telegramBotLinked, onSaved, onRemoved }
         <button
           onClick={save}
           disabled={saving || !requiredOk}
-          className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-black transition-all hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-[var(--foreground)] px-3 py-1.5 text-xs font-semibold text-[var(--background)] transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving ? 'Saving…' : isConfigured ? 'Update' : 'Save'}
         </button>
@@ -227,7 +227,7 @@ function ChannelRow({ channel, existing, telegramBotLinked, onSaved, onRemoved }
           <button
             onClick={sendTest}
             disabled={saving || testing}
-            className="rounded-lg border border-emerald-500/30 px-3 py-1.5 text-xs text-emerald-300 transition-all hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-emerald-500/30 px-3 py-1.5 text-xs text-[var(--color-up)] transition-all hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {testing ? 'Sending…' : 'Send test'}
           </button>
@@ -236,16 +236,16 @@ function ChannelRow({ channel, existing, telegramBotLinked, onSaved, onRemoved }
           <button
             onClick={remove}
             disabled={saving}
-            className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-300 transition-all hover:bg-white/5 disabled:opacity-60"
+            className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--text-secondary)] transition-all hover:bg-[var(--surface-raised)] disabled:opacity-60"
           >
             Remove
           </button>
         )}
         {testStatus === 'sent' && (
-          <span className="text-[11px] text-emerald-400">Sent — check your {CHANNEL_LABEL[channel].split(' ')[0].toLowerCase()}</span>
+          <span className="text-xs text-[var(--color-up)]">Sent — check your {CHANNEL_LABEL[channel].split(' ')[0].toLowerCase()}</span>
         )}
         {testStatus === 'failed' && !error && (
-          <span className="text-[11px] text-red-400">Delivery failed</span>
+          <span className="text-xs text-[var(--color-down)]">Delivery failed</span>
         )}
       </div>
     </div>
@@ -293,7 +293,7 @@ export default function AlertChannelConfigPanel() {
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 text-sm text-zinc-500">
+      <div className="rounded-xl border border-[var(--border)] p-4 text-sm text-[var(--text-secondary)]">
         Loading channels…
       </div>
     );
@@ -301,7 +301,7 @@ export default function AlertChannelConfigPanel() {
 
   if (loadError) {
     return (
-      <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+      <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-[var(--color-down)]">
         {loadError}
       </div>
     );
@@ -310,10 +310,10 @@ export default function AlertChannelConfigPanel() {
   return (
     <section className="space-y-3">
       <header>
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
+        <h3 className="text-sm font-semibold text-[var(--text-secondary)]">
           Where signals get delivered
         </h3>
-        <p className="mt-1 text-xs text-zinc-500">
+        <p className="mt-1 text-xs text-[var(--text-secondary)]">
           Configure each platform once. Alert rules above pick which of these to fire on a match.
           Telegram needs you to DM the TradeClaw bot first so it can reach you.
         </p>

@@ -88,17 +88,17 @@ export default async function BlogPostPage({ params }: PageProps) {
   });
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white pb-24 md:pb-8">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] pb-24 md:pb-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd(post)) }}
       />
 
-      <div className="border-b border-zinc-800 bg-zinc-900/50 backdrop-blur-sm sticky top-0 z-10">
+      <div className="border-b border-[var(--border)] bg-[var(--bg-card)] sticky top-0 z-10">
         <div className="max-w-3xl mx-auto px-4 py-4">
           <Link
             href="/blog"
-            className="text-xs text-zinc-400 hover:text-white transition-colors"
+            className="text-xs text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors"
           >
             ← Blog
           </Link>
@@ -110,18 +110,18 @@ export default async function BlogPostPage({ params }: PageProps) {
           {post.tags.map((tag) => (
             <span
               key={tag}
-              className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+              className="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-[var(--color-up)] border border-emerald-500/20"
             >
               {tag}
             </span>
           ))}
         </div>
 
-        <h1 className="text-2xl md:text-3xl font-bold text-white mb-4 leading-tight">
+        <h1 className="text-2xl md:text-3xl font-semibold text-[var(--foreground)] mb-4 leading-tight">
           {post.title}
         </h1>
 
-        <div className="text-sm text-zinc-400 mb-8">
+        <div className="text-sm text-[var(--text-secondary)] mb-8">
           {formatPostDate(post.date)} · {post.readTime} read
         </div>
 

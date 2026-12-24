@@ -294,7 +294,7 @@ const en: DashboardTranslations = {
     pair: 'Pair', direction: 'Dir', ruleScore: 'Rule score', entry: 'Entry',
     directionalMove: 'Directional move', viewRecord: 'Inspect the full track record →',
   },
-  controls: { auto: 'Refresh 60s', paused: 'Refresh paused' },
+  controls: { auto: 'Refresh 30s', paused: 'Refresh paused' },
   transparency: {
     providerBefore: 'Runtime quotes prefer',
     providerAfter: 'through the market-data hub. Candidate candles use the hub when configured, then Binance for crypto or Stooq for forex/metals; synthetic fallback rows are suppressed from this candidate list.',
@@ -400,7 +400,7 @@ const es: DashboardTranslations = {
     pair: 'Par', direction: 'Dir.', ruleScore: 'Puntuación', entry: 'Entrada',
     directionalMove: 'Movimiento direccional', viewRecord: 'Inspeccionar el historial completo →',
   },
-  controls: { auto: 'Actualiza 60 s', paused: 'Actualización pausada' },
+  controls: { auto: 'Actualiza 30 s', paused: 'Actualización pausada' },
   transparency: {
     providerBefore: 'Las cotizaciones en tiempo de ejecución prefieren',
     providerAfter: 'mediante el centro de datos de mercado. Las velas usan el centro cuando está configurado, después Binance para cripto o Stooq para forex/metales; las filas sintéticas se excluyen de esta lista.',
@@ -480,7 +480,7 @@ const zh: DashboardTranslations = {
     priceMoveSumHint: '计入候选的 OHLCV 已结算价格变动之算术和，不包含仓位规模或执行成本，不代表投资组合收益。',
     pair: '交易对', direction: '方向', ruleScore: '规则评分', entry: '入场', directionalMove: '方向性变动', viewRecord: '检查完整跟踪记录 →',
   },
-  controls: { auto: '60 秒刷新', paused: '刷新已暂停' },
+  controls: { auto: '30 秒刷新', paused: '刷新已暂停' },
   transparency: {
     providerBefore: '运行时行情优先使用', providerAfter: '并经由市场数据中心。候选 K 线在已配置时使用数据中心，随后加密货币使用 Binance，外汇/贵金属使用 Stooq；合成回退行不会出现在此候选列表中。',
     provenance: '卡片徽章标明预期的数据提供路径；每个候选当前携带的真实/合成质量标记代表运行时数据来源。',
@@ -557,7 +557,7 @@ const ms: DashboardTranslations = {
     priceMoveSumHint: 'Jumlah aritmetik gerakan harga OHLCV bagi calon dikira, tanpa saiz kedudukan atau kos pelaksanaan. Ia bukan pulangan portfolio.',
     pair: 'Pasangan', direction: 'Arah', ruleScore: 'Skor peraturan', entry: 'Kemasukan', directionalMove: 'Gerakan arah', viewRecord: 'Periksa rekod penuh →',
   },
-  controls: { auto: 'Muat semula 60s', paused: 'Muat semula dijeda' },
+  controls: { auto: 'Muat semula 30s', paused: 'Muat semula dijeda' },
   transparency: {
     providerBefore: 'Sebut harga masa jalan mengutamakan', providerAfter: 'melalui hab data pasaran. Lilin calon menggunakan hab apabila dikonfigurasi, kemudian Binance untuk kripto atau Stooq untuk forex/logam; baris sandaran sintetik tidak dipaparkan dalam senarai ini.',
     provenance: 'Lencana kad mengenal pasti laluan penyedia yang dijangka; tanda kualiti sebenar atau sintetik ialah asal data masa jalan yang kini dibawa oleh setiap calon.',
@@ -633,7 +633,7 @@ const ar: DashboardTranslations = {
     priceMoveSumHint: 'المجموع الحسابي لحركات السعر المحسومة عبر OHLCV للمرشحين المحتسبين، دون أحجام مراكز أو تكاليف تنفيذ. ليس عائداً لمحفظة.',
     pair: 'الزوج', direction: 'الاتجاه', ruleScore: 'درجة القواعد', entry: 'الدخول', directionalMove: 'الحركة الاتجاهية', viewRecord: 'فحص السجل الكامل ←',
   },
-  controls: { auto: 'تحديث كل 60 ث', paused: 'التحديث متوقف' },
+  controls: { auto: 'تحديث كل 30 ث', paused: 'التحديث متوقف' },
   transparency: {
     providerBefore: 'تفضّل أسعار وقت التشغيل', providerAfter: 'عبر مركز بيانات السوق. تستخدم شموع المرشحين المركز عند ضبطه، ثم Binance للعملات الرقمية أو Stooq للفوركس والمعادن؛ ولا تظهر صفوف البيانات الاصطناعية الاحتياطية في هذه القائمة.',
     provenance: 'تحدد شارات البطاقات مسار المزوّد المتوقع؛ وتصنيف الجودة الحقيقي أو الاصطناعي هو مصدر بيانات وقت التشغيل المحمول حالياً مع كل مرشح.',

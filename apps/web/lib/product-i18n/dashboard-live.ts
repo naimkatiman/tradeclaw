@@ -70,7 +70,7 @@ export interface DashboardLiveTranslations {
 }
 
 const en: DashboardLiveTranslations = {
-  common: { buy: 'BUY', sell: 'SELL', live: 'CONNECTED', off: 'OFF', dismiss: 'Dismiss' },
+  common: { buy: 'BUY', sell: 'SELL', live: 'Connected', off: 'Off', dismiss: 'Dismiss' },
   entryStaleness: {
     unfavorable: 'Price moved {change}% — entry may be stale',
     favorable: 'Price is now {change}% from entry — the move is favorable',
@@ -83,8 +83,8 @@ const en: DashboardLiveTranslations = {
   },
   toast: { dismiss: 'Dismiss signal notification', ruleScore: '{score}/100 rule score' },
   gate: {
-    regimes: { trend: 'TREND', volatile: 'VOLATILE', range: 'RANGE', unknown: 'UNKNOWN' },
-    statuses: { off: 'gates off', allow: 'gates allow', blocked: 'GATES BLOCKED' },
+    regimes: { trend: 'Trend', volatile: 'Volatile', range: 'Range', unknown: 'Unknown' },
+    statuses: { off: 'Gates off', allow: 'Gates allow', blocked: 'Gates blocked' },
     tooltip: {
       mode: 'Mode: {mode}',
       regime: 'Regime: {regime}',

@@ -13,6 +13,7 @@ import {
 import { TradeClawLogo } from './tradeclaw-logo';
 import { UserMenu } from './UserMenu';
 import { ProductLocaleSwitcher } from '../app/components/product-locale-switcher';
+import { ThemeToggle } from '../app/components/theme-toggle';
 import { useLocale } from '../app/components/locale-provider';
 import {
   getAppShellTranslations,
@@ -140,17 +141,17 @@ export function PageNavBar() {
   }, [pathname]);
 
   const linkClasses = (active: boolean) =>
-    `flex h-16 items-center border-b-2 px-1.5 text-[10px] font-medium transition-colors duration-200 lg:px-2 lg:text-[11px] xl:px-2.5 xl:text-[12px] ${
+    `flex h-16 items-center border-b-2 px-3 text-sm font-medium transition-colors duration-150 ${
       active
         ? variant === 'admin'
-          ? 'border-amber-400 text-white'
-          : 'border-[var(--brand)] text-white'
-        : 'border-transparent text-white/[0.55] hover:border-white/[0.15] hover:text-white'
+          ? 'border-amber-400 text-[var(--foreground)]'
+          : 'border-[var(--brand)] text-[var(--foreground)]'
+        : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--border)] hover:text-[var(--foreground)]'
     }`;
 
   return (
     <nav
-      className={`premium-dark-chrome sticky top-0 z-50 border-b bg-[#050608]/[0.95] text-white backdrop-blur-xl ${ready ? '' : 'invisible'} ${
+      className={`premium-dark-chrome sticky top-0 z-50 border-b ${ready ? '' : 'invisible'} ${
         variant === 'admin'
           ? 'border-amber-500/30'
           : 'border-[var(--border-strong)]'
@@ -158,22 +159,22 @@ export function PageNavBar() {
       aria-hidden={!ready}
       aria-label={variant === 'admin' ? t.aria.adminNavigation : t.aria.memberNavigation}
     >
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1360px] items-center gap-2 px-4 sm:gap-4 sm:px-6 lg:px-10">
         {/* Logo */}
-        <Link href="/" className="flex shrink-0 items-center gap-2">
-          <TradeClawLogo className="h-6 w-6 shrink-0" id="pagenav" />
-          <span className="text-[15px] font-bold tracking-[-0.02em] text-white">
+        <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2">
+          <TradeClawLogo className="h-7 w-7 shrink-0" id="pagenav" />
+          <span className="text-base font-semibold tracking-[-0.02em]">
             Trade<span className="text-[var(--brand)]">Claw</span>
           </span>
           {variant === 'admin' && (
-            <span className="ms-1 rounded-sm border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-amber-300">
+            <span className="ms-1 rounded-sm border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-[var(--warn)]">
               {t.adminBadge}
             </span>
           )}
         </Link>
 
         {/* Desktop: Primary links + More dropdown */}
-        <div className="ms-auto me-2 hidden h-full items-center gap-0.5 md:flex">
+        <div className="ms-auto me-2 hidden h-full items-center gap-1 md:flex">
           {PRIMARY_LINKS.map((page) => (
             <Link
               key={page.href}
@@ -193,12 +194,12 @@ export function PageNavBar() {
               aria-expanded={moreOpen}
               aria-haspopup="true"
               aria-controls="page-more-menu"
-              className={`relative inline-flex h-16 items-center gap-1 border-b-2 px-1.5 text-[10px] font-medium transition-colors duration-200 lg:px-2 lg:text-[11px] xl:px-2.5 xl:text-[12px] ${
+              className={`relative inline-flex h-16 items-center gap-1 border-b-2 px-3 text-sm font-medium transition-colors duration-150 ${
                 moreHasActive
                   ? variant === 'admin'
-                    ? 'border-amber-400 text-white'
-                    : 'border-[var(--brand)] text-white'
-                  : 'border-transparent text-white/[0.55] hover:border-white/[0.15] hover:text-white'
+                    ? 'border-amber-400 text-[var(--foreground)]'
+                    : 'border-[var(--brand)] text-[var(--foreground)]'
+                  : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--border)] hover:text-[var(--foreground)]'
               }`}
             >
               {t.more}
@@ -215,11 +216,11 @@ export function PageNavBar() {
             {moreOpen && (
               <div
                 id="page-more-menu"
-                className="fixed inset-x-4 top-16 mt-px grid max-h-[calc(100vh-5rem)] grid-cols-3 origin-top items-start gap-5 overflow-y-auto rounded-md border border-[var(--border-strong)] bg-[#090b0e]/[0.98] p-5 shadow-[0_24px_70px_rgba(0,0,0,0.55)] xl:absolute xl:inset-x-auto xl:end-0 xl:top-full xl:w-[680px]"
+                className="fixed inset-x-4 top-16 mt-px grid max-h-[calc(100vh-5rem)] grid-cols-3 items-start gap-5 overflow-y-auto rounded border border-[var(--border-strong)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-pop)] xl:absolute xl:inset-x-auto xl:end-0 xl:top-full xl:w-[680px]"
               >
                 {MORE_GROUPS.map((group) => (
                   <div key={group.labelKey}>
-                    <span className="mb-2 block border-b border-white/[0.10] pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/[0.50]">
+                    <span className="mb-2 block border-b border-[var(--border)] pb-2 text-xs font-semibold text-[var(--text-secondary)]">
                       {t.groups[group.labelKey]}
                     </span>
                     <div className="flex flex-col gap-0.5">
@@ -229,12 +230,12 @@ export function PageNavBar() {
                           href={link.href}
                           onClick={() => setMoreOpen(false)}
                           aria-current={isActive(link.href) ? 'page' : undefined}
-                          className={`flex items-center gap-2 rounded-sm px-2 py-1.5 text-xs transition-colors duration-150 ${
+                          className={`flex items-center gap-2 rounded-sm min-h-11 px-2 text-sm transition-colors duration-150 ${
                             isActive(link.href)
                               ? variant === 'admin'
-                                ? 'bg-amber-500/10 text-amber-300'
+                                ? 'bg-amber-500/10 text-[var(--warn)]'
                                 : 'bg-[var(--brand-soft)] text-[var(--brand)]'
-                              : 'text-white/[0.60] hover:bg-white/[0.06] hover:text-white'
+                              : 'text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]'
                           }`}
                         >
                           <link.icon className="h-3.5 w-3.5 shrink-0" />
@@ -250,8 +251,9 @@ export function PageNavBar() {
         </div>
 
         {/* Identity affordance — visible on all breakpoints. */}
-        <div className="ms-auto flex items-center gap-2 md:ms-0">
+        <div className="ms-auto flex items-center gap-1 sm:gap-2 md:ms-0">
           <ProductLocaleSwitcher />
+          <ThemeToggle />
           <UserMenu />
         </div>
       </div>

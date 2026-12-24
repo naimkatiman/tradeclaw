@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-[#050505]">
+    <div className="min-h-screen bg-[var(--background)] md:flex">
       <DocsSidebar />
       <main className="flex-1 min-w-0">
-        <div className="max-w-3xl mx-auto px-6 md:px-10 py-12 md:py-16 pb-24">
+        <div className="docs-body mx-auto max-w-3xl px-4 pb-24 pt-8 sm:px-6 md:px-10 md:pt-12">
           {children}
         </div>
       </main>

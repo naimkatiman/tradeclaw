@@ -35,4 +35,18 @@ describe('prospective D1 alpha public surface', () => {
     expect(page).toContain('promotion requires a separate owner');
     expect(page).toContain('Empty evidence is shown as');
   });
+
+  it('names the evidence, how each measure is taken and the drawdown loss tone on every screen size', () => {
+    expect(page.replace(/\s+/g, ' ')).toContain('Prospective modeled-cost evidence / frozen D1 rule');
+    expect(page.match(/<MeasureName name=/g)).toHaveLength(4);
+    expect(page).toMatch(/md:hidden">\{how\}/);
+    expect(page).toContain("metrics.strategyMaxDrawdown > 0 ? 'text-[var(--color-down)]'");
+  });
+
+  it('keeps "not current" on the ledger tab on phones', () => {
+    const description = nav.match(/<span className="([^"]*)">\{item\.description\}/)?.[1];
+    expect(nav).toContain("description: 'Prospective frozen-rule evidence; not current'");
+    expect(description?.split(' ')).toContain('block');
+    expect(description?.split(' ')).not.toContain('hidden');
+  });
 });

@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { FileX2, PencilLine, Trash2 } from 'lucide-react';
 import {
   channelFromInput,
   demoCandles,
@@ -96,6 +97,86 @@ const r2 = (x: number | null | undefined) => (x == null ? '–' : `${x >= 0 ? '+
 const pct = (x: number | null | undefined) => (x == null ? '–' : `${Math.round(x * 100)}%`);
 const sgnPct = (x: number | null | undefined) => (x == null ? '–' : `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)}%`);
 
+interface Side {
+  avgGrossR: number | null;
+  avgNetR: number | null;
+}
+
+/**
+ * The gap as a picture: for each way of filling the calls, the average result
+ * before costs (open mark) and after them (filled mark), on one R axis.
+ */
+function GapChart({ posted, follower }: { posted: Side; follower: Side }) {
+  const rows = [
+    { label: 'As posted', side: posted },
+    { label: 'As a follower', side: follower },
+  ];
+  const values = rows.flatMap(({ side }) => [side.avgGrossR, side.avgNetR]).filter((v): v is number => v != null);
+  if (values.length === 0) return null;
+  const lo = Math.min(0, ...values);
+  const hi = Math.max(0, ...values);
+  const span = hi - lo || 1;
+  const at = (value: number) => 6 + ((value - lo) / span) * 88;
+  return (
+    <div
+      role="img"
+      aria-label={rows
+        .map(({ label, side }) => `${label}: ${r2(side.avgGrossR)} before costs, ${r2(side.avgNetR)} after costs`)
+        .join('. ')}
+    >
+      {rows.map(({ label, side }) => {
+        const { avgGrossR: gross, avgNetR: net } = side;
+        // A result that reads as 0.00R is neither a gain nor a loss.
+        const color =
+          net == null || Math.abs(net) < 0.005
+            ? 'var(--foreground)'
+            : net < 0
+              ? 'var(--color-down)'
+              : 'var(--color-up)';
+        return (
+          <div key={label} className="border-t border-[var(--lab-line)] py-3 first:border-t-0 first:pt-0">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <span className="font-medium">{label}</span>
+              <span className="tabular-nums">
+                <span className="text-[var(--text-secondary)]">{r2(gross)} before costs, </span>
+                <strong className="text-xl font-semibold" style={{ color }}>{r2(net)}</strong> after
+              </span>
+            </div>
+            <div className="relative mt-2 h-6">
+              <span className="absolute inset-x-0 top-1/2 border-t border-[var(--lab-line)]" />
+              <span className="absolute inset-y-0 w-px bg-[var(--foreground)]" style={{ left: `${at(0)}%` }} />
+              {gross != null && net != null && (
+                <span
+                  className="absolute top-1/2 h-0.5 -translate-y-1/2"
+                  style={{ left: `${at(Math.min(gross, net))}%`, width: `${Math.abs(at(gross) - at(net))}%`, background: color }}
+                />
+              )}
+              {gross != null && (
+                <span
+                  className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--foreground)] bg-[var(--lab-plate)]"
+                  style={{ left: `${at(gross)}%` }}
+                />
+              )}
+              {net != null && (
+                <span
+                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                  style={{ left: `${at(net)}%`, background: color }}
+                />
+              )}
+            </div>
+          </div>
+        );
+      })}
+      <p className="relative h-5 text-xs text-[var(--text-secondary)]">
+        <span className="absolute -translate-x-1/2" style={{ left: `${at(0)}%` }}>0R</span>
+      </p>
+      <p className="mt-1 text-xs text-[var(--text-secondary)]">
+        Average result per call in R. Open mark: before costs. Filled mark: after costs.
+      </p>
+    </div>
+  );
+}
+
 function download(name: string, body: string, type: string) {
   const url = URL.createObjectURL(new Blob([body], { type }));
   const a = document.createElement('a');
@@ -127,6 +208,27 @@ export default function AuditClient() {
   const [watching, setWatching] = useState(false);
   const [watch, setWatch] = useState<WatchResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const reportRef = useRef<HTMLHeadingElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  /** Set by the watch buttons, so focus follows the panel when it changes. */
+  const focusPanelRef = useRef(false);
+
+  /** A new read starts clean: the last channel's report never stands beside it. */
+  const clearReport = useCallback(() => {
+    setError('');
+    setAudit(null);
+    setSource(null);
+    setReadForWatch(null);
+    setWatch(null);
+    setWatching(false);
+  }, []);
+
+  // The report and the reason for a stop both land above the controls: go there.
+  useEffect(() => {
+    if (stage === 'done') reportRef.current?.focus();
+    if (stage === 'error') errorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [stage]);
 
   const run = useCallback(
     async (p: Parsed, name: string, demo: boolean, fetchCandles: FetchCandles, stoppedBecause?: () => string) => {
@@ -164,8 +266,7 @@ export default function AuditClient() {
 
   const onFile = useCallback(
     async (file: File) => {
-      setError('');
-      setSource(null);
+      clearReport();
       setStage('parsing');
       try {
         if (file.size > 60 * 1024 * 1024) throw new Error('File is over 60 MB. Export without photos and videos.');
@@ -198,15 +299,11 @@ export default function AuditClient() {
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [run, tz],
+    [clearReport, run, tz],
   );
 
   const onDemo = useCallback(async () => {
-    setError('');
-    setSource(null);
-    setReadForWatch(null);
-    setWatch(null);
-    setWatching(false);
+    clearReport();
     const candles = demoCandles() as Candle[];
     const p = parseTelegramExport(demoTelegramExport(candles)) as Parsed;
     await run(p, 'Demo Gold Signals (synthetic)', true, async (_m: unknown, s: number, e: number) => ({
@@ -215,12 +312,11 @@ export default function AuditClient() {
       resolution: '1m',
       proxy: false,
     }));
-  }, [run]);
+  }, [clearReport, run]);
 
   const onChannel = useCallback(
     async (input: string) => {
-      setError('');
-      setSource(null);
+      clearReport();
       const target = channelFromInput(input);
       if ('error' in target) {
         setStage('error');
@@ -263,7 +359,7 @@ export default function AuditClient() {
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [run],
+    [clearReport, run],
   );
 
   // /audit?channel=name runs that channel's audit straight away.
@@ -282,6 +378,8 @@ export default function AuditClient() {
     if (!readForWatch) return;
     const ledger = newLedger(readForWatch.key, readForWatch.name) as Ledger;
     updateLedger(ledger, readForWatch.calls, readForWatch.ids, Date.now(), { coveredFrom: readForWatch.coveredFrom });
+    setError('');
+    focusPanelRef.current = true;
     if (saveLedger(ledger)) setWatching(true);
     else setError('This browser would not save the channel (private browsing?), so it can not be watched here.');
   }, [readForWatch]);
@@ -293,6 +391,7 @@ export default function AuditClient() {
     } catch {
       /* nothing saved */
     }
+    focusPanelRef.current = true;
     setWatching(false);
     setWatch(null);
   }, [readForWatch]);
@@ -305,42 +404,157 @@ export default function AuditClient() {
   const flags = useMemo(() => (audit ? (redFlags(audit, meta.channel) as string[]) : []), [audit, meta]);
   const s = audit?.scorecard;
   const busy = stage === 'parsing' || stage === 'reading' || stage === 'fetching';
+  // What changed since the last check is a finding and follows the score. The
+  // offer to watch, and the note that it is on, come after the evidence.
+  const hasFindings = watching && watch != null && !watch.firstVisit;
+  const watchPanel = readForWatch && (
+    <WatchPanel
+      watching={watching}
+      watch={watch}
+      problem={stage === 'done' ? error : ''}
+      focusPanelRef={focusPanelRef}
+      onStart={startWatching}
+      onStop={stopWatching}
+    />
+  );
 
   return (
     <div className="mt-10">
-      <form
-        className="mb-6 flex flex-col gap-3 sm:flex-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!busy) void onChannel(link);
-        }}
-      >
-        <label htmlFor="audit-link" className="sr-only">
-          Public channel link
-        </label>
-        <input
-          id="audit-link"
-          value={link}
-          onChange={(e) => setLink(e.target.value)}
-          placeholder="Paste a public channel link, like t.me/channelname"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          inputMode="url"
-          className="min-h-12 flex-1 rounded-md border border-[var(--border-strong)] bg-transparent px-4 text-[16px] text-[var(--foreground)] placeholder:text-[var(--text-secondary)]"
-        />
-        <button
-          type="submit"
-          disabled={busy || !link.trim()}
-          className="min-h-12 rounded-md bg-[var(--foreground)] px-6 text-[15px] font-semibold text-[var(--background)] disabled:opacity-50"
-        >
-          Audit this channel
-        </button>
-      </form>
-      <p className="mb-6 max-w-prose text-[13px] leading-relaxed text-[var(--text-secondary)]">
-        Works on a phone. We read the channel&apos;s newest posts from its public Telegram page. For a private channel, or
-        older posts, use an export below.
-      </p>
+      {stage === 'reading' && (
+        <p className="mb-6 text-base tabular-nums" aria-live="polite">
+          Reading the channel: {readCount} posts
+          {waiting ? '. Waiting for the request limit to reset.' : ''}
+        </p>
+      )}
+      {stage === 'fetching' && (
+        <p className="mb-6 text-base tabular-nums" aria-live="polite">
+          Downloading prices: {progress.done} of {progress.total} calls
+          {waiting ? '. Waiting for the request limit to reset. This can take a few minutes, and no call is skipped.' : ''}
+        </p>
+      )}
+      {stage === 'error' && (
+        <p ref={errorRef} className="mb-6 max-w-[70ch] scroll-mt-24 border-s-2 border-[var(--color-down)] ps-4 text-base" role="alert">
+          <strong className="font-semibold text-[var(--color-down)]">Not scored.</strong> {error}
+        </p>
+      )}
+
+      {/* Once a report exists it leads, and the file controls follow it. */}
+      {audit && s && (
+        <section className="mb-14" aria-live="polite">
+          {isDemo && (
+            <p className="note mb-5">
+              Synthetic demo: invented calls on generated prices. It shows what a report looks like, not any real channel.
+            </p>
+          )}
+          <h2 ref={reportRef} tabIndex={-1} className="max-w-[32ch] scroll-mt-24 focus-visible:outline-none! text-[clamp(1.5rem,3vw,2.25rem)] font-semibold leading-tight tracking-tight">{verdict(audit)}</h2>
+          {s.follower.withR > 0 && s.follower.withR < 30 && (
+            <p className="mt-2">
+              Only {s.follower.withR} scored call{s.follower.withR === 1 ? '' : 's'}, so treat this as a first look, not a
+              settled result.
+            </p>
+          )}
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">
+            {title} · {s.calls} calls
+            {parsed?.calls && parsed.calls.length > MAX_CALLS ? ` (newest ${MAX_CALLS} of ${parsed.calls.length})` : ''}
+          </p>
+          {source && (
+            <p className="mt-1 max-w-[75ch] text-sm text-[var(--text-secondary)]">
+              {source.complete
+                ? `Every post on t.me/${source.name}'s public page (${source.posts} posts).`
+                : `The newest ${source.posts} posts on t.me/${source.name}'s public page. Older calls are not in this score.`}{' '}
+              This measures those posts under the assumptions in the report below, as of today. It says nothing about the
+              people who run the channel.{' '}
+              <button
+                type="button"
+                className="text-link mt-1 block w-fit pointer-coarse:py-2.5"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(window.location.href).then(() => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  });
+                }}
+              >
+                {copied ? 'Link copied' : 'Copy a link to this audit'}
+              </button>
+            </p>
+          )}
+          {hasFindings && watchPanel}
+          {audit.feedErrors.length > 0 && (
+            <p className="note mt-4 font-semibold">
+              Incomplete: there was no price data for {audit.feedErrors.length} of {s.calls} calls, so they are not in this
+              score. For example {audit.feedErrors[0].symbol}: {audit.feedErrors[0].error}
+            </p>
+          )}
+          <div className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-2">
+          <div className="lab-plate self-start p-4 sm:p-6">
+            <GapChart posted={s.posted} follower={s.follower} />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Measure</th>
+                  <th scope="col" className="!text-end">As posted</th>
+                  <th scope="col" className="!text-end">As a follower</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ['Win rate (target before stop)', pct(s.posted.winRate), pct(s.follower.winRate)],
+                  ['Average result before costs', r2(s.posted.avgGrossR), r2(s.follower.avgGrossR)],
+                  ['Average result after costs', r2(s.posted.avgNetR), r2(s.follower.avgNetR)],
+                  ['Account risking 1% per call', sgnPct(s.posted.equityEnd - 1), sgnPct(s.follower.equityEnd - 1)],
+                  ['Worst drawdown', sgnPct(-s.posted.maxDrawdown), sgnPct(-s.follower.maxDrawdown)],
+                  ['Calls scored', String(s.posted.withR), String(s.follower.withR)],
+                ].map(([label, a, b]) => (
+                  <tr key={label}>
+                    <td>{label}</td>
+                    <td className="text-end font-semibold">{a}</td>
+                    <td className="text-end font-semibold">{b}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          </div>
+          {!hasFindings && watchPanel}
+          {flags.length > 0 && (
+            <>
+              <h3 className="mt-10 text-lg font-semibold">Red flags</h3>
+              <ul className="mt-2 max-w-[75ch] list-disc space-y-1 ps-5">
+                {flags.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="mt-8 flex flex-wrap gap-3">
+            <button type="button" onClick={() => download('report.html', html, 'text/html')} className="premium-button-primary">
+              Download full report
+            </button>
+            <button type="button" onClick={() => download('audit.json', JSON.stringify({ title, channel: meta.channel, ...audit }, null, 2), 'application/json')} className="premium-button-secondary">
+              audit.json
+            </button>
+            <button type="button" onClick={() => download('badge.svg', renderBadge(audit), 'image/svg+xml')} className="premium-button-secondary">
+              badge.svg
+            </button>
+          </div>
+          <iframe
+            title="Full audit report"
+            sandbox=""
+            srcDoc={html}
+            className="mt-8 h-[70vh] w-full border border-[var(--border)]"
+          />
+          <p className="mt-4 max-w-[75ch] text-[var(--text-secondary)]">
+            Same engine as the open-source command line tool. How it measures and its limits:{' '}
+            <a className="text-link" href="https://github.com/naimkatiman/tradeclaw/tree/main/packages/signal-audit">
+              packages/signal-audit
+            </a>
+            . Not financial advice.
+          </p>
+        </section>
+      )}
+
       <section
         onDragOver={(e) => {
           e.preventDefault();
@@ -353,16 +567,44 @@ export default function AuditClient() {
           const f = e.dataTransfer.files?.[0];
           if (f) void onFile(f);
         }}
-        className={`rounded-[var(--radius-card)] border border-dashed p-8 transition-colors ${
-          drag ? 'border-[var(--brand)] bg-[var(--bg-card)]' : 'border-[var(--border-strong)]'
-        }`}
+        className={`lab-plate p-5 transition-colors sm:p-8 ${drag ? '!border-[var(--brand)]' : ''}`}
       >
-        <div className="flex flex-wrap items-center gap-3">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy) void onChannel(link);
+          }}
+        >
+          <label htmlFor="audit-link" className="font-medium">
+            Paste a public channel link, like t.me/channelname
+          </label>
+          <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+            <input
+              id="audit-link"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              placeholder="t.me/channelname"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              inputMode="url"
+              className="field sm:flex-1"
+            />
+            <button type="submit" disabled={busy || !link.trim()} className="premium-button-primary">
+              Audit this channel
+            </button>
+          </div>
+          <p className="mt-3 max-w-[70ch] text-[var(--text-secondary)]">
+            Works on a phone. We read the channel&apos;s newest posts from its public Telegram page. For a private channel, or
+            older posts, use an export below.
+          </p>
+        </form>
+        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[var(--lab-line)] pt-6">
           <button
             type="button"
             disabled={busy}
             onClick={() => fileRef.current?.click()}
-            className="min-h-11 rounded-md bg-[var(--foreground)] px-5 text-[15px] font-semibold text-[var(--background)] disabled:opacity-50"
+            className="premium-button-secondary"
           >
             Choose result.json or a CSV
           </button>
@@ -370,11 +612,11 @@ export default function AuditClient() {
             type="button"
             disabled={busy}
             onClick={() => void onDemo()}
-            className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-[15px] text-[var(--foreground)] disabled:opacity-50"
+            className="premium-button-secondary"
           >
             Try a synthetic demo
           </button>
-          <span className="text-[14px] text-[var(--text-secondary)]">or drop the file here</span>
+          <span className="text-sm text-[var(--text-secondary)]">or drop the file here</span>
           <input
             ref={fileRef}
             type="file"
@@ -387,13 +629,13 @@ export default function AuditClient() {
             }}
           />
         </div>
-        <p className="mt-4 max-w-prose text-[13px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="mt-4 max-w-[70ch] text-[var(--text-secondary)]">
           Your file is read in this browser and never uploaded. Only each call&apos;s market and time window are sent to
           tradeclaw.win, to fetch prices from Binance (crypto) and Yahoo Finance (forex, gold, indices, stocks).
         </p>
-        <details className="mt-4 text-[14px] text-[var(--text-secondary)]">
-          <summary className="cursor-pointer">How to export a Telegram channel, and options</summary>
-          <ol className="mt-3 list-decimal space-y-1 pl-5">
+        <details className="mt-2 border-t border-[var(--lab-line)] text-sm text-[var(--text-secondary)]">
+          <summary className="min-h-11 cursor-pointer py-3 font-medium text-[var(--foreground)]">How to export a Telegram channel, and options</summary>
+          <ol className="mt-1 list-decimal space-y-1 ps-5">
             <li>Open the channel in Telegram Desktop (the phone app can&apos;t export).</li>
             <li>Menu (⋮) → Export chat history.</li>
             <li>Untick photos and videos, set Format to Machine-readable JSON, and export.</li>
@@ -403,185 +645,86 @@ export default function AuditClient() {
             A CSV needs columns time, symbol, side, and any of entry, sl, tp, tp2. Times without an offset are read in the
             time zone below.
           </p>
-          <div className="mt-4 flex flex-wrap gap-4">
-            <label className="flex flex-col gap-1">
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex flex-col justify-end gap-1">
               <span>Follower delay (seconds)</span>
-              <input id="audit-delay" inputMode="numeric" value={delay} onChange={(e) => setDelay(e.target.value)} className="min-h-11 w-32 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-[16px] text-[var(--foreground)]" />
+              <input id="audit-delay" inputMode="numeric" value={delay} onChange={(e) => setDelay(e.target.value)} className="field" />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col justify-end gap-1">
               <span>Round-trip cost, % (blank = typical)</span>
-              <input id="audit-cost" inputMode="decimal" value={cost} placeholder="e.g. 0.03" onChange={(e) => setCost(e.target.value)} className="min-h-11 w-40 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-[16px] text-[var(--foreground)]" />
+              <input id="audit-cost" inputMode="decimal" value={cost} placeholder="e.g. 0.03" onChange={(e) => setCost(e.target.value)} className="field" />
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col justify-end gap-1">
               <span>Trade management</span>
-              <select id="audit-manage" value={manage} onChange={(e) => setManage(e.target.value === 'ladder' ? 'ladder' : 'tp1')} className="min-h-11 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-[16px] text-[var(--foreground)]">
+              <select id="audit-manage" value={manage} onChange={(e) => setManage(e.target.value === 'ladder' ? 'ladder' : 'tp1')} className="field">
                 <option value="tp1">Exit at the first target</option>
                 <option value="ladder">Split across all targets, stop to entry after the first</option>
               </select>
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col justify-end gap-1">
               <span>CSV time zone (hours from UTC)</span>
-              <input id="audit-tz" inputMode="decimal" value={tz} onChange={(e) => setTz(e.target.value)} className="min-h-11 w-32 rounded-md border border-[var(--border-strong)] bg-transparent px-3 text-[16px] text-[var(--foreground)]" />
+              <input id="audit-tz" inputMode="decimal" value={tz} onChange={(e) => setTz(e.target.value)} className="field" />
             </label>
           </div>
         </details>
       </section>
-
-      {stage === 'reading' && (
-        <p className="mt-6 font-mono text-[14px] tabular-nums text-[var(--text-secondary)]" aria-live="polite">
-          Reading the channel: {readCount} posts
-          {waiting ? '. Waiting for the request limit to reset.' : ''}
-        </p>
-      )}
-      {stage === 'fetching' && (
-        <p className="mt-6 font-mono text-[14px] tabular-nums text-[var(--text-secondary)]" aria-live="polite">
-          Downloading prices: {progress.done} of {progress.total} calls
-          {waiting ? '. Waiting for the request limit to reset. This can take a few minutes, and no call is skipped.' : ''}
-        </p>
-      )}
-      {stage === 'error' && (
-        <p className="mt-6 text-[15px] text-[var(--down,#fb7185)]" role="alert">
-          {error}
-        </p>
-      )}
-
-      {audit && s && (
-        <section className="mt-10" aria-live="polite">
-          {isDemo && (
-            <p className="mb-4 rounded-md border border-dashed border-[var(--border-strong)] px-4 py-2 text-[14px] text-[var(--text-secondary)]">
-              Synthetic demo: invented calls on generated prices. It shows what a report looks like, not any real channel.
-            </p>
-          )}
-          <h2 className="text-[clamp(1.4rem,3vw,2rem)] font-bold leading-tight text-[var(--foreground)]">{verdict(audit)}</h2>
-          {s.follower.withR > 0 && s.follower.withR < 30 && (
-            <p className="mt-2 text-[14px] text-[var(--text-secondary)]">
-              Only {s.follower.withR} scored call{s.follower.withR === 1 ? '' : 's'}, so treat this as a first look, not a
-              settled result.
-            </p>
-          )}
-          <p className="mt-2 text-[14px] text-[var(--text-secondary)]">
-            {title} · {s.calls} calls
-            {parsed?.calls && parsed.calls.length > MAX_CALLS ? ` (newest ${MAX_CALLS} of ${parsed.calls.length})` : ''}
-          </p>
-          {source && (
-            <p className="mt-1 text-[14px] text-[var(--text-secondary)]">
-              {source.complete
-                ? `Every post on t.me/${source.name}'s public page (${source.posts} posts).`
-                : `The newest ${source.posts} posts on t.me/${source.name}'s public page. Older calls are not in this score.`}{' '}
-              This measures those posts under the assumptions in the report below, as of today. It says nothing about the
-              people who run the channel.{' '}
-              <button
-                type="button"
-                className="underline underline-offset-4"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(window.location.href).then(() => {
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 2000);
-                  });
-                }}
-              >
-                {copied ? 'Link copied' : 'Copy a link to this audit'}
-              </button>
-            </p>
-          )}
-          {readForWatch && (
-            <WatchPanel watching={watching} watch={watch} onStart={startWatching} onStop={stopWatching} />
-          )}
-          {audit.feedErrors.length > 0 && (
-            <p className="mt-4 text-[15px] font-semibold text-[var(--foreground)]">
-              Incomplete: there was no price data for {audit.feedErrors.length} of {s.calls} calls, so they are not in this
-              score. For example {audit.feedErrors[0].symbol}: {audit.feedErrors[0].error}
-            </p>
-          )}
-          <div className="mt-6 overflow-x-auto">
-            <table className="w-full min-w-[32rem] border-collapse font-mono text-[14px] tabular-nums">
-              <thead>
-                <tr className="text-left text-[var(--text-secondary)]">
-                  <th className="py-2 font-normal" />
-                  <th className="py-2 text-right font-normal">As posted</th>
-                  <th className="py-2 text-right font-normal">As a follower</th>
-                </tr>
-              </thead>
-              <tbody className="text-[var(--foreground)]">
-                {[
-                  ['Win rate (target before stop)', pct(s.posted.winRate), pct(s.follower.winRate)],
-                  ['Average result before costs', r2(s.posted.avgGrossR), r2(s.follower.avgGrossR)],
-                  ['Average result after costs', r2(s.posted.avgNetR), r2(s.follower.avgNetR)],
-                  ['Account risking 1% per call', sgnPct(s.posted.equityEnd - 1), sgnPct(s.follower.equityEnd - 1)],
-                  ['Worst drawdown', sgnPct(-s.posted.maxDrawdown), sgnPct(-s.follower.maxDrawdown)],
-                  ['Calls scored', String(s.posted.withR), String(s.follower.withR)],
-                ].map(([label, a, b]) => (
-                  <tr key={label} className="border-t border-[var(--border)]">
-                    <td className="py-2 font-sans">{label}</td>
-                    <td className="py-2 text-right">{a}</td>
-                    <td className="py-2 text-right">{b}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {flags.length > 0 && (
-            <>
-              <h3 className="mt-8 text-[17px] font-semibold text-[var(--foreground)]">Red flags</h3>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] text-[var(--text-secondary)]">
-                {flags.map((f) => (
-                  <li key={f}>{f}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button type="button" onClick={() => download('report.html', html, 'text/html')} className="min-h-11 rounded-md bg-[var(--foreground)] px-5 text-[15px] font-semibold text-[var(--background)]">
-              Download full report
-            </button>
-            <button type="button" onClick={() => download('audit.json', JSON.stringify({ title, channel: meta.channel, ...audit }, null, 2), 'application/json')} className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-[15px] text-[var(--foreground)]">
-              audit.json
-            </button>
-            <button type="button" onClick={() => download('badge.svg', renderBadge(audit), 'image/svg+xml')} className="min-h-11 rounded-md border border-[var(--border-strong)] px-5 text-[15px] text-[var(--foreground)]">
-              badge.svg
-            </button>
-          </div>
-          <iframe
-            title="Full audit report"
-            sandbox=""
-            srcDoc={html}
-            className="mt-8 h-[70vh] w-full rounded-[var(--radius-card)] border border-[var(--border)]"
-          />
-          <p className="mt-4 text-[13px] text-[var(--text-secondary)]">
-            Same engine as the open-source command line tool. How it measures and its limits:{' '}
-            <a className="underline underline-offset-4" href="https://github.com/naimkatiman/tradeclaw/tree/main/packages/signal-audit">
-              packages/signal-audit
-            </a>
-            . Not financial advice.
-          </p>
-        </section>
-      )}
     </div>
+  );
+}
+
+/** The levels as text, with the parts that moved since the first look in bold. */
+function Levels({ text, comparedWith }: { text: string; comparedWith?: string }) {
+  const before = new Set(comparedWith?.split(', '));
+  return (
+    <span className="tabular-nums">
+      {text.split(', ').map((part, i) => (
+        <span key={i}>
+          {i > 0 ? ', ' : ''}
+          {comparedWith && !before.has(part) ? <strong className="font-semibold">{part}</strong> : part}
+        </span>
+      ))}
+    </span>
   );
 }
 
 function WatchPanel({
   watching,
   watch,
+  problem,
+  focusPanelRef,
   onStart,
   onStop,
 }: {
   watching: boolean;
   watch: WatchResult | null;
+  /** Why the channel could not be watched, if it could not. */
+  problem: string;
+  focusPanelRef: RefObject<boolean>;
   onStart: () => void;
   onStop: () => void;
 }) {
-  const box = 'mt-6 rounded-[var(--radius-card)] border border-[var(--border-strong)] p-5 text-[15px]';
-  const btn = 'min-h-11 rounded-md border border-[var(--border-strong)] px-4 text-[14px] text-[var(--foreground)]';
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focusPanelRef.current) return;
+    focusPanelRef.current = false;
+    panelRef.current?.focus();
+  }, [watching, focusPanelRef]);
+
+  const box = 'mt-8 border-y border-[var(--border-strong)] py-5 focus-visible:outline-none!';
   if (!watching) {
     return (
-      <div className={box}>
-        <p className="text-[var(--foreground)]">
+      <div ref={panelRef} tabIndex={-1} className={box}>
+        <p className="max-w-[75ch]">
           A channel can delete a losing call, or edit its stop, after you have seen it. Watch this channel and every call is
           kept in this browser as it is now. Next time you check it here, you&apos;ll see what was deleted or changed, and the
           score will count those calls as first posted.
         </p>
-        <button type="button" onClick={onStart} className={`mt-4 ${btn}`}>
+        {problem && (
+          <p role="alert" className="note mt-4 max-w-[75ch]">
+            {problem}
+          </p>
+        )}
+        <button type="button" onClick={onStart} className="premium-button-secondary mt-4">
           Watch this channel
         </button>
       </div>
@@ -589,53 +732,72 @@ function WatchPanel({
   }
   if (!watch || watch.firstVisit) {
     return (
-      <div className={box}>
-        <p className="text-[var(--foreground)]">
+      <div ref={panelRef} tabIndex={-1} className={box}>
+        <p className="max-w-[75ch]">
           Watching. Every call is kept in this browser. Come back to this page later to see what changed.
         </p>
-        <button type="button" onClick={onStop} className={`mt-4 ${btn}`}>
+        <button type="button" onClick={onStop} className="premium-button-secondary mt-4">
           Stop watching
         </button>
       </div>
     );
   }
   const changed = watch.deleted.length + watch.edited.length + watch.notCalls.length;
-  const items: { label: string; text: string }[] = [
-    ...watch.deleted.map((d) => ({ label: 'Deleted', text: `${fmtTime(d.time)} UTC, ${describeLevels(d.first)}` })),
-    ...watch.edited.map((e) => ({ label: 'Changed', text: `${fmtTime(e.time)} UTC, ${describeLevels(e.first)} → now ${describeLevels(e.now)}` })),
-    ...watch.notCalls.map((e) => ({ label: 'Rewritten as a non-call', text: `${fmtTime(e.time)} UTC, ${describeLevels(e.first)}` })),
+  const items = [
+    ...watch.deleted.map((d) => ({ label: 'Deleted', Icon: Trash2, time: d.time, first: describeLevels(d.first), now: '' })),
+    ...watch.edited.map((e) => ({ label: 'Changed', Icon: PencilLine, time: e.time, first: describeLevels(e.first), now: describeLevels(e.now) })),
+    ...watch.notCalls.map((e) => ({ label: 'Rewritten as a non-call', Icon: FileX2, time: e.time, first: describeLevels(e.first), now: '' })),
   ];
   return (
-    <div className={box}>
-      <p className="font-semibold text-[var(--foreground)]">
+    <div ref={panelRef} tabIndex={-1} className={box}>
+      <h3 className="max-w-[60ch] text-lg font-semibold leading-snug">
         Since your last check{watch.since ? ` on ${fmtDay(watch.since)}` : ''}: {watch.newCalls.length} new call
         {watch.newCalls.length === 1 ? '' : 's'}
         {changed
           ? `, and ${changed} call${changed === 1 ? '' : 's'} deleted or changed after you first saw ${changed === 1 ? 'it' : 'them'}.`
           : ', and nothing deleted or changed.'}
-      </p>
+      </h3>
       {changed > 0 && (
         <>
-          <ul className="mt-3 space-y-1 font-mono text-[13px] text-[var(--text-secondary)]">
-            {items.slice(0, 12).map((it, i) => (
-              <li key={i}>
-                <span className="text-[var(--foreground)]">{it.label}:</span> {it.text}
+          <ul className="mt-4 border-t border-[var(--border)]">
+            {items.slice(0, 12).map(({ label, Icon, time, first, now }, i) => (
+              <li
+                key={i}
+                className="grid gap-x-6 gap-y-1 border-b border-[var(--border)] py-3 sm:grid-cols-[13rem_minmax(0,1fr)]"
+              >
+                <div>
+                  <p className="flex items-center gap-2 font-semibold text-[var(--warn)]">
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {label}
+                  </p>
+                  <p className="text-sm tabular-nums text-[var(--text-secondary)]">{fmtTime(time)} UTC</p>
+                </div>
+                <div>
+                  <p className={now ? 'text-[var(--text-secondary)]' : undefined}>
+                    <Levels text={first} />
+                  </p>
+                  {now && (
+                    <p>
+                      → now <Levels text={now} comparedWith={first} />
+                    </p>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
-          {items.length > 12 && <p className="mt-1 text-[13px] text-[var(--text-secondary)]">and {items.length - 12} more in the report below.</p>}
-          <p className="mt-3 text-[14px] text-[var(--text-secondary)]">
-            The score above counts these calls as you first saw them.
-          </p>
+          {items.length > 12 && (
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">and {items.length - 12} more in the report below.</p>
+          )}
+          <p className="mt-3">The score above counts these calls as you first saw them.</p>
         </>
       )}
       {watch.olderThanRead > 0 && (
-        <p className="mt-2 text-[13px] text-[var(--text-secondary)]">
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">
           {watch.olderThanRead} saved call{watch.olderThanRead === 1 ? ' is' : 's are'} older than the posts read this time, so
           {watch.olderThanRead === 1 ? ' it was' : ' they were'} not checked.
         </p>
       )}
-      <button type="button" onClick={onStop} className={`mt-4 ${btn}`}>
+      <button type="button" onClick={onStop} className="premium-button-secondary mt-4">
         Stop watching
       </button>
     </div>

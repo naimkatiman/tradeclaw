@@ -16,9 +16,9 @@ export default function SelfHostingPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-emerald-400 font-medium mb-2">Getting Started</p>
-        <h1 className="text-4xl font-bold text-white tracking-tight mb-4">Self-Hosting Guide</h1>
-        <p className="text-lg text-zinc-400 leading-relaxed">
+        <p className="mb-1 text-[var(--text-secondary)]">Getting Started</p>
+        <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Self-Hosting Guide</h1>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           Run TradeClaw in production on your own server with Docker, nginx, SSL certificates,
           and proper monitoring. This guide covers a production-grade deployment from scratch.
         </p>
@@ -26,22 +26,22 @@ export default function SelfHostingPage() {
 
       {/* Architecture */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Architecture Overview</h2>
-        <p className="text-zinc-400 leading-relaxed mb-4">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Architecture Overview</h2>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mb-4">
           A production TradeClaw deployment consists of:
         </p>
-        <div className="grid gap-3">
+        <div className="border-t border-[var(--border)]">
           {([
             { name: 'Web App', desc: 'Next.js standalone server on port 3000', icon: Globe },
             { name: 'Reverse Proxy', desc: 'nginx handling TLS termination and compression', icon: Lock },
             { name: 'Data Store', desc: 'File-based JSON in /data directory (no external DB required)', icon: Database },
             { name: 'SSE Stream', desc: 'Server-Sent Events for live price feed on /api/prices/stream', icon: Radio },
           ] as { name: string; desc: string; icon: LucideIcon }[]).map(item => (
-            <div key={item.name} className="flex items-start gap-3 p-4 rounded-xl border border-white/6 bg-white/[0.02]">
-              <item.icon className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
+            <div key={item.name} className="flex items-start gap-3 border-b border-[var(--border)] py-3">
+              <item.icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--text-secondary)]" />
               <div>
-                <p className="text-sm font-medium text-zinc-200">{item.name}</p>
-                <p className="text-xs text-zinc-500 mt-0.5">{item.desc}</p>
+                <p className="font-medium">{item.name}</p>
+                <p className="text-[var(--text-secondary)]">{item.desc}</p>
               </div>
             </div>
           ))}
@@ -50,9 +50,11 @@ export default function SelfHostingPage() {
 
       {/* Server Requirements */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Server Requirements</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Server Requirements</h2>
         <div className="overflow-x-auto">
-          <div className="min-w-[400px] rounded-xl border border-white/8 bg-white/[0.02] divide-y divide-white/5">
+          <table className="data-table">
+            <thead><tr><th scope="col">Part</th><th scope="col">Minimum</th><th scope="col">Recommended</th></tr></thead>
+            <tbody>
             {[
               { spec: 'CPU', min: '1 vCPU', rec: '2+ vCPU' },
               { spec: 'RAM', min: '512 MB', rec: '1 GB+' },
@@ -61,29 +63,30 @@ export default function SelfHostingPage() {
               { spec: 'Docker', min: '24.0+', rec: 'Latest stable' },
               { spec: 'Node.js', min: '22.0+', rec: '22 LTS (if running without Docker)' },
             ].map(row => (
-              <div key={row.spec} className="flex items-center px-4 py-3">
-                <span className="text-sm text-zinc-300 font-medium w-24">{row.spec}</span>
-                <span className="text-sm text-zinc-500 w-32">{row.min}</span>
-                <span className="text-sm text-zinc-400 flex-1">{row.rec}</span>
-              </div>
+              <tr key={row.spec}>
+                <th scope="row">{row.spec}</th>
+                <td>{row.min}</td>
+                <td>{row.rec}</td>
+              </tr>
             ))}
-          </div>
+            </tbody>
+          </table>
         </div>
       </section>
 
       {/* Docker Production Setup */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Docker Production Setup</h2>
-        <p className="text-zinc-400 leading-relaxed mb-4">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Docker Production Setup</h2>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mb-4">
           The recommended approach. Uses the multi-stage Dockerfile with a minimal production image.
         </p>
 
-        <h3 className="text-lg font-semibold text-zinc-200 mb-3">1. Clone and configure</h3>
+        <h3 className="text-lg font-semibold text-[var(--foreground)] mb-3">1. Clone and configure</h3>
         <CodeBlock language="bash" code={`git clone https://github.com/naimkatiman/tradeclaw.git
 cd tradeclaw
 cp .env.example .env`} />
 
-        <h3 className="text-lg font-semibold text-zinc-200 mb-3 mt-6">2. Edit environment variables</h3>
+        <h3 className="text-lg font-semibold text-[var(--foreground)] mb-3 mt-6">2. Edit environment variables</h3>
         <CodeBlock language="bash" filename=".env" code={`# Required
 NODE_ENV=production
 NEXT_PUBLIC_APP_URL=https://your-domain.com
@@ -96,7 +99,7 @@ TELEGRAM_WEBHOOK_URL=https://your-domain.com/api/telegram/webhook
 NEXT_PUBLIC_ALPHA_SCREENER_URL=https://alpha-screener.com
 ALPHA_SCREENER_API_KEY=your_key`} />
 
-        <h3 className="text-lg font-semibold text-zinc-200 mb-3 mt-6">3. Build and run</h3>
+        <h3 className="text-lg font-semibold text-[var(--foreground)] mb-3 mt-6">3. Build and run</h3>
         <CodeBlock language="bash" code={`docker compose up -d --build
 
 # Verify health
@@ -105,8 +108,8 @@ curl http://localhost:3000/api/health`} />
 
       {/* Nginx Reverse Proxy */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Nginx Reverse Proxy</h2>
-        <p className="text-zinc-400 leading-relaxed mb-4">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Nginx Reverse Proxy</h2>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mb-4">
           Place nginx in front of TradeClaw for TLS termination, compression, and caching.
         </p>
         <CodeBlock language="nginx" filename="/etc/nginx/sites-available/tradeclaw" code={`server {
@@ -163,7 +166,7 @@ server {
 
       {/* SSL with Let's Encrypt */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">SSL with Let&apos;s Encrypt</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">SSL with Let&apos;s Encrypt</h2>
         <CodeBlock language="bash" code={`# Install certbot
 sudo apt install certbot python3-certbot-nginx
 
@@ -176,9 +179,9 @@ sudo certbot renew --dry-run`} />
 
       {/* Monitoring */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Health Monitoring</h2>
-        <p className="text-zinc-400 leading-relaxed mb-4">
-          TradeClaw exposes a <code className="text-emerald-400 text-sm">/api/health</code> endpoint
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Health Monitoring</h2>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mb-4">
+          TradeClaw exposes a <code className="text-[var(--foreground)] text-sm">/api/health</code> endpoint
           that returns uptime, version, the available build identity, and readiness checks. It returns
           HTTP 200 only when PostgreSQL and the required schema migration are ready, otherwise HTTP 503.
         </p>
@@ -194,9 +197,9 @@ sudo certbot renew --dry-run`} />
     "migrations": { "status": "ok", "required": "054_d1_alpha_ledger.sql" }
   }
 }`} />
-        <p className="text-zinc-400 leading-relaxed mt-4">
-          Pair with services like <span className="text-zinc-200">UptimeRobot</span>,{' '}
-          <span className="text-zinc-200">Better Uptime</span>, or a simple cron curl:
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mt-4">
+          Pair with services like <span className="text-[var(--foreground)]">UptimeRobot</span>,{' '}
+          <span className="text-[var(--foreground)]">Better Uptime</span>, or a simple cron curl:
         </p>
         <CodeBlock language="bash" code={`# crontab -e
 */5 * * * * curl -sf https://your-domain.com/api/health || echo "TradeClaw down" | mail -s "Alert" you@email.com`} />
@@ -204,7 +207,7 @@ sudo certbot renew --dry-run`} />
 
       {/* Updating */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Updating TradeClaw</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Updating TradeClaw</h2>
         <CodeBlock language="bash" code={`cd tradeclaw
 git pull origin main
 docker compose down
@@ -212,10 +215,10 @@ docker compose up -d --build
 
 # Verify
 curl http://localhost:3000/api/health`} />
-        <div className="mt-4 p-4 rounded-xl border border-zinc-500/20 bg-zinc-500/5">
-          <p className="text-sm text-zinc-200">
+        <div className="note mt-4">
+          <p className="text-sm text-[var(--foreground)]">
             <strong>Data persistence:</strong> Signal history, paper trading positions, and plugin
-            configurations are stored in <code className="text-zinc-300">data/</code>. This directory
+            configurations are stored in <code className="text-[var(--text-secondary)]">data/</code>. This directory
             is volume-mounted in Docker and survives rebuilds.
           </p>
         </div>
@@ -223,7 +226,7 @@ curl http://localhost:3000/api/health`} />
 
       {/* Running without Docker */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Running Without Docker</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Running Without Docker</h2>
         <CodeBlock language="bash" code={`# Install dependencies
 pnpm install
 
@@ -233,9 +236,9 @@ pnpm build
 # Start (uses Next.js standalone output)
 cd apps/web
 node .next/standalone/apps/web/server.js`} />
-        <p className="text-zinc-400 leading-relaxed mt-4">
-          Use a process manager like <span className="text-zinc-200">PM2</span> or{' '}
-          <span className="text-zinc-200">systemd</span> to keep the process alive:
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mt-4">
+          Use a process manager like <span className="text-[var(--foreground)]">PM2</span> or{' '}
+          <span className="text-[var(--foreground)]">systemd</span> to keep the process alive:
         </p>
         <CodeBlock language="ini" filename="/etc/systemd/system/tradeclaw.service" code={`[Unit]
 Description=TradeClaw Trading Platform

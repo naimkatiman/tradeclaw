@@ -46,6 +46,7 @@ const retiredPublicRoutes = [
   { source: '/confidence', destination: '/methodology' },
   { source: '/consensus', destination: '/dashboard' },
   { source: '/heatmap', destination: '/screener' },
+  { source: '/chart/:path*', destination: '/screener' },
   { source: '/sentiment', destination: '/screener' },
   { source: '/copilot', destination: '/backtest' },
   { source: '/roast', destination: '/backtest' },

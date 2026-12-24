@@ -54,14 +54,14 @@ export function EmailCapture({ source }: EmailCaptureProps) {
   if (success) {
     return (
       <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 mt-8">
-        <div className="flex items-center gap-2 text-emerald-400 text-sm font-semibold mb-1">
+        <div className="flex items-center gap-2 text-[var(--color-up)] text-sm font-semibold mb-1">
           <CheckCircle className="w-4 h-4" />
           Digest preferences saved
         </div>
-        <p className="text-zinc-300 text-xs">
+        <p className="text-[var(--text-secondary)] text-xs">
           Delivery depends on the deployment operator&apos;s email-provider and scheduler configuration.
           You can review{' '}
-          <Link href="/subscribe" className="text-emerald-400 hover:underline">
+          <Link href="/subscribe" className="text-[var(--color-up)] hover:underline">
             customise pairs and minimum rule score
           </Link>
           {' '}any time.
@@ -71,12 +71,12 @@ export function EmailCapture({ source }: EmailCaptureProps) {
   }
 
   return (
-    <div className="rounded-xl border border-zinc-700 bg-zinc-900/60 p-5 mt-8">
-      <div className="flex items-center gap-2 text-zinc-100 text-sm font-semibold mb-1">
-        <Mail className="w-4 h-4 text-emerald-400" />
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-5 mt-8">
+      <div className="flex items-center gap-2 text-[var(--foreground)] text-sm font-semibold mb-1">
+        <Mail className="w-4 h-4 text-[var(--color-up)]" />
         Save digest preferences
       </div>
-      <p className="text-zinc-400 text-xs mb-4 leading-relaxed">
+      <p className="text-[var(--text-secondary)] text-xs mb-4 leading-relaxed">
         Choose preferences for rule-generated candidates and recorded outcome summaries. The rule score is not a probability or edge estimate; delivery timing is not guaranteed.
       </p>
       <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2">
@@ -91,24 +91,24 @@ export function EmailCapture({ source }: EmailCaptureProps) {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
           autoComplete="email"
-          className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+          className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
         />
         <button
           type="submit"
           disabled={loading}
-          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-[var(--foreground)] px-4 py-2 text-sm font-semibold text-[var(--background)] transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? 'Saving...' : 'Save preferences'}
         </button>
       </form>
       {error && (
-        <p role="alert" className="mt-2 text-xs text-red-400">
+        <p role="alert" className="mt-2 text-xs text-[var(--color-down)]">
           {error}
         </p>
       )}
-      <p className="mt-2 text-[11px] text-zinc-500">
+      <p className="mt-2 text-xs text-[var(--text-secondary)]">
         No spam, one-click unsubscribe.{' '}
-        <Link href="/subscribe" className="text-emerald-400 hover:underline">
+        <Link href="/subscribe" className="text-[var(--color-up)] hover:underline">
           Customise preferences →
         </Link>
       </p>

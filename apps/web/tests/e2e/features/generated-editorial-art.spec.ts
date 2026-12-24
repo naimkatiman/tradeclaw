@@ -1,39 +1,32 @@
 import { test, expect } from '@playwright/test';
 
-const ART_PAGES = [
-  { path: '/research', testId: 'research-hero-art' },
-  { path: '/open-data', testId: 'open-data-hero-art' },
-  { path: '/methodology', testId: 'methodology-hero-art' },
+const READING_PAGES = ['/research', '/open-data', '/methodology'] as const;
+
+const VIEWPORTS = [
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'mobile', width: 390, height: 844 },
 ] as const;
 
-test.describe('generated editorial artwork', () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
+/** Reading pages open with their finding, never with rendered artwork. */
+for (const viewport of VIEWPORTS) {
+  test.describe(`editorial pages on ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
-  for (const { path, testId } of ART_PAGES) {
-    test(`${path} renders its optimized decorative asset`, async ({ page }) => {
-      await page.goto(path);
+    for (const path of READING_PAGES) {
+      test(`${path} keeps the reading flow free of artwork and inside the screen`, async ({ page }) => {
+        await page.goto(path);
+        const main = page.getByRole('main');
+        await expect(main.getByRole('heading', { level: 1 })).toBeInViewport();
+        await expect(main.locator('img[src*="brand"]')).toHaveCount(0);
 
-      const artwork = page.getByTestId(testId);
-      await expect(artwork).toBeVisible();
-      await expect(artwork).toHaveAttribute('aria-hidden', 'true');
-
-      const image = artwork.locator('img');
-      await expect(image).toHaveCount(1);
-      await expect(image).toHaveAttribute('alt', '');
-      await expect.poll(
-        () => image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0),
-      ).toBe(true);
-    });
-  }
-});
-
-test.describe('generated editorial artwork on mobile', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  for (const { path, testId } of ART_PAGES) {
-    test(`${path} keeps the reading flow image-free`, async ({ page }) => {
-      await page.goto(path);
-      await expect(page.getByTestId(testId)).toBeHidden();
-    });
-  }
-});
+        const size = await page.evaluate(() => ({
+          clientWidth: document.documentElement.clientWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+        }));
+        expect(size.scrollWidth, `${path} must not overflow horizontally`).toBeLessThanOrEqual(
+          size.clientWidth + 1,
+        );
+      });
+    }
+  });
+}

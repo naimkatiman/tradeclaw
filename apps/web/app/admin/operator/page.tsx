@@ -27,18 +27,18 @@ function NavCard({ href, title, body, icon: Icon }: NavCardProps) {
   return (
     <Link
       href={href}
-      className="group flex items-start gap-4 rounded-xl border border-white/[0.06] bg-white/[0.02] p-5 transition-all hover:border-emerald-500/30 hover:bg-white/[0.04]"
+      className="group flex items-start gap-4 rounded-xl border border-[var(--border)] p-5 transition-all hover:border-emerald-500/30 hover:bg-[var(--surface-raised)]"
     >
       <div className="rounded-lg bg-emerald-500/10 p-2.5">
-        <Icon size={20} className="text-emerald-400" />
+        <Icon size={20} className="text-[var(--color-up)]" />
       </div>
       <div className="flex-1">
-        <p className="font-semibold text-white">{title}</p>
-        <p className="mt-1 text-sm text-zinc-400">{body}</p>
+        <p className="font-semibold text-[var(--foreground)]">{title}</p>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">{body}</p>
       </div>
       <ArrowRight
         size={16}
-        className="mt-1 text-zinc-600 transition-colors group-hover:text-emerald-400"
+        className="mt-1 text-[var(--text-secondary)] transition-colors group-hover:text-[var(--color-up)]"
       />
     </Link>
   );
@@ -46,10 +46,10 @@ function NavCard({ href, title, body, icon: Icon }: NavCardProps) {
 
 function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-5">
-      <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">{label}</p>
-      <p className="mt-1 text-2xl font-bold text-white">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-zinc-500">{sub}</p>}
+    <div className="rounded-xl border border-[var(--border)] p-5">
+      <p className="text-xs font-medium text-[var(--text-secondary)]">{label}</p>
+      <p className="mt-1 text-2xl font-semibold text-[var(--foreground)]">{value}</p>
+      {sub && <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{sub}</p>}
     </div>
   );
 }
@@ -60,13 +60,13 @@ function ConnectorBadge({ connector }: { connector: ConnectorStatus }) {
       ? 'bg-emerald-400'
       : connector.status === 'degraded'
         ? 'bg-amber-400'
-        : 'bg-red-400';
+        : 'bg-rose-400';
 
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+    <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2">
       <span className={`h-2 w-2 rounded-full ${dotColor}`} />
-      <span className="text-sm text-zinc-300">{connector.name}</span>
-      <span className="text-xs text-zinc-600">{connector.latencyMs}ms</span>
+      <span className="text-sm text-[var(--text-secondary)]">{connector.name}</span>
+      <span className="text-xs text-[var(--text-secondary)]">{connector.latencyMs}ms</span>
     </div>
   );
 }
@@ -74,11 +74,11 @@ function ConnectorBadge({ connector }: { connector: ConnectorStatus }) {
 function recBadgeColor(type: Recommendation['type']): string {
   switch (type) {
     case 'warning':
-      return 'border-amber-500/30 bg-amber-500/10 text-amber-400';
+      return 'border-amber-500/30 bg-amber-500/10 text-[var(--warn)]';
     case 'info':
-      return 'border-blue-500/30 bg-blue-500/10 text-blue-400';
+      return 'border-[var(--border-strong)] bg-[var(--surface-raised)] text-[var(--foreground)]';
     case 'success':
-      return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400';
+      return 'border-emerald-500/30 bg-emerald-500/10 text-[var(--color-up)]';
   }
 }
 
@@ -120,10 +120,10 @@ export default async function OperatorIndexPage() {
   const topRecs = recommendations.slice(0, 3);
 
   return (
-    <main className="min-h-screen bg-[#050505] px-4 py-10">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-10">
       <div className="mx-auto max-w-4xl">
-        <h1 className="text-2xl font-bold text-white">AI Operator</h1>
-        <p className="mt-1 text-sm text-zinc-400">
+        <h1 className="text-2xl font-semibold text-[var(--foreground)]">AI Operator</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
           Command center for operator memory, tools, connectors, and signal insights.
         </p>
 
@@ -178,7 +178,7 @@ export default async function OperatorIndexPage() {
         {/* Recommendations feed */}
         {topRecs.length > 0 && (
           <div className="mt-8">
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">
+            <h2 className="mb-3 text-sm font-semibold text-[var(--text-secondary)]">
               Recommendations
             </h2>
             <div className="flex flex-col gap-2">

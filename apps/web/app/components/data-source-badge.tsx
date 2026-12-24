@@ -16,39 +16,6 @@ interface DataSourceBadgeProps {
   source: DataSource;
 }
 
-const SOURCE_CONFIG: Record<DataSource, { color: string; border: string; bg: string }> = {
-  Binance: {
-    color: '#f59e0b',
-    border: 'rgba(245,158,11,0.3)',
-    bg: 'rgba(245,158,11,0.1)',
-  },
-  Swissquote: {
-    color: '#06b6d4',
-    border: 'rgba(6,182,212,0.3)',
-    bg: 'rgba(6,182,212,0.1)',
-  },
-  Stooq: {
-    color: '#10b981',
-    border: 'rgba(16,185,129,0.3)',
-    bg: 'rgba(16,185,129,0.1)',
-  },
-  TradingView: {
-    color: '#2962ff',
-    border: 'rgba(41,98,255,0.3)',
-    bg: 'rgba(41,98,255,0.1)',
-  },
-  CoinGecko: {
-    color: '#34d399',
-    border: 'rgba(52,211,153,0.3)',
-    bg: 'rgba(52,211,153,0.1)',
-  },
-  'TA Engine': {
-    color: '#60a5fa',
-    border: 'rgba(96,165,250,0.3)',
-    bg: 'rgba(96,165,250,0.1)',
-  },
-};
-
 /** Derive the expected provider lane from a trading symbol string. */
 export function getDataSource(symbol: string): DataSource {
   const s = symbol.toUpperCase();
@@ -68,20 +35,13 @@ export function getDataSource(symbol: string): DataSource {
 export function DataSourceBadge({ source }: DataSourceBadgeProps) {
   const { locale } = useLocale();
   const copy = getDashboardEvidenceTranslations(locale).dataSource;
-  const cfg = SOURCE_CONFIG[source];
   const tooltip = formatMessage(copy.tooltip, { source });
   return (
     <span
-      className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded font-mono leading-none select-none"
-      style={{ color: cfg.color, background: cfg.bg, border: `1px solid ${cfg.border}` }}
+      className="text-xs text-[var(--text-secondary)]"
       title={tooltip}
       aria-label={tooltip}
     >
-      <span
-        aria-hidden="true"
-        className="h-1 w-1 rounded-full shrink-0"
-        style={{ background: cfg.color }}
-      />
       <bdi dir="ltr">{source}</bdi>
     </span>
   );
