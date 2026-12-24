@@ -8,7 +8,13 @@ jest.mock('../data-providers/market-data-hub', () => ({
   isHubEnabled: jest.fn().mockReturnValue(false),
 }));
 
-import { getOHLCV, trimClosedCandles, type OHLCV } from '../ohlcv';
+jest.mock('../data-providers/yahoo-forex', () => ({
+  fetchYahooForexDaily: jest.fn().mockResolvedValue([]),
+}));
+
+import { fetchHubCandles, isHubEnabled } from '../data-providers/market-data-hub';
+import { fetchYahooForexDaily } from '../data-providers/yahoo-forex';
+import { getOHLCV, getPriceHistory, trimClosedCandles, type OHLCV } from '../ohlcv';
 
 const makeCandle = (timestamp: number): OHLCV => ({
   timestamp,
@@ -101,5 +107,78 @@ describe('getOHLCV provider failure', () => {
       candles: [],
       source: 'unavailable',
     });
+  });
+});
+
+describe('getPriceHistory', () => {
+  const DAY = 86_400_000;
+  const hub = fetchHubCandles as jest.Mock;
+  const yahoo = fetchYahooForexDaily as jest.Mock;
+  const realFetch = global.fetch;
+  const fetchMock = jest.fn();
+  const days = (count: number) =>
+    Array.from({ length: count }, (_, i) => makeCandle(Date.now() - (count + 1 - i) * DAY));
+  const klines = (count: number) => days(count).map((c) => [c.timestamp, '100', '110', '90', '105', '1000']);
+
+  beforeEach(() => {
+    (isHubEnabled as jest.Mock).mockReturnValue(true);
+    hub.mockReset().mockResolvedValue([]);
+    yahoo.mockReset().mockResolvedValue([]);
+    fetchMock.mockReset().mockResolvedValue({ ok: false });
+    global.fetch = fetchMock as unknown as typeof fetch;
+  });
+  afterAll(() => {
+    (isHubEnabled as jest.Mock).mockReturnValue(false);
+    global.fetch = realFetch;
+  });
+
+  it('gives daily crypto a full history from the public Binance host', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => klines(299) });
+
+    const result = await getPriceHistory('BTCUSD', 'D1');
+    expect(result.source).toBe('binance');
+    expect(result.candles).toHaveLength(299);
+    expect(fetchMock.mock.calls[0][0]).toContain(
+      'https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d',
+    );
+  });
+
+  it('drops the day that is still forming', async () => {
+    yahoo.mockResolvedValue([...days(120), makeCandle(Date.now() - 3_600_000)]);
+    expect((await getPriceHistory('USDCHF', 'D1')).candles).toHaveLength(120);
+  });
+
+  it('falls back to the hub history when Binance does not answer', async () => {
+    hub.mockResolvedValue(days(39));
+    const result = await getPriceHistory('ETHUSD', 'D1');
+    expect(result.source).toBe('market-data-hub');
+    expect(result.candles).toHaveLength(39);
+  });
+
+  it('takes daily forex from Yahoo and labels it', async () => {
+    yahoo.mockResolvedValue(days(250));
+    const result = await getPriceHistory('EURUSD', 'D1');
+    expect(result.source).toBe('yahoo');
+    expect(result.candles).toHaveLength(250);
+  });
+
+  it('leaves daily gold unavailable', async () => {
+    await expect(getPriceHistory('XAUUSD', 'D1')).resolves.toEqual({ candles: [], source: 'unavailable' });
+  });
+
+  it('uses the usual providers for every other timeframe', async () => {
+    hub.mockResolvedValue(days(60));
+    expect((await getPriceHistory('GBPUSD', 'H4')).source).toBe('market-data-hub');
+    expect(yahoo).not.toHaveBeenCalled();
+  });
+
+  it('does not lengthen the daily candles that signals are built from', async () => {
+    yahoo.mockResolvedValue(days(250));
+    expect((await getPriceHistory('AUDUSD', 'D1')).candles).toHaveLength(250);
+    await expect(getOHLCV('AUDUSD', 'D1')).resolves.toEqual({ candles: [], source: 'unavailable' });
+
+    hub.mockResolvedValue(days(39));
+    await getOHLCV('SOLUSD', 'D1');
+    expect(fetchMock.mock.calls.every(([url]) => !String(url).includes('binance.vision'))).toBe(true);
   });
 });

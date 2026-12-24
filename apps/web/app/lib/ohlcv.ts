@@ -15,10 +15,12 @@
 
 import { fetchStooqOHLCV, isStooqSymbol } from './data-providers';
 import { fetchHubCandles, isHubEnabled } from './data-providers/market-data-hub';
+import { fetchYahooForexDaily } from './data-providers/yahoo-forex';
 
 export type OHLCVSource =
   | 'market-data-hub'
   | 'binance'
+  | 'yahoo'
   | 'stooq'
   | 'kraken'
   | 'cryptocompare'
@@ -134,12 +136,16 @@ export function trimClosedCandles(candles: OHLCV[], timeframe: string, now = Dat
 /**
  * Fetch OHLCV from Binance public API
  */
-async function fetchBinanceOHLCV(symbol: string, timeframe: string): Promise<OHLCV[]> {
+async function fetchBinanceOHLCV(
+  symbol: string,
+  timeframe: string,
+  host = 'https://api.binance.com',
+): Promise<OHLCV[]> {
   const binanceSymbol = BINANCE_SYMBOLS[symbol];
   const interval = BINANCE_INTERVALS[timeframe];
   if (!binanceSymbol || !interval) return [];
 
-  const url = `https://api.binance.com/api/v3/klines?symbol=${binanceSymbol}&interval=${interval}&limit=300`;
+  const url = `${host}/api/v3/klines?symbol=${binanceSymbol}&interval=${interval}&limit=300`;
   
   const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!res.ok) return [];
@@ -288,6 +294,48 @@ export async function getOHLCV(
   }
 
   return { candles, source };
+}
+
+/** Binance's public market-data host. api.binance.com refuses some cloud regions. */
+const BINANCE_PUBLIC_DATA_HOST = 'https://data-api.binance.vision';
+const MIN_DAILY_HISTORY = 100;
+
+/**
+ * Candles for looking back: backtests and strategy previews.
+ *
+ * Same as getOHLCV, except that D1 asks Binance (crypto) or Yahoo (spot forex)
+ * first, because the hub keeps only 40 days of daily candles. Gold and silver
+ * stay as they are: Yahoo has futures for them, not spot.
+ *
+ * Signals must keep using getOHLCV. With 100+ daily candles they would start
+ * publishing D1 rows and change multi-timeframe agreement, and with it the
+ * public record and execution. That is its own decision, not a side effect.
+ */
+export async function getPriceHistory(
+  symbol: string,
+  timeframe: string,
+): Promise<{ candles: OHLCV[]; source: OHLCVSource }> {
+  if (timeframe === 'D1') {
+    const cacheKey = `history:${getCacheKey(symbol, timeframe)}`;
+    const cached = getFromCache(cacheKey);
+    if (cached) return { candles: cached.data, source: cached.source };
+
+    try {
+      const source: OHLCVSource = BINANCE_SYMBOLS[symbol] ? 'binance' : 'yahoo';
+      const fetched = source === 'binance'
+        ? await fetchBinanceOHLCV(symbol, timeframe, BINANCE_PUBLIC_DATA_HOST)
+        : await fetchYahooForexDaily(symbol);
+      const candles = trimClosedCandles(fetched, timeframe);
+      if (candles.length >= MIN_DAILY_HISTORY) {
+        setCache(cacheKey, candles, source);
+        return { candles, source };
+      }
+    } catch {
+      /* fall through to the usual providers */
+    }
+  }
+
+  return getOHLCV(symbol, timeframe);
 }
 
 /**

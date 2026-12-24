@@ -242,6 +242,7 @@ function DataSourceBadge({ source }: { source: string }) {
     binance: 'Binance',
     swissquote: 'Swissquote',
     'market-data-hub': 'Market data hub',
+    yahoo: 'Yahoo Finance',
     stooq: 'Stooq',
     tradingview: 'TradingView',
     synthetic: 'Synthetic',
@@ -570,7 +571,7 @@ export default function BacktestPage() {
             {!singleResult && !running && !error && (
               <div className="lab-plate px-5 py-16 text-center">
                 <p className="text-lg font-semibold">Configure and run a backtest</p>
-                <p className="mt-1 text-[var(--text-secondary)]">Uses real OHLCV data from Binance and Stooq</p>
+                <p className="mt-1 text-[var(--text-secondary)]">Uses real OHLCV data from the market data hub, Binance, Yahoo Finance or Stooq</p>
               </div>
             )}
 
@@ -587,7 +588,7 @@ export default function BacktestPage() {
             {running && (
               <div className="lab-plate px-5 py-16 text-center" role="status">
                 <p className="text-base">Fetching real OHLCV data for {params.symbol} {params.timeframe}...</p>
-                <p className="mt-1 text-[var(--text-secondary)]">Connecting to Binance / Stooq</p>
+                <p className="mt-1 text-[var(--text-secondary)]">Asking the market data sources</p>
               </div>
             )}
 

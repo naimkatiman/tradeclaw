@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOHLCV } from '../../lib/ohlcv';
+import { getPriceHistory } from '../../lib/ohlcv';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const { candles, source } = await getOHLCV(symbol, timeframe);
+    const { candles, source } = await getPriceHistory(symbol, timeframe);
 
     if (source === 'synthetic' || candles.length === 0) {
       return NextResponse.json(
