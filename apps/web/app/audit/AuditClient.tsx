@@ -428,7 +428,9 @@ export default function AuditClient() {
       )}
       {stage === 'fetching' && (
         <p className="mb-6 text-base tabular-nums" aria-live="polite">
-          Downloading prices: {progress.done} of {progress.total} calls
+          {progress.total > 0 && progress.done === progress.total
+            ? 'Comparing the calls with random entries in the same markets'
+            : `Downloading prices: ${progress.done} of ${progress.total} calls`}
           {waiting ? '. Waiting for the request limit to reset. This can take a few minutes, and no call is skipped.' : ''}
         </p>
       )}
