@@ -76,7 +76,7 @@ export default function StarHistoryClient() {
   if (!loaded) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[var(--background)]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+        <p role="status" className="text-base text-[var(--text-secondary)]">Loading…</p>
       </main>
     );
   }

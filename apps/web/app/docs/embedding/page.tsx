@@ -14,9 +14,9 @@ export default function EmbeddingPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-emerald-400 font-medium mb-2">Integrations</p>
-        <h1 className="text-4xl font-bold text-white tracking-tight mb-4">Embedding</h1>
-        <p className="text-lg text-zinc-400 leading-relaxed">
+        <p className="mb-1 text-[var(--text-secondary)]">Integrations</p>
+        <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Embedding</h1>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           Embed live signal widgets on any website with a single line of HTML.
           Widgets refresh every 60 seconds, support dark and light themes, and
           require no API key for public pairs.
@@ -25,7 +25,7 @@ export default function EmbeddingPage() {
 
       {/* Widget preview info */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Widget Overview</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Widget Overview</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           {[
             { label: 'Default size', value: '320 × 420 px' },
@@ -33,26 +33,26 @@ export default function EmbeddingPage() {
             { label: 'Themes', value: 'dark · light' },
             { label: 'Auth required', value: 'None (public)' },
           ].map(stat => (
-            <div key={stat.label} className="p-4 rounded-xl border border-white/5 bg-white/[0.02] text-center">
-              <p className="text-lg font-bold font-mono text-emerald-400">{stat.value}</p>
-              <p className="text-xs text-zinc-500 mt-1">{stat.label}</p>
+            <div key={stat.label} className="p-4 rounded-xl border border-[var(--border)] text-center">
+              <p className="text-lg font-semibold font-mono text-[var(--foreground)]">{stat.value}</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">{stat.label}</p>
             </div>
           ))}
         </div>
-        <p className="text-zinc-400 leading-relaxed">
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           Each widget displays the current signal direction, confidence score, entry price,
           TP1/TP2/TP3, and stop loss for a single trading pair. Click-through links to the
-          full TradeClaw dashboard can be toggled via the <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">data-link</code> attribute.
+          full TradeClaw dashboard can be toggled via the <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">data-link</code> attribute.
         </p>
       </section>
 
       {/* Supported pairs */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Supported Pairs</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Supported Pairs</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {['XAUUSD', 'XAGUSD', 'USOIL', 'BTCUSD', 'ETHUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'USDCHF', 'GBPJPY'].map(pair => (
-            <div key={pair} className="p-2.5 rounded-lg border border-white/5 bg-white/[0.02] text-center">
-              <p className="text-sm font-mono font-medium text-zinc-200">{pair}</p>
+            <div key={pair} className="p-2.5 rounded-lg border border-[var(--border)] text-center">
+              <p className="text-sm font-mono font-medium text-[var(--foreground)]">{pair}</p>
             </div>
           ))}
         </div>
@@ -60,10 +60,10 @@ export default function EmbeddingPage() {
 
       {/* Iframe embed */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">iframe Embed</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
-          The simplest integration. Drop an <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">&lt;iframe&gt;</code> pointing
-          to <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">/embed/[pair]</code> anywhere in your HTML.
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">iframe Embed</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
+          The simplest integration. Drop an <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">&lt;iframe&gt;</code> pointing
+          to <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">/embed/[pair]</code> anywhere in your HTML.
         </p>
         <CodeBlock
           language="html"
@@ -88,8 +88,8 @@ export default function EmbeddingPage() {
   title="BTCUSD Signal Widget"
 ></iframe>`}
         />
-        <div className="mt-4 rounded-xl border border-white/5 bg-white/[0.02] p-4">
-          <p className="text-sm font-medium text-zinc-300 mb-2">URL Parameters</p>
+        <div className="mt-4 rounded-xl border border-[var(--border)] p-4">
+          <p className="text-sm font-medium text-[var(--text-secondary)] mb-2">URL Parameters</p>
           <div className="space-y-1.5">
             {[
               { param: 'theme', desc: 'dark (default) or light' },
@@ -98,8 +98,8 @@ export default function EmbeddingPage() {
               { param: 'link', desc: 'Set to 0 to disable click-through links' },
             ].map(p => (
               <div key={p.param} className="flex gap-3">
-                <code className="text-xs font-mono text-emerald-400 w-16 shrink-0">{p.param}</code>
-                <p className="text-xs text-zinc-500">{p.desc}</p>
+                <code className="text-xs font-mono text-[var(--foreground)] w-16 shrink-0">{p.param}</code>
+                <p className="text-xs text-[var(--text-secondary)]">{p.desc}</p>
               </div>
             ))}
           </div>
@@ -108,11 +108,11 @@ export default function EmbeddingPage() {
 
       {/* Script tag */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Script Tag Embed</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Script Tag Embed</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           The script tag approach renders the widget inline without creating an iframe.
           It injects a shadow DOM so TradeClaw styles do not leak into your page.
-          Configure via <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">data-*</code> attributes on the container element.
+          Configure via <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">data-*</code> attributes on the container element.
         </p>
         <CodeBlock
           language="html"
@@ -148,39 +148,39 @@ export default function EmbeddingPage() {
 
       {/* Themes */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Themes</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Themes</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-5 rounded-xl border border-white/5 bg-zinc-900">
-            <p className="text-xs text-zinc-500 uppercase tracking-wide mb-3 font-medium">Dark Theme</p>
+          <div className="p-5 rounded-xl border border-[var(--border)] bg-[var(--bg-card)]">
+            <p className="text-xs text-[var(--text-secondary)] mb-3 font-medium">Dark Theme</p>
             <div className="space-y-1.5">
               <div className="flex justify-between text-sm">
-                <span className="text-zinc-400">Background</span>
-                <span className="font-mono text-zinc-300">#18181b</span>
+                <span className="text-[var(--text-secondary)]">Background</span>
+                <span className="font-mono text-[var(--text-secondary)]">#18181b</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-zinc-400">Border</span>
-                <span className="font-mono text-zinc-300">white/6</span>
+                <span className="text-[var(--text-secondary)]">Border</span>
+                <span className="font-mono text-[var(--text-secondary)]">white/6</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-zinc-400">Accent</span>
-                <span className="font-mono text-emerald-400">#10b981</span>
+                <span className="text-[var(--text-secondary)]">Accent</span>
+                <span className="font-mono text-[var(--foreground)]">#10b981</span>
               </div>
             </div>
           </div>
           <div className="p-5 rounded-xl border border-zinc-200 bg-white">
-            <p className="text-xs text-zinc-400 uppercase tracking-wide mb-3 font-medium">Light Theme</p>
+            <p className="text-xs text-zinc-600 mb-3 font-medium">Light Theme</p>
             <div className="space-y-1.5">
               <div className="flex justify-between text-sm">
-                <span className="text-zinc-500">Background</span>
-                <span className="font-mono text-zinc-700">#ffffff</span>
+                <span className="text-zinc-600">Background</span>
+                <span className="font-mono text-zinc-600">#ffffff</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-zinc-500">Border</span>
-                <span className="font-mono text-zinc-700">zinc-200</span>
+                <span className="text-zinc-600">Border</span>
+                <span className="font-mono text-zinc-600">zinc-200</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-zinc-500">Accent</span>
-                <span className="font-mono text-emerald-600">#059669</span>
+                <span className="text-zinc-600">Accent</span>
+                <span className="font-mono text-zinc-900">#059669</span>
               </div>
             </div>
           </div>
@@ -189,8 +189,8 @@ export default function EmbeddingPage() {
 
       {/* React wrapper */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">React Component Wrapper</h2>
-        <p className="text-zinc-400 mb-5 leading-relaxed">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">React Component Wrapper</h2>
+        <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">
           For React applications, wrap the iframe in a typed component so you get
           IntelliSense on the props and a consistent rendering pattern.
         </p>

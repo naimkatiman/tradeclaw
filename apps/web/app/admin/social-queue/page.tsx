@@ -14,10 +14,10 @@ interface Post {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: 'bg-zinc-900/40 text-zinc-400',
-  approved: 'bg-emerald-900/40 text-emerald-400',
-  posted: 'bg-blue-900/40 text-blue-400',
-  rejected: 'bg-red-900/40 text-red-400',
+  pending: 'bg-[var(--bg-card)] text-[var(--text-secondary)]',
+  approved: 'bg-emerald-900/40 text-[var(--color-up)]',
+  posted: 'bg-blue-900/40 text-[var(--foreground)]',
+  rejected: 'bg-rose-900/40 text-[var(--color-down)]',
 };
 
 export default function SocialQueuePage() {
@@ -60,62 +60,62 @@ export default function SocialQueuePage() {
 
   return (
     <main className="mx-auto max-w-6xl p-6">
-      <h1 className="mb-6 text-2xl font-bold">Social Post Queue</h1>
+      <h1 className="mb-6 text-2xl font-semibold">Social Post Queue</h1>
 
       {/* Filter */}
-      <div className="mb-6 flex gap-2">
+      <div className="mb-6 flex flex-wrap gap-2">
         {['', 'pending', 'approved', 'posted', 'rejected'].map((s) => (
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`rounded px-3 py-1 text-sm ${filter === s ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}`}
+            className={`rounded px-3 py-1 text-sm ${filter === s ? 'bg-[var(--foreground)] text-[var(--background)]' : 'bg-[var(--surface-raised)] text-[var(--text-secondary)] hover:bg-[var(--surface-raised)]'}`}
           >
             {s || 'All Actionable'}
           </button>
         ))}
       </div>
 
-      {loading && <p className="text-zinc-500">Loading...</p>}
+      {loading && <p className="text-[var(--text-secondary)]">Loading...</p>}
 
       <div className="space-y-4">
         {posts.map((post) => (
-          <div key={post.id} className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4">
+          <div key={post.id} className="rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-4">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <span className={`rounded px-2 py-0.5 text-xs font-medium ${STATUS_COLORS[post.status] ?? ''}`}>
                   {post.status}
                 </span>
-                <span className="text-xs text-zinc-500">{post.kind}</span>
-                <span className="text-xs text-zinc-600">{new Date(post.createdAt).toLocaleString()}</span>
+                <span className="text-xs text-[var(--text-secondary)]">{post.kind}</span>
+                <span className="text-xs text-[var(--text-secondary)]">{new Date(post.createdAt).toLocaleString()}</span>
               </div>
               <div className="flex gap-2">
                 {post.status === 'pending' && (
                   <>
                     <button
                       onClick={() => doAction('approve', post.id)}
-                      className="rounded bg-emerald-700 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-600"
+                      className="rounded bg-[var(--foreground)] px-3 py-1 text-xs font-medium text-[var(--background)] hover:opacity-90"
                     >
                       Approve
                     </button>
                     <button
                       onClick={() => doAction('reject', post.id)}
-                      className="rounded bg-red-800 px-3 py-1 text-xs font-medium text-white hover:bg-red-700"
+                      className="rounded bg-rose-800 px-3 py-1 text-xs font-medium text-white hover:bg-rose-700"
                     >
                       Reject
                     </button>
                   </>
                 )}
                 {post.postUrl && (
-                  <a href={post.postUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">
+                  <a href={post.postUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--foreground)] underline">
                     View Post
                   </a>
                 )}
               </div>
             </div>
-            <pre className="whitespace-pre-wrap rounded bg-black/40 p-3 text-sm text-zinc-300">{post.copy}</pre>
+            <pre className="whitespace-pre-wrap rounded bg-[var(--surface-inset)] p-3 text-sm text-[var(--text-secondary)]">{post.copy}</pre>
             {post.imageUrl && (
               <div className="mt-2">
-                <a href={post.imageUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-zinc-500 underline">
+                <a href={post.imageUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--text-secondary)] underline">
                   Preview OG Image
                 </a>
               </div>
@@ -123,7 +123,7 @@ export default function SocialQueuePage() {
           </div>
         ))}
         {!loading && posts.length === 0 && (
-          <p className="text-center text-zinc-600">No posts in queue</p>
+          <p className="text-center text-[var(--text-secondary)]">No posts in queue</p>
         )}
       </div>
     </main>

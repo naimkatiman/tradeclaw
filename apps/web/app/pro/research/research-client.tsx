@@ -76,25 +76,25 @@ function formatTime(iso: string): string {
 }
 
 function verdictColor(action: string): string {
-  if (action === 'BUY') return 'text-emerald-400';
-  if (action === 'SELL') return 'text-red-400';
-  return 'text-zinc-400';
+  if (action === 'BUY') return 'text-[var(--color-up)]';
+  if (action === 'SELL') return 'text-[var(--color-down)]';
+  return 'text-[var(--text-secondary)]';
 }
 
 function verdictBg(action: string): string {
   if (action === 'BUY') return 'bg-emerald-500/10 border-emerald-500/20';
-  if (action === 'SELL') return 'bg-red-500/10 border-red-500/20';
-  return 'bg-zinc-500/10 border-zinc-500/20';
+  if (action === 'SELL') return 'bg-rose-500/10 border-rose-500/20';
+  return 'bg-zinc-500/10 border-[var(--border)]';
 }
 
 function statusColor(status: ResearchJob['status']): string {
   switch (status) {
     case 'complete':
-      return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+      return 'bg-emerald-500/10 text-[var(--color-up)] border-emerald-500/20';
     case 'failed':
-      return 'bg-red-500/10 text-red-400 border-red-500/20';
+      return 'bg-rose-500/10 text-[var(--color-down)] border-rose-500/20';
     default:
-      return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+      return 'bg-amber-500/10 text-[var(--warn)] border-amber-500/20';
   }
 }
 
@@ -171,29 +171,29 @@ export function ResearchClient() {
   );
 
   return (
-    <div className="min-h-screen bg-[#050505] px-4 py-8">
+    <div className="min-h-screen bg-[var(--background)] px-4 py-8">
       <div className="mx-auto max-w-4xl">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-white">AI Research Pipeline</h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <h1 className="text-2xl font-semibold text-[var(--foreground)]">AI Research Pipeline</h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Staged output from the configured TradingAgents bridge. Source links and model scores are
             bridge-supplied; reports are not broker orders, fills, or verified investment advice.
           </p>
         </div>
 
         {/* Research Request Form */}
-        <div className="mb-8 rounded-xl border border-white/[0.06] bg-white/[0.02] p-6">
-          <h2 className="mb-4 text-sm font-medium uppercase tracking-wider text-zinc-400">
+        <div className="mb-8 rounded-xl border border-[var(--border)] p-6">
+          <h2 className="mb-4 text-sm font-medium text-[var(--text-secondary)]">
             New Research
           </h2>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
             <div className="flex-1">
-              <label className="mb-1.5 block text-xs text-zinc-500">Symbol</label>
+              <label className="mb-1.5 block text-xs text-[var(--text-secondary)]">Symbol</label>
               <select
                 value={symbol}
                 onChange={(e) => setSymbol(e.target.value)}
-                className="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white outline-none focus:border-emerald-500/40"
+                className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-emerald-500/40"
               >
                 {SYMBOLS.map((s) => (
                   <option key={s} value={s}>
@@ -203,11 +203,11 @@ export function ResearchClient() {
               </select>
             </div>
             <div className="flex-1">
-              <label className="mb-1.5 block text-xs text-zinc-500">Timeframe</label>
+              <label className="mb-1.5 block text-xs text-[var(--text-secondary)]">Timeframe</label>
               <select
                 value={timeframe}
                 onChange={(e) => setTimeframe(e.target.value)}
-                className="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white outline-none focus:border-emerald-500/40"
+                className="w-full rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-emerald-500/40"
               >
                 {TIMEFRAMES.map((tf) => (
                   <option key={tf} value={tf}>
@@ -219,7 +219,7 @@ export function ResearchClient() {
             <button
               onClick={handleSubmit}
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-[var(--foreground)] px-5 py-2 text-sm font-medium text-[var(--background)] transition-colors hover:opacity-90 disabled:opacity-50"
             >
               {submitting ? (
                 <Loader2 size={14} className="animate-spin" />
@@ -234,7 +234,7 @@ export function ResearchClient() {
         {/* Active Jobs */}
         {activeJobs.length > 0 && (
           <div className="mb-8">
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-zinc-400">
+            <h2 className="mb-3 text-sm font-medium text-[var(--text-secondary)]">
               In Progress
             </h2>
             <div className="space-y-3">
@@ -248,7 +248,7 @@ export function ResearchClient() {
         {/* Completed Reports */}
         {completedJobs.length > 0 && (
           <div>
-            <h2 className="mb-3 text-sm font-medium uppercase tracking-wider text-zinc-400">
+            <h2 className="mb-3 text-sm font-medium text-[var(--text-secondary)]">
               Completed Reports
             </h2>
             <div className="space-y-3">
@@ -268,9 +268,9 @@ export function ResearchClient() {
 
         {/* Empty state */}
         {jobs.length === 0 && (
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-12 text-center">
-            <Brain size={32} className="mx-auto mb-3 text-zinc-600" />
-            <p className="text-sm text-zinc-500">
+          <div className="rounded-xl border border-[var(--border)] p-12 text-center">
+            <Brain size={32} className="mx-auto mb-3 text-[var(--text-secondary)]" />
+            <p className="text-sm text-[var(--text-secondary)]">
               No research jobs yet. Select a symbol and run your first analysis.
             </p>
           </div>
@@ -287,17 +287,17 @@ function ActiveJobCard({ job }: { job: ResearchJob }) {
   const currentIdx = steps.indexOf(job.status);
 
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+    <div className="rounded-xl border border-[var(--border)] p-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Loader2 size={16} className="animate-spin text-amber-400" />
-          <span className="text-sm font-medium text-white">
+          <Loader2 size={16} className="animate-spin text-[var(--warn)]" />
+          <span className="text-sm font-medium text-[var(--foreground)]">
             {job.request.symbol}
           </span>
-          <span className="text-xs text-zinc-500">{job.request.timeframe}</span>
+          <span className="text-xs text-[var(--text-secondary)]">{job.request.timeframe}</span>
         </div>
         <span
-          className={`rounded-full border px-2.5 py-0.5 text-xs ${statusColor(job.status)}`}
+          className={`rounded border px-2.5 py-0.5 text-xs ${statusColor(job.status)}`}
         >
           {STATUS_LABELS[job.status]}
         </span>
@@ -309,20 +309,20 @@ function ActiveJobCard({ job }: { job: ResearchJob }) {
           <div
             key={step}
             className={`h-1 flex-1 rounded-full ${
-              i <= currentIdx ? 'bg-amber-400' : 'bg-white/[0.06]'
+              i <= currentIdx ? 'bg-amber-400' : 'bg-[var(--surface-raised)]'
             }`}
           />
         ))}
       </div>
 
-      <div className="mt-2 flex items-center gap-4 text-xs text-zinc-500">
+      <div className="mt-2 flex items-center gap-4 text-xs text-[var(--text-secondary)]">
         {steps.map((step, i) => {
           const Icon = i === 0 ? Search : i === 1 ? Shield : i === 2 ? Briefcase : CheckCircle;
           return (
             <div
               key={step}
               className={`flex items-center gap-1 ${
-                i <= currentIdx ? 'text-amber-400' : ''
+                i <= currentIdx ? 'text-[var(--warn)]' : ''
               }`}
             >
               <Icon size={10} />
@@ -347,7 +347,7 @@ function CompletedJobCard({
   const failed = job.status === 'failed';
 
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02]">
+    <div className="rounded-xl border border-[var(--border)]">
       {/* Header — clickable */}
       <button
         onClick={onToggle}
@@ -355,47 +355,47 @@ function CompletedJobCard({
       >
         <div className="flex items-center gap-3">
           {failed ? (
-            <XCircle size={16} className="text-red-400" />
+            <XCircle size={16} className="text-[var(--color-down)]" />
           ) : (
-            <CheckCircle size={16} className="text-emerald-400" />
+            <CheckCircle size={16} className="text-[var(--color-up)]" />
           )}
-          <span className="text-sm font-medium text-white">
+          <span className="text-sm font-medium text-[var(--foreground)]">
             {job.request.symbol}
           </span>
-          <span className="text-xs text-zinc-500">{job.request.timeframe}</span>
+          <span className="text-xs text-[var(--text-secondary)]">{job.request.timeframe}</span>
 
           {!failed && job.finalVerdict && (
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${verdictBg(job.finalVerdict.action)} ${verdictColor(job.finalVerdict.action)}`}
+              className={`rounded border px-2.5 py-0.5 text-xs font-medium ${verdictBg(job.finalVerdict.action)} ${verdictColor(job.finalVerdict.action)}`}
             >
               {job.finalVerdict.action}
             </span>
           )}
 
           {!failed && job.finalVerdict?.confidence !== undefined && (
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-[var(--text-secondary)]">
               {job.finalVerdict.confidence}/100 stored score
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs text-zinc-600">
+          <span className="text-xs text-[var(--text-secondary)]">
             {formatTime(job.createdAt)}
           </span>
           {expanded ? (
-            <ChevronUp size={14} className="text-zinc-500" />
+            <ChevronUp size={14} className="text-[var(--text-secondary)]" />
           ) : (
-            <ChevronDown size={14} className="text-zinc-500" />
+            <ChevronDown size={14} className="text-[var(--text-secondary)]" />
           )}
         </div>
       </button>
 
       {/* Expanded detail */}
       {expanded && (
-        <div className="border-t border-white/[0.06] px-4 pb-4 pt-4">
+        <div className="border-t border-[var(--border)] px-4 pb-4 pt-4">
           {failed && (
-            <div className="rounded-lg bg-red-500/10 p-3 text-sm text-red-400">
+            <div className="rounded-lg bg-rose-500/10 p-3 text-sm text-[var(--color-down)]">
               Research pipeline failed. Try again.
             </div>
           )}
@@ -408,17 +408,17 @@ function CompletedJobCard({
               >
                 <div className="flex items-baseline justify-between">
                   <span
-                    className={`text-lg font-bold ${verdictColor(job.finalVerdict.action)}`}
+                    className={`text-lg font-semibold ${verdictColor(job.finalVerdict.action)}`}
                   >
                     {job.finalVerdict.action}
                   </span>
                   {job.finalVerdict.sizing && (
-                    <span className="text-xs text-zinc-400">
+                    <span className="text-xs text-[var(--text-secondary)]">
                       Size: {job.finalVerdict.sizing}
                     </span>
                   )}
                 </div>
-                <p className="mt-2 text-sm text-zinc-300">
+                <p className="mt-2 text-sm text-[var(--text-secondary)]">
                   {job.finalVerdict.reasoning}
                 </p>
               </div>
@@ -430,25 +430,25 @@ function CompletedJobCard({
                   return (
                     <div key={i} className="flex gap-3">
                       <div className="flex flex-col items-center">
-                        <div className="rounded-lg bg-white/[0.04] p-1.5">
-                          <Icon size={14} className="text-zinc-400" />
+                        <div className="rounded-lg p-1.5">
+                          <Icon size={14} className="text-[var(--text-secondary)]" />
                         </div>
                         {i < job.analyses.length - 1 && (
-                          <div className="my-1 h-full w-px bg-white/[0.06]" />
+                          <div className="my-1 h-full w-px bg-[var(--surface-raised)]" />
                         )}
                       </div>
                       <div className="flex-1 pb-3">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-medium text-zinc-300">
+                          <span className="text-xs font-medium text-[var(--text-secondary)]">
                             {ROLE_LABELS[analysis.role] ?? analysis.role}
                           </span>
                           {analysis.confidence !== undefined && (
-                            <span className="text-xs text-zinc-600">
+                            <span className="text-xs text-[var(--text-secondary)]">
                               {analysis.confidence}/100 bridge score
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-xs text-zinc-400">
+                        <p className="mt-1 text-xs text-[var(--text-secondary)]">
                           {analysis.summary}
                         </p>
                         {analysis.signals.length > 0 && (
@@ -456,7 +456,7 @@ function CompletedJobCard({
                             {analysis.signals.map((sig, si) => (
                               <span
                                 key={si}
-                                className="rounded bg-white/[0.04] px-2 py-0.5 text-[10px] text-zinc-500"
+                                className="rounded px-2 py-0.5 text-xs text-[var(--text-secondary)]"
                               >
                                 {sig.indicator}: {sig.value}
                               </span>

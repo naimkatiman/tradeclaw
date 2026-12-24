@@ -17,3 +17,4 @@ export { parsePrice, parseTime } from './numbers.mjs';
 export { demoCandles, demoTelegramExport } from './demo.mjs';
 export { channelFromInput, parseTmePage, mergeTmePages, readPublicChannel } from './tme.mjs';
 export { newLedger, readLedger, updateLedger, describeLevels, messageIdOf, LEDGER_VERSION } from './watch.mjs';
+export { randomEntries, randomSentence } from './random.mjs';

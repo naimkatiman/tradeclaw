@@ -8,14 +8,6 @@ import { formatMessage } from '../lib/product-i18n/format';
 import { getAppShellTranslations } from '../lib/product-i18n/app-shell';
 import { useLocale } from '../app/components/locale-provider';
 
-interface UserMenuProps {
-  /**
-   * Visual density. `compact` matches the rounded-pill marketing navbar;
-   * `default` matches the in-app sticky navbar.
-   */
-  size?: 'compact' | 'default';
-}
-
 function initialsOf(session: ClientSession): string {
   const source = (session.displayName ?? session.email ?? '').trim();
   if (!source) return '?';
@@ -28,7 +20,7 @@ function AvatarImage({ session }: { session: ClientSession }) {
   const [errored, setErrored] = useState(false);
   if (!session.avatarUrl || errored) {
     return (
-      <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-500/15 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20">
+      <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-500/15 text-xs font-semibold text-[var(--color-up)] border border-emerald-500/20">
         {initialsOf(session)}
       </span>
     );
@@ -42,7 +34,7 @@ function AvatarImage({ session }: { session: ClientSession }) {
       height={28}
       referrerPolicy="no-referrer"
       onError={() => setErrored(true)}
-      className="h-7 w-7 rounded-full object-cover border border-white/10"
+      className="h-7 w-7 rounded-full object-cover border border-[var(--border)]"
     />
   );
 }
@@ -56,7 +48,7 @@ function AvatarImage({ session }: { session: ClientSession }) {
  * Used by both the marketing navbar and the in-app PageNavBar so the same
  * "I'm logged in as X" cue follows the user across surfaces.
  */
-export function UserMenu({ size = 'default' }: UserMenuProps) {
+export function UserMenu() {
   const { locale } = useLocale();
   const t = getAppShellTranslations(locale).userMenu;
   const { status, session } = useUserSession();
@@ -74,16 +66,12 @@ export function UserMenu({ size = 'default' }: UserMenuProps) {
 
   if (status === 'loading') {
     // Reserve space — avoids layout shift when the session resolves.
-    return <span className="h-7 w-7 rounded-full bg-white/5 animate-pulse" aria-hidden="true" />;
+    return <span className="h-7 w-7 rounded-full bg-[var(--surface-raised)] animate-pulse" aria-hidden="true" />;
   }
 
   if (status === 'anonymous' || !session) {
-    const cls =
-      size === 'compact'
-        ? 'rounded-full bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25 border border-emerald-500/30 transition-colors'
-        : 'rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25 border border-emerald-500/30 transition-colors';
     return (
-      <Link href="/signin" className={cls} data-testid="user-menu-signin">
+      <Link href="/signin" className="chrome-control flex items-center whitespace-nowrap px-3 max-sm:px-2 font-semibold" data-testid="user-menu-signin">
         {t.signIn}
       </Link>
     );
@@ -110,24 +98,24 @@ export function UserMenu({ size = 'default' }: UserMenuProps) {
         aria-expanded={open}
         aria-label={t.accountMenu}
         data-testid="user-menu-trigger"
-        className="flex items-center gap-2 rounded-full ps-1 pe-2 py-1 hover:bg-white/5 transition-colors"
+        className="flex items-center gap-2 rounded-full min-h-11 ps-1 pe-2 hover:bg-[var(--surface-raised)] transition-colors"
       >
         <AvatarImage session={session} />
-        <ChevronDown className={`w-3 h-3 text-zinc-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-3 h-3 text-[var(--text-secondary)] transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute top-full end-0 mt-2 w-60 rounded-xl border border-[var(--border)] bg-[var(--bg-card)]/95 backdrop-blur-2xl shadow-2xl shadow-black/40 p-1.5 z-50"
+          className="absolute top-full end-0 mt-2 w-60 rounded border border-[var(--border-strong)] bg-[var(--bg-card)] p-1.5 shadow-[var(--shadow-pop)] z-50"
         >
-          <div className="px-3 py-2 border-b border-white/[0.06] mb-1">
-            <p className="text-xs font-semibold text-white truncate">
+          <div className="px-3 py-2 border-b border-[var(--border)] mb-1">
+            <p className="text-xs font-semibold text-[var(--foreground)] truncate">
               {session.displayName ?? session.email}
             </p>
-            <p className="text-[11px] text-zinc-500 truncate">{session.email}</p>
+            <p className="text-xs text-[var(--text-secondary)] truncate">{session.email}</p>
             {session.authProvider && (
-              <p className="text-[10px] text-zinc-600 mt-0.5 uppercase tracking-wider">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 {formatMessage(t.signedInVia, { provider: session.authProvider })}
               </p>
             )}
@@ -137,7 +125,7 @@ export function UserMenu({ size = 'default' }: UserMenuProps) {
             href="/settings"
             onClick={() => setOpen(false)}
             role="menuitem"
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/5 hover:text-white"
+            className="flex items-center gap-2 min-h-11 px-3 rounded text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]"
           >
             <User className="w-3.5 h-3.5" />
             {t.profileSettings}
@@ -147,7 +135,7 @@ export function UserMenu({ size = 'default' }: UserMenuProps) {
               href="/admin"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-emerald-400 hover:bg-emerald-500/10"
+              className="flex items-center gap-2 min-h-11 px-3 rounded text-sm text-[var(--color-up)] hover:bg-emerald-500/10"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               {t.adminDashboard}
@@ -158,7 +146,7 @@ export function UserMenu({ size = 'default' }: UserMenuProps) {
             onClick={signOut}
             role="menuitem"
             data-testid="user-menu-signout"
-            className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/5 hover:text-white"
+            className="w-full flex items-center gap-2 min-h-11 px-3 rounded text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]"
           >
             <LogOut className="w-3.5 h-3.5" />
             {t.signOut}

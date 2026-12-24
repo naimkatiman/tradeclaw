@@ -99,8 +99,8 @@ function OutcomeCell({
   const tone = pending
     ? 'border-[var(--border)] text-[var(--text-secondary)]'
     : outcome?.hit
-      ? 'border-emerald-500/30 text-emerald-500'
-      : 'border-red-500/30 text-red-500';
+      ? 'border-emerald-500/30 text-[var(--color-up)]'
+      : 'border-rose-500/30 text-[var(--color-down)]';
   const result = pending
     ? 'Awaiting resolution'
     : outcome?.hit
@@ -109,7 +109,7 @@ function OutcomeCell({
 
   return (
     <div className={`rounded-sm border p-4 ${tone}`}>
-      <p className="font-mono text-[10px] uppercase tracking-[0.14em] opacity-70">{label} provider-OHLCV window</p>
+      <p className="font-mono text-xs opacity-70">{label} provider-OHLCV window</p>
       <p className="mt-2 text-sm font-semibold">{result}</p>
       {!pending && outcome?.pnlPct != null ? (
         <p className="mt-1 font-mono text-xs tabular-nums">
@@ -175,7 +175,7 @@ export default async function ObservationPage(
       <PageNavBar />
       <main className="mx-auto max-w-4xl px-4 py-14 sm:py-20">
         <div className="border-l-2 border-[var(--color-down)] pl-5">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--color-down)]">
+          <p className="font-mono text-xs font-semibold text-[var(--color-down)]">
             Evidence gate failed · read-only observation
           </p>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -187,14 +187,14 @@ export default async function ObservationPage(
         <header className="mt-12 border-y border-[var(--border)] py-8">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+              <p className="font-mono text-xs text-[var(--text-secondary)]">
                 {observation.stored ? 'Prospectively stored row' : 'Current candidate · not yet stored'}
               </p>
-              <h1 className="font-display mt-3 text-5xl font-bold uppercase leading-none tracking-tight sm:text-7xl">
+              <h1 className="mt-3 text-5xl font-semibold leading-none tracking-tight sm:text-7xl">
                 {observation.symbol}
               </h1>
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className={`rounded-sm border px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider ${observation.direction === 'BUY' ? 'border-emerald-500/30 text-emerald-500' : 'border-red-500/30 text-red-500'}`}>
+                <span className={`rounded-sm border px-2.5 py-1 font-mono text-xs font-semibold ${observation.direction === 'BUY' ? 'border-emerald-500/30 text-[var(--color-up)]' : 'border-rose-500/30 text-[var(--color-down)]'}`}>
                   {directionCase(observation.direction)}
                 </span>
                 <span className="font-mono text-xs text-[var(--text-secondary)]">{observation.timeframe}</span>
@@ -204,8 +204,8 @@ export default async function ObservationPage(
               </div>
             </div>
             <div className="sm:text-right">
-              <p className="font-mono text-4xl font-bold tabular-nums">{observation.confidence}/100</p>
-              <p className="mt-1 text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)]">Rule agreement score</p>
+              <p className="font-mono text-4xl font-semibold tabular-nums">{observation.confidence}/100</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">Rule agreement score</p>
             </div>
           </div>
         </header>
@@ -213,8 +213,8 @@ export default async function ObservationPage(
         <section className="mt-10" aria-labelledby="outcome-heading">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">Observed later</p>
-              <h2 id="outcome-heading" className="font-display mt-2 text-2xl font-bold uppercase tracking-tight">Outcome windows</h2>
+              <p className="font-mono text-xs text-[var(--text-secondary)]">Observed later</p>
+              <h2 id="outcome-heading" className="mt-2 text-2xl font-semibold tracking-tight">Outcome windows</h2>
             </div>
             <Link href="/methodology" data-evidence-event="methodology_viewed" className="text-xs font-semibold underline underline-offset-4">
               How resolution works
@@ -246,7 +246,7 @@ export default async function ObservationPage(
           ))}
         </section>
 
-        <dl className="mt-10 grid gap-2 border-y border-[var(--border)] py-5 font-mono text-[11px] text-[var(--text-secondary)] sm:grid-cols-[8rem_1fr]">
+        <dl className="mt-10 grid gap-2 border-y border-[var(--border)] py-5 font-mono text-xs text-[var(--text-secondary)] sm:grid-cols-[8rem_1fr]">
           <dt>Record ID</dt>
           <dd className="break-all text-[var(--foreground)]">{observation.id}</dd>
           <dt>Resolution source</dt>

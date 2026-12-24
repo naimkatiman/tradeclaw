@@ -29,12 +29,12 @@ interface RegimeStyle {
 }
 
 const REGIME_STYLES: Record<'trend' | 'volatile' | 'range', RegimeStyle> = {
-  trend:    { label: 'TREND',    className: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' },
-  volatile: { label: 'VOLATILE', className: 'text-red-400 bg-red-500/10 border-red-500/30' },
-  range:    { label: 'RANGE',    className: 'text-zinc-300 bg-zinc-500/10 border-zinc-500/30' },
+  trend:    { label: 'TREND',    className: 'text-[var(--color-up)] bg-emerald-500/10 border-emerald-500/30' },
+  volatile: { label: 'VOLATILE', className: 'text-[var(--color-down)] bg-rose-500/10 border-rose-500/30' },
+  range:    { label: 'RANGE',    className: 'text-[var(--text-secondary)] bg-zinc-500/10 border-[var(--border)]' },
 };
 
-const FALLBACK_CLASS = 'text-zinc-500 bg-zinc-500/10 border-zinc-500/30';
+const FALLBACK_CLASS = 'text-[var(--text-secondary)] bg-zinc-500/10 border-[var(--border)]';
 
 /**
  * Lookup-with-default: unknown labels surface the raw value in a muted style
@@ -89,10 +89,10 @@ export function GateStateBadge() {
     snap.mode === 'off' ? ShieldOff : snap.gatesAllow ? ShieldCheck : ShieldAlert;
   const statusColor =
     snap.mode === 'off'
-      ? 'text-zinc-500'
+      ? 'text-[var(--text-secondary)]'
       : snap.gatesAllow
-      ? 'text-emerald-400'
-      : 'text-red-400';
+      ? 'text-[var(--color-up)]'
+      : 'text-[var(--color-down)]';
   const statusText =
     snap.mode === 'off'
       ? t.gate.statuses.off
@@ -134,14 +134,13 @@ export function GateStateBadge() {
 
   return (
     <div
-      className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] font-mono"
+      className="inline-flex items-center gap-2 text-sm font-medium"
       title={tooltip}
       aria-label={ariaLabel}
     >
-      <Icon className={`h-3 w-3 ${statusColor}`} aria-hidden="true" />
+      <Icon className={`h-4 w-4 ${statusColor}`} aria-hidden="true" />
       <span className={statusColor}>{statusText}</span>
-      <span className="text-zinc-600">|</span>
-      <span className={`px-1.5 py-0.5 rounded border ${regimeStyle.className}`}>
+      <span className={`px-2 py-0.5 rounded-sm text-xs border ${regimeStyle.className}`}>
         <bdi dir="auto">{regimeLabel}</bdi>
       </span>
     </div>

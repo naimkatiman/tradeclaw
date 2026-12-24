@@ -72,10 +72,13 @@ export interface TrackRecordTranslations {
     resolvedHint: string;
     averagePnl: string;
     averagePnlHint: string;
+    beforeSizingAndCosts: string;
     priceMoveSum: string;
     priceMoveSumHint: string;
     streak: string;
     streakHint: string;
+    streakLosses: string;
+    streakWins: string;
     unusableOutcome: string;
     unusableOutcomeHint: string;
     gateBlocked: string;
@@ -99,6 +102,7 @@ export interface TrackRecordTranslations {
   };
   sections: {
     perSymbol: string;
+    symbolsCharted: string;
     recordedRows: string;
     population: string;
   };
@@ -182,9 +186,9 @@ const en: TrackRecordTranslations = {
     eligible: 'Eligible rows for every tracked symbol in the current archive.',
   },
   stats: {
-    resolved: 'Resolved', resolvedHint: 'Usable 24h OHLCV outcome', averagePnl: 'Avg P&L', averagePnlHint: 'Per resolved signal',
+    resolved: 'Resolved', resolvedHint: 'Usable 24h OHLCV outcome', averagePnl: 'Avg P&L', averagePnlHint: 'Per resolved signal', beforeSizingAndCosts: 'Before sizing or costs',
     priceMoveSum: 'Sum of price moves', priceMoveSumHint: 'Raw sum of per-signal market %', streak: 'Streak',
-    streakHint: 'Consecutive resolved', unusableOutcome: 'No usable 24h outcome',
+    streakHint: 'Consecutive resolved', streakLosses: '{count} losses in a row, latest first', streakWins: '{count} wins in a row, latest first', unusableOutcome: 'No usable 24h outcome',
     unusableOutcomeHint: 'Missing/zero force-expiry placeholder', gateBlocked: 'Gate-blocked',
     gateBlockedHint: 'Risk filter declined entry', pending: 'Pending', pendingHint: 'Still inside 24h window',
   },
@@ -202,7 +206,7 @@ const en: TrackRecordTranslations = {
     streak: 'Consecutive resolved signals, signed positive for a win streak and negative for a losing streak.',
     breakEven: 'The win rate this study needs to break even given its observed average win/loss R and stated cost assumptions. It is a modeled research threshold, not a guaranteed live result.',
   },
-  sections: { perSymbol: 'Per-Symbol Outcomes', recordedRows: 'Recorded Signal Rows', population: 'Population and Limitations' },
+  sections: { perSymbol: 'Per-Symbol Outcomes', symbolsCharted: '{count} symbols, from weakest to strongest', recordedRows: 'Recorded Signal Rows', population: 'Population and Limitations' },
   columns: { pair: 'Pair', recordedRows: 'Recorded rows', hit4h: '4h Hit', hit24h: '24h Hit', averagePnl: 'Avg P&L', priceMoveSum: 'Price-move sum', trend: 'Trend', barOpen: 'Bar Open', direction: 'Dir', entry: 'Entry', pnl: 'P&L' },
   filters: { pair: 'Pair', all: 'All', clear: 'Clear' },
   table: {
@@ -256,9 +260,9 @@ const es: TrackRecordTranslations = {
     eligible: 'Filas elegibles para cada símbolo seguido en el archivo actual.',
   },
   stats: {
-    resolved: 'Resueltas', resolvedHint: 'Resultado OHLCV utilizable a 24 h', averagePnl: 'P&L medio', averagePnlHint: 'Por señal resuelta',
+    resolved: 'Resueltas', resolvedHint: 'Resultado OHLCV utilizable a 24 h', averagePnl: 'P&L medio', averagePnlHint: 'Por señal resuelta', beforeSizingAndCosts: 'Antes del tamaño y los costes',
     priceMoveSum: 'Suma de movimientos', priceMoveSumHint: 'Suma bruta del % de mercado por señal', streak: 'Racha',
-    streakHint: 'Resoluciones consecutivas', unusableOutcome: 'Sin resultado utilizable a 24 h',
+    streakHint: 'Resoluciones consecutivas', streakLosses: '{count} pérdidas seguidas, desde la más reciente', streakWins: '{count} aciertos seguidos, desde el más reciente', unusableOutcome: 'Sin resultado utilizable a 24 h',
     unusableOutcomeHint: 'Marcador de vencimiento forzado ausente o cero', gateBlocked: 'Bloqueadas por el filtro',
     gateBlockedHint: 'El filtro de riesgo rechazó la entrada', pending: 'Pendientes', pendingHint: 'Aún dentro de la ventana de 24 h',
   },
@@ -276,7 +280,7 @@ const es: TrackRecordTranslations = {
     streak: 'Secuencia de señales resueltas: positiva para una racha ganadora y negativa para una perdedora.',
     breakEven: 'Tasa de acierto que el estudio necesita para alcanzar el equilibrio según su R media de ganancias y pérdidas y sus costes declarados. Es un umbral modelado, no un resultado real garantizado.',
   },
-  sections: { perSymbol: 'Resultados por símbolo', recordedRows: 'Filas de señales registradas', population: 'Población y limitaciones' },
+  sections: { perSymbol: 'Resultados por símbolo', symbolsCharted: '{count} símbolos, del más débil al más fuerte', recordedRows: 'Filas de señales registradas', population: 'Población y limitaciones' },
   columns: { pair: 'Par', recordedRows: 'Filas registradas', hit4h: 'Acierto 4 h', hit24h: 'Acierto 24 h', averagePnl: 'P&L medio', priceMoveSum: 'Suma de movimientos', trend: 'Tendencia', barOpen: 'Apertura de vela', direction: 'Dir.', entry: 'Entrada', pnl: 'P&L' },
   filters: { pair: 'Par', all: 'Todo', clear: 'Limpiar' },
   table: {
@@ -327,8 +331,8 @@ const zh: TrackRecordTranslations = {
     broadcast: '仅含门槛批准的信号；决定记录始于 2026-06-10。', eligible: '当前存档中每个跟踪品种的符合条件记录。',
   },
   stats: {
-    resolved: '已解析', resolvedHint: '可用的 24 小时 OHLCV 结果', averagePnl: '平均盈亏', averagePnlHint: '每条已解析信号',
-    priceMoveSum: '价格变动总和', priceMoveSumHint: '每条信号市场百分比的原始总和', streak: '连续记录', streakHint: '连续已解析结果',
+    resolved: '已解析', resolvedHint: '可用的 24 小时 OHLCV 结果', averagePnl: '平均盈亏', averagePnlHint: '每条已解析信号', beforeSizingAndCosts: '仓位和成本之前',
+    priceMoveSum: '价格变动总和', priceMoveSumHint: '每条信号市场百分比的原始总和', streak: '连续记录', streakHint: '连续已解析结果', streakLosses: '从最近一次算起连续 {count} 次亏损', streakWins: '从最近一次算起连续 {count} 次盈利',
     unusableOutcome: '无可用 24 小时结果', unusableOutcomeHint: '缺失或零值强制到期占位', gateBlocked: '被门槛拦截',
     gateBlockedHint: '风险过滤器拒绝入场', pending: '待定', pendingHint: '仍处于 24 小时窗口内',
   },
@@ -346,7 +350,7 @@ const zh: TrackRecordTranslations = {
     streak: '连续已解析信号；连胜为正，连败为负。',
     breakEven: '基于观察到的平均盈亏 R 和已说明成本，本研究达到盈亏平衡所需的胜率。这是模型化研究阈值，不是保证的实盘结果。',
   },
-  sections: { perSymbol: '按品种统计结果', recordedRows: '已记录信号行', population: '样本范围与局限' },
+  sections: { perSymbol: '按品种统计结果', symbolsCharted: '{count} 个品种，从最弱到最强', recordedRows: '已记录信号行', population: '样本范围与局限' },
   columns: { pair: '交易对', recordedRows: '记录行数', hit4h: '4小时命中', hit24h: '24小时命中', averagePnl: '平均盈亏', priceMoveSum: '价格变动总和', trend: '趋势', barOpen: 'K线开盘', direction: '方向', entry: '入场', pnl: '盈亏' },
   filters: { pair: '交易对', all: '全部', clear: '清除' },
   table: {
@@ -397,9 +401,9 @@ const ms: TrackRecordTranslations = {
     broadcast: 'Isyarat diluluskan gerbang sahaja; keputusan direkodkan sejak 2026-06-10.', eligible: 'Baris layak bagi setiap simbol dijejak dalam arkib semasa.',
   },
   stats: {
-    resolved: 'Diselesaikan', resolvedHint: 'Hasil OHLCV 24 jam yang boleh digunakan', averagePnl: 'Purata P&L', averagePnlHint: 'Setiap isyarat diselesaikan',
+    resolved: 'Diselesaikan', resolvedHint: 'Hasil OHLCV 24 jam yang boleh digunakan', averagePnl: 'Purata P&L', averagePnlHint: 'Setiap isyarat diselesaikan', beforeSizingAndCosts: 'Sebelum saiz dan kos',
     priceMoveSum: 'Jumlah pergerakan harga', priceMoveSumHint: 'Jumlah mentah % pasaran setiap isyarat', streak: 'Rentetan',
-    streakHint: 'Hasil diselesaikan berturut-turut', unusableOutcome: 'Tiada hasil 24 jam boleh guna',
+    streakHint: 'Hasil diselesaikan berturut-turut', streakLosses: '{count} kerugian berturut-turut, bermula yang terkini', streakWins: '{count} kemenangan berturut-turut, bermula yang terkini', unusableOutcome: 'Tiada hasil 24 jam boleh guna',
     unusableOutcomeHint: 'Pemegang tempat tamat paksa hilang atau sifar', gateBlocked: 'Disekat gerbang',
     gateBlockedHint: 'Penapis risiko menolak kemasukan', pending: 'Menunggu', pendingHint: 'Masih dalam tetingkap 24 jam',
   },
@@ -417,7 +421,7 @@ const ms: TrackRecordTranslations = {
     streak: 'Isyarat diselesaikan berturut-turut; positif untuk rentetan menang dan negatif untuk rentetan kalah.',
     breakEven: 'Kadar menang yang diperlukan kajian untuk pulang modal berdasarkan purata R menang/rugi dan andaian kos dinyatakan. Ia ambang penyelidikan bermodel, bukan hasil langsung yang dijamin.',
   },
-  sections: { perSymbol: 'Hasil Mengikut Simbol', recordedRows: 'Baris Isyarat Direkodkan', population: 'Populasi dan Had' },
+  sections: { perSymbol: 'Hasil Mengikut Simbol', symbolsCharted: '{count} simbol, daripada paling lemah kepada paling kuat', recordedRows: 'Baris Isyarat Direkodkan', population: 'Populasi dan Had' },
   columns: { pair: 'Pasangan', recordedRows: 'Baris direkodkan', hit4h: 'Tepat 4j', hit24h: 'Tepat 24j', averagePnl: 'Purata P&L', priceMoveSum: 'Jumlah pergerakan', trend: 'Arah aliran', barOpen: 'Bukaan Bar', direction: 'Arah', entry: 'Kemasukan', pnl: 'P&L' },
   filters: { pair: 'Pasangan', all: 'Semua', clear: 'Kosongkan' },
   table: {
@@ -468,9 +472,9 @@ const ar: TrackRecordTranslations = {
     broadcast: 'الإشارات المعتمدة من البوابة فقط؛ القرارات مسجلة منذ 2026-06-10.', eligible: 'الصفوف المؤهلة لكل رمز متابع في الأرشيف الحالي.',
   },
   stats: {
-    resolved: 'محسومة', resolvedHint: 'نتيجة OHLCV صالحة خلال 24 ساعة', averagePnl: 'متوسط الربح/الخسارة', averagePnlHint: 'لكل إشارة محسومة',
+    resolved: 'محسومة', resolvedHint: 'نتيجة OHLCV صالحة خلال 24 ساعة', averagePnl: 'متوسط الربح/الخسارة', averagePnlHint: 'لكل إشارة محسومة', beforeSizingAndCosts: 'قبل التحجيم والتكاليف',
     priceMoveSum: 'مجموع تحركات السعر', priceMoveSumHint: 'المجموع الخام لنسبة حركة السوق لكل إشارة', streak: 'السلسلة',
-    streakHint: 'نتائج محسومة متتالية', unusableOutcome: 'لا توجد نتيجة صالحة خلال 24 ساعة',
+    streakHint: 'نتائج محسومة متتالية', streakLosses: 'خسائر متتالية بدءًا من الأحدث: {count}', streakWins: 'نتائج رابحة متتالية بدءًا من الأحدث: {count}', unusableOutcome: 'لا توجد نتيجة صالحة خلال 24 ساعة',
     unusableOutcomeHint: 'عنصر انتهاء قسري مفقود أو صفري', gateBlocked: 'محجوبة بالبوابة',
     gateBlockedHint: 'مرشح المخاطر رفض الدخول', pending: 'معلقة', pendingHint: 'ما زالت ضمن نافذة 24 ساعة',
   },
@@ -488,7 +492,7 @@ const ar: TrackRecordTranslations = {
     streak: 'إشارات محسومة متتالية؛ موجبة لسلسلة فوز وسالبة لسلسلة خسارة.',
     breakEven: 'نسبة الفوز التي تحتاجها الدراسة للتعادل وفق متوسط R للربح والخسارة وافتراضات التكلفة المذكورة. هي عتبة بحثية نموذجية، وليست نتيجة حية مضمونة.',
   },
-  sections: { perSymbol: 'النتائج حسب الرمز', recordedRows: 'صفوف الإشارات المسجلة', population: 'المجموعة والقيود' },
+  sections: { perSymbol: 'النتائج حسب الرمز', symbolsCharted: 'عدد الرموز: {count}، من الأضعف إلى الأقوى', recordedRows: 'صفوف الإشارات المسجلة', population: 'المجموعة والقيود' },
   columns: { pair: 'الزوج', recordedRows: 'الصفوف المسجلة', hit4h: 'إصابة 4 س', hit24h: 'إصابة 24 س', averagePnl: 'متوسط الربح/الخسارة', priceMoveSum: 'مجموع الحركة', trend: 'الاتجاه', barOpen: 'افتتاح الشمعة', direction: 'الجهة', entry: 'الدخول', pnl: 'الربح/الخسارة' },
   filters: { pair: 'الزوج', all: 'الكل', clear: 'مسح' },
   table: {

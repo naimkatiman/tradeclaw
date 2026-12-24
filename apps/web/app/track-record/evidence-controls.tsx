@@ -72,7 +72,7 @@ export function EvidenceSurfaceNav({ active }: { active: EvidenceSurface }) {
   return (
     <nav
       aria-label={t.ariaLabel}
-      className="mb-6 grid gap-2 rounded-2xl border border-white/[0.07] bg-black/20 p-2 sm:grid-cols-3"
+      className="mb-6 grid grid-cols-3 gap-x-3 border-b border-[var(--border)] sm:mb-8 sm:flex sm:flex-wrap sm:gap-x-0"
     >
       {items.map((item) => {
         const selected = item.value === active;
@@ -81,14 +81,14 @@ export function EvidenceSurfaceNav({ active }: { active: EvidenceSurface }) {
             key={item.value}
             href={item.href}
             aria-current={selected ? 'page' : undefined}
-            className={`rounded-xl border px-4 py-3 transition-colors ${
+            className={`-mb-px flex min-h-12 flex-col border-b-2 pb-1.5 sm:justify-center transition-colors sm:me-4 sm:min-h-14 sm:min-w-[9.5rem] sm:py-2 sm:pe-6 ${
               selected
-                ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
-                : 'border-transparent text-[var(--text-secondary)] hover:border-white/10 hover:bg-white/[0.03] hover:text-[var(--foreground)]'
+                ? 'border-[var(--brand)]'
+                : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--foreground)]'
             }`}
           >
-            <span className="block text-sm font-semibold">{item.label}</span>
-            <span className="mt-0.5 block text-[11px] opacity-75">{item.description}</span>
+            <span className="block text-sm font-semibold leading-tight sm:leading-normal">{item.label}</span>
+            <span className="mt-0.5 block text-xs leading-snug text-[var(--text-secondary)] sm:mt-0 sm:leading-normal">{item.description}</span>
           </Link>
         );
       })}
@@ -121,81 +121,55 @@ export function EvidenceFilters({
     : null;
 
   return (
-    <div className="mb-4">
-      <div className="mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg bg-white/[0.04] p-1">
-        {PERIOD_OPTIONS.map(({ value, days }) => {
-          const available = isEvidencePeriodAvailable(days, earliestTimestamp, now);
-          const label = value === 'all' ? t.periods.all : PERIOD_CODE_LABELS[value];
-          const tooltip = !available && dataAgeDays
-            ? formatMessage(t.rolling.historyAvailable, { count: dataAgeDays })
-            : undefined;
-          return (
-            <button
-              key={value}
-              type="button"
-              onClick={() => available && onPeriodChange(value)}
-              disabled={!available}
-              title={tooltip}
-              aria-disabled={!available}
-              className={`whitespace-nowrap rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-all ${
-                period === value && available
-                  ? 'bg-emerald-500/15 text-emerald-400'
-                  : !available
-                    ? 'cursor-not-allowed text-zinc-700'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--foreground)]'
-              }`}
-            >
+    <div className="mt-10">
+      <div className="flex flex-wrap gap-3">
+        <div className="segmented" role="group">
+          {PERIOD_OPTIONS.map(({ value, days }) => {
+            const available = isEvidencePeriodAvailable(days, earliestTimestamp, now);
+            const label = value === 'all' ? t.periods.all : PERIOD_CODE_LABELS[value];
+            const tooltip = !available && dataAgeDays
+              ? formatMessage(t.rolling.historyAvailable, { count: dataAgeDays })
+              : undefined;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => available && onPeriodChange(value)}
+                disabled={!available}
+                title={tooltip}
+                aria-disabled={!available}
+                aria-pressed={period === value && available}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="segmented" role="group">
+          {(
+            [
+              { value: 'pro', label: t.scope.eligibleLabel },
+              { value: 'broadcast', label: t.scope.broadcastLabel },
+            ] as const
+          ).map(({ value, label }) => (
+            <button key={value} type="button" onClick={() => onScopeChange(value)} aria-pressed={scope === value}>
               {label}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
 
-      <div className="mb-3 flex w-fit items-center gap-1 rounded-lg bg-white/[0.04] p-1">
-        {(
-          [
-            { value: 'pro', label: t.scope.eligibleLabel },
-            { value: 'broadcast', label: t.scope.broadcastLabel },
-          ] as const
-        ).map(({ value, label }) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => onScopeChange(value)}
-            aria-pressed={scope === value}
-            className={`rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-all ${
-              scope === value
-                ? 'bg-white/[0.08] text-[var(--foreground)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--foreground)]'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+        <div className="segmented" role="group">
+          {CATEGORY_OPTIONS.map((value) => (
+            <button key={value} type="button" onClick={() => onCategoryChange(value)} aria-pressed={category === value}>
+              {t.categories[value]}
+            </button>
+          ))}
+        </div>
       </div>
       {scope === 'broadcast' && (
-        <p className="mb-3 max-w-xl text-[11px] text-[var(--text-secondary)]">
-          {t.scope.broadcastDetail}
-        </p>
+        <p className="mt-3 max-w-[80ch] text-sm text-[var(--text-secondary)]">{t.scope.broadcastDetail}</p>
       )}
-
-      <div className="mb-2 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-white/[0.04] p-1">
-        {CATEGORY_OPTIONS.map((value) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => onCategoryChange(value)}
-            aria-pressed={category === value}
-            className={`whitespace-nowrap rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-all ${
-              category === value
-                ? 'bg-emerald-500/15 text-emerald-400'
-                : 'text-[var(--text-secondary)] hover:text-[var(--foreground)]'
-            }`}
-          >
-            {t.categories[value]}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

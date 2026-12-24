@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 
 /**
  * Two navbar contracts (DESIGN.md Layering):
- * - '/' renders the focused variant: Evidence/Lab/Build on desktop and one
- *   evidence action on compact viewports.
+ * - '/' renders the focused variant: Evidence/Lab/Build on desktop, and one
+ *   evidence action plus a menu with all three on compact viewports.
  * - Product routes use the same three-section public information architecture.
  */
 
@@ -35,6 +35,11 @@ test.describe('Navbar UX — layer 1 (minimal, /)', () => {
     if (testInfo.project.name !== 'mobile') {
       await expect(nav.getByRole('link', { name: 'Lab' })).toHaveAttribute('href', '/dashboard');
       await expect(nav.getByRole('link', { name: 'Build' })).toHaveAttribute('href', '/start');
+    } else {
+      await nav.locator('button[aria-controls="mobile-navigation"]').click();
+      const menu = page.locator('#mobile-navigation');
+      await expect(menu.getByRole('link', { name: 'Lab' })).toHaveAttribute('href', '/dashboard');
+      await expect(menu.getByRole('link', { name: 'Build' })).toHaveAttribute('href', '/start');
     }
   });
 

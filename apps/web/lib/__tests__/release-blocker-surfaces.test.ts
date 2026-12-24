@@ -76,4 +76,27 @@ describe('release blocker public surfaces', () => {
     expect(equityCurve).toContain('t.noEvidence');
     expect(equityCopy.noEvidence).toContain('No zero-return placeholder is shown');
   });
+
+  it('says where the data comes from before the results that use it', () => {
+    const dashboard = source('app/dashboard/DashboardClient.tsx');
+    const list = dashboard.indexOf('data-tour-id="signal-grid"');
+    for (const notice of ['{t.transparency.providerAfter}', '{t.transparency.provenance}', '<p className="lg:hidden">{t.levels.entry}: {t.levels.entryHint}</p>']) {
+      expect(dashboard.split(notice)).toHaveLength(2);
+      expect(dashboard.indexOf(notice)).toBeLessThan(list);
+    }
+
+    const screener = source('app/screener/ScreenerClient.tsx');
+    expect(screener).toMatch(/className="note[^"]*">\s*<strong[^>]*>\{copy\.provenance\.title\}/);
+    expect(screener.indexOf('{copy.provenance.detail}')).toBeLessThan(screener.indexOf('copy.stats.matchingFilters'));
+
+    const hero = source('components/landing/proof-hero.tsx');
+    const figures = hero.indexOf('aria-label="Before modeled costs minus');
+    expect(hero.indexOf('R = the amount planned to risk on one trade.')).toBeLessThan(figures);
+    expect(hero.indexOf('<HeroDescription ledgerState')).toBeLessThan(figures);
+
+    const chart = source('components/landing/cost-field/RunningTotalChart.tsx');
+    expect(chart).toContain('Before modeled costs <tspan');
+    expect(chart).toContain('− modeled costs <tspan');
+    expect(chart).toContain('= after modeled costs <tspan');
+  });
 });

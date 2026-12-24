@@ -200,20 +200,20 @@ export function ToolsClient() {
     <div className="space-y-6">
       {/* Error */}
       {error && (
-        <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm text-red-400">
+        <div className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-sm text-[var(--color-down)]">
           {error}
         </div>
       )}
 
       {/* Header with refresh */}
       <div className="flex items-center justify-between">
-        <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+        <p className="text-xs font-medium text-[var(--text-secondary)]">
           {tools.length} tools registered
         </p>
         <button
           onClick={load}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)] disabled:opacity-40"
         >
           <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
           Refresh
@@ -221,7 +221,7 @@ export function ToolsClient() {
       </div>
 
       {loading && tools.length === 0 ? (
-        <div className="py-10 text-center text-sm text-zinc-500">Loading...</div>
+        <div className="py-10 text-center text-sm text-[var(--text-secondary)]">Loading...</div>
       ) : (
         categories.map((cat) => {
           const meta = CATEGORY_META[cat];
@@ -229,27 +229,27 @@ export function ToolsClient() {
           return (
             <div key={cat}>
               <div className="mb-2 flex items-center gap-2">
-                <Icon size={14} className="text-emerald-400" />
-                <h2 className="text-sm font-semibold text-white">{meta.label}</h2>
+                <Icon size={14} className="text-[var(--color-up)]" />
+                <h2 className="text-sm font-semibold text-[var(--foreground)]">{meta.label}</h2>
               </div>
-              <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02]">
+              <div className="overflow-hidden rounded-xl border border-[var(--border)]">
                 {grouped[cat].map((tool, i) => (
                   <div
                     key={tool.id}
                     className={`flex items-center justify-between gap-3 px-4 py-3 ${
-                      i > 0 ? 'border-t border-white/[0.04]' : ''
+                      i > 0 ? 'border-t border-[var(--border)]' : ''
                     }`}
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-white">{tool.name}</p>
+                      <p className="text-sm font-medium text-[var(--foreground)]">{tool.name}</p>
                       {tool.description && (
-                        <p className="mt-0.5 text-xs text-zinc-500">{tool.description}</p>
+                        <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{tool.description}</p>
                       )}
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <button
                         onClick={() => openEditor(tool)}
-                        className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white"
+                        className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]"
                         title="Edit config"
                       >
                         <Settings size={12} />
@@ -259,7 +259,7 @@ export function ToolsClient() {
                         onClick={() => handleToggle(tool.id, !tool.enabled)}
                         disabled={toggling === tool.id}
                         className={`relative h-6 w-11 rounded-full transition-colors ${
-                          tool.enabled ? 'bg-emerald-600' : 'bg-zinc-700'
+                          tool.enabled ? 'bg-emerald-600' : 'bg-[var(--surface-raised)]'
                         } ${toggling === tool.id ? 'opacity-50' : ''}`}
                         aria-label={`${tool.enabled ? 'Disable' : 'Enable'} ${tool.name}`}
                       >
@@ -281,28 +281,28 @@ export function ToolsClient() {
       {editingTool && (
         <div
           ref={modalRef}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           onClick={() => closeEditor()}
           role="dialog"
           aria-modal="true"
           aria-label={`Edit config for ${editingTool.name}`}
         >
           <div
-            className="w-full max-w-2xl rounded-2xl border border-white/[0.08] bg-zinc-950 p-5 shadow-2xl"
+            className="w-full max-w-2xl rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+                <p className="text-xs font-medium text-[var(--text-secondary)]">
                   Edit config
                 </p>
-                <h3 className="mt-0.5 truncate text-base font-semibold text-white">
+                <h3 className="mt-0.5 truncate text-base font-semibold text-[var(--foreground)]">
                   {editingTool.name}
                 </h3>
               </div>
               <button
                 onClick={() => closeEditor()}
-                className="rounded-md p-1 text-zinc-500 transition-colors hover:bg-white/5 hover:text-white"
+                className="rounded-md p-1 text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]"
                 aria-label="Close"
               >
                 <X size={16} />
@@ -321,26 +321,26 @@ export function ToolsClient() {
                 }
               }}
               spellCheck={false}
-              className="h-72 w-full resize-none rounded-lg border border-white/[0.08] bg-black/40 p-3 font-mono text-xs text-zinc-200 outline-none focus:border-emerald-500/40"
+              className="h-72 w-full resize-none rounded-lg border border-[var(--border)] bg-[var(--surface-inset)] p-3 font-mono text-xs text-[var(--foreground)] outline-none focus:border-emerald-500/40"
               placeholder='{ "key": "value" }'
             />
 
             {editingError && (
-              <p className="mt-2 text-xs text-red-400">{editingError}</p>
+              <p className="mt-2 text-xs text-[var(--color-down)]">{editingError}</p>
             )}
 
             <div className="mt-4 flex items-center justify-end gap-2">
               <button
                 onClick={() => closeEditor()}
                 disabled={editingSaving}
-                className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white disabled:opacity-40"
+                className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)] disabled:opacity-40"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSaveConfig}
                 disabled={editingSaving}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--foreground)] px-3 py-1.5 text-xs font-medium text-[var(--background)] transition-colors hover:opacity-90 disabled:opacity-40"
               >
                 <Save size={12} />
                 {editingSaving ? 'Saving...' : 'Save'}

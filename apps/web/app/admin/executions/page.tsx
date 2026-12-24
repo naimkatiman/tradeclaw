@@ -138,12 +138,12 @@ function StatCard({
   icon: React.ComponentType<{ size?: number; className?: string }>;
 }) {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-5">
+    <div className="rounded-xl border border-[var(--border)] p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">{label}</p>
-        <Icon size={16} className="text-zinc-500" />
+        <p className="text-xs font-medium text-[var(--text-secondary)]">{label}</p>
+        <Icon size={16} className="text-[var(--text-secondary)]" />
       </div>
-      <p className="mt-2 text-2xl font-bold text-white">{value}</p>
+      <p className="mt-2 text-2xl font-semibold text-[var(--foreground)]">{value}</p>
     </div>
   );
 }
@@ -168,19 +168,19 @@ export default async function ExecutionsAdminPage(): Promise<React.ReactElement>
   const baseUrl = process.env.BINANCE_BASE_URL ?? '(unset)';
 
   return (
-    <main className="min-h-screen bg-[#050505] px-4 py-10">
+    <main className="min-h-screen bg-[var(--background)] px-4 py-10">
       <div className="mx-auto max-w-6xl">
         <div className="flex items-center gap-2">
-          <Link href="/admin" className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-zinc-400 hover:bg-white/5">
+          <Link href="/admin" className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-raised)]">
             <ArrowLeft size={14} className="inline -mt-0.5" /> Admin
           </Link>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Activity size={20} className="text-emerald-400" /> Pilot Executions
+          <h1 className="text-2xl font-semibold text-[var(--foreground)] flex items-center gap-2">
+            <Activity size={20} className="text-[var(--color-up)]" /> Pilot Executions
           </h1>
         </div>
-        <p className="mt-1 text-sm text-zinc-400">
-          mode: <span className="font-mono text-emerald-400">{mode}</span> · base:{' '}
-          <span className="font-mono text-zinc-300">{baseUrl}</span>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          mode: <span className="font-mono text-[var(--color-up)]">{mode}</span> · base:{' '}
+          <span className="font-mono text-[var(--text-secondary)]">{baseUrl}</span>
         </p>
 
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -191,10 +191,10 @@ export default async function ExecutionsAdminPage(): Promise<React.ReactElement>
         </div>
 
         {/* Open positions */}
-        <h2 className="mt-10 mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">Open Positions</h2>
-        <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
+        <h2 className="mt-10 mb-3 text-sm font-semibold text-[var(--text-secondary)]">Open Positions</h2>
+        <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
           <table className="w-full text-sm">
-            <thead className="bg-white/[0.02] text-left text-xs uppercase tracking-wider text-zinc-500">
+            <thead className="text-left text-xs text-[var(--text-secondary)]">
               <tr>
                 <th className="px-3 py-2">Symbol</th>
                 <th className="px-3 py-2">Side</th>
@@ -208,16 +208,16 @@ export default async function ExecutionsAdminPage(): Promise<React.ReactElement>
                 <th className="px-3 py-2">Created</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.04]">
+            <tbody className="divide-y divide-[var(--border)]">
               {open.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="px-3 py-4 text-center text-zinc-500">No open positions.</td>
+                  <td colSpan={10} className="px-3 py-4 text-center text-[var(--text-secondary)]">No open positions.</td>
                 </tr>
               )}
               {open.map((r) => (
-                <tr key={r.id} className="text-zinc-300">
+                <tr key={r.id} className="text-[var(--text-secondary)]">
                   <td className="px-3 py-2 font-mono">{r.symbol}</td>
-                  <td className={`px-3 py-2 font-semibold ${r.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  <td className={`px-3 py-2 font-semibold ${r.side === 'BUY' ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
                     {r.side === 'BUY' ? <TrendingUp size={12} className="inline -mt-0.5" /> : <TrendingDown size={12} className="inline -mt-0.5" />}{' '}
                     {r.side}
                   </td>
@@ -228,7 +228,7 @@ export default async function ExecutionsAdminPage(): Promise<React.ReactElement>
                   <td className="px-3 py-2 text-right">{r.leverage}x</td>
                   <td className="px-3 py-2 text-right font-mono">{fmtNum(r.risk_usd)}</td>
                   <td className="px-3 py-2">{r.status}</td>
-                  <td className="px-3 py-2 text-xs text-zinc-500">{r.created_at}</td>
+                  <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">{r.created_at}</td>
                 </tr>
               ))}
             </tbody>
@@ -236,10 +236,10 @@ export default async function ExecutionsAdminPage(): Promise<React.ReactElement>
         </div>
 
         {/* Closed */}
-        <h2 className="mt-10 mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">Recent Closed (50)</h2>
-        <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
+        <h2 className="mt-10 mb-3 text-sm font-semibold text-[var(--text-secondary)]">Recent Closed (50)</h2>
+        <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
           <table className="w-full text-sm">
-            <thead className="bg-white/[0.02] text-left text-xs uppercase tracking-wider text-zinc-500">
+            <thead className="text-left text-xs text-[var(--text-secondary)]">
               <tr>
                 <th className="px-3 py-2">Symbol</th>
                 <th className="px-3 py-2">Side</th>
@@ -250,25 +250,25 @@ export default async function ExecutionsAdminPage(): Promise<React.ReactElement>
                 <th className="px-3 py-2">Closed</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.04]">
+            <tbody className="divide-y divide-[var(--border)]">
               {closed.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-3 py-4 text-center text-zinc-500">No closed trades yet.</td>
+                  <td colSpan={7} className="px-3 py-4 text-center text-[var(--text-secondary)]">No closed trades yet.</td>
                 </tr>
               )}
               {closed.map((r) => {
                 const pnl = r.realized_pnl ? Number(r.realized_pnl) : null;
                 return (
-                  <tr key={r.id} className="text-zinc-300">
+                  <tr key={r.id} className="text-[var(--text-secondary)]">
                     <td className="px-3 py-2 font-mono">{r.symbol}</td>
-                    <td className={`px-3 py-2 ${r.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}`}>{r.side}</td>
+                    <td className={`px-3 py-2 ${r.side === 'BUY' ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>{r.side}</td>
                     <td className="px-3 py-2 text-right font-mono">{r.qty}</td>
                     <td className="px-3 py-2 text-right font-mono">{fmtNum(r.entry_price, 6)}</td>
-                    <td className={`px-3 py-2 text-right font-mono ${pnl !== null && pnl > 0 ? 'text-emerald-400' : pnl !== null && pnl < 0 ? 'text-rose-400' : ''}`}>
+                    <td className={`px-3 py-2 text-right font-mono ${pnl !== null && pnl > 0 ? 'text-[var(--color-up)]' : pnl !== null && pnl < 0 ? 'text-[var(--color-down)]' : ''}`}>
                       {pnl !== null ? pnl.toFixed(2) : '—'}
                     </td>
                     <td className="px-3 py-2">{r.status}</td>
-                    <td className="px-3 py-2 text-xs text-zinc-500">{r.closed_at ?? r.created_at}</td>
+                    <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">{r.closed_at ?? r.created_at}</td>
                   </tr>
                 );
               })}
@@ -277,10 +277,10 @@ export default async function ExecutionsAdminPage(): Promise<React.ReactElement>
         </div>
 
         {/* Errors */}
-        <h2 className="mt-10 mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">Recent Errors (30)</h2>
-        <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
+        <h2 className="mt-10 mb-3 text-sm font-semibold text-[var(--text-secondary)]">Recent Errors (30)</h2>
+        <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
           <table className="w-full text-sm">
-            <thead className="bg-white/[0.02] text-left text-xs uppercase tracking-wider text-zinc-500">
+            <thead className="text-left text-xs text-[var(--text-secondary)]">
               <tr>
                 <th className="px-3 py-2">Stage</th>
                 <th className="px-3 py-2">Code</th>
@@ -289,19 +289,19 @@ export default async function ExecutionsAdminPage(): Promise<React.ReactElement>
                 <th className="px-3 py-2">When</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.04]">
+            <tbody className="divide-y divide-[var(--border)]">
               {errors.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-4 text-center text-zinc-500">No errors logged.</td>
+                  <td colSpan={5} className="px-3 py-4 text-center text-[var(--text-secondary)]">No errors logged.</td>
                 </tr>
               )}
               {errors.map((e) => (
-                <tr key={e.id} className="text-zinc-300">
+                <tr key={e.id} className="text-[var(--text-secondary)]">
                   <td className="px-3 py-2">{e.stage}</td>
                   <td className="px-3 py-2 font-mono text-xs">{e.error_code ?? '—'}</td>
-                  <td className="px-3 py-2 text-xs text-zinc-400">{e.error_msg.slice(0, 200)}</td>
+                  <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">{e.error_msg.slice(0, 200)}</td>
                   <td className="px-3 py-2 font-mono text-xs">{e.signal_id?.slice(0, 8) ?? '—'}</td>
-                  <td className="px-3 py-2 text-xs text-zinc-500">{e.created_at}</td>
+                  <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">{e.created_at}</td>
                 </tr>
               ))}
             </tbody>
@@ -309,18 +309,18 @@ export default async function ExecutionsAdminPage(): Promise<React.ReactElement>
         </div>
 
         {/* Universe */}
-        <h2 className="mt-10 mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500 flex items-center gap-2">
+        <h2 className="mt-10 mb-3 text-sm font-semibold text-[var(--text-secondary)] flex items-center gap-2">
           <Globe2 size={14} /> Today&apos;s Universe ({universe.length})
         </h2>
-        <div className="rounded-xl border border-white/[0.06] p-4">
+        <div className="rounded-xl border border-[var(--border)] p-4">
           {universe.length === 0 ? (
-            <p className="text-sm text-zinc-500">Universe snapshot not yet generated.</p>
+            <p className="text-sm text-[var(--text-secondary)]">Universe snapshot not yet generated.</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {universe.map((u) => (
                 <span
                   key={u.symbol}
-                  className="rounded-md border border-white/[0.06] bg-white/[0.02] px-2 py-1 text-xs font-mono text-zinc-300"
+                  className="rounded-md border border-[var(--border)] px-2 py-1 text-xs font-mono text-[var(--text-secondary)]"
                   title={`vol=$${(Number(u.vol_24h_usd) / 1e9).toFixed(2)}B  ER=${Number(u.ef_ratio).toFixed(3)}`}
                 >
                   {u.symbol}

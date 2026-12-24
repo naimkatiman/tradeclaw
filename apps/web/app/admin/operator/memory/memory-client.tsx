@@ -144,10 +144,10 @@ export function MemoryClient() {
       {/* Create form */}
       <form
         onSubmit={handleCreate}
-        className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-5"
+        className="rounded-xl border border-[var(--border)] p-5"
       >
-        <div className="flex items-center gap-2 text-sm font-semibold text-white">
-          <Plus size={14} className="text-emerald-400" />
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
+          <Plus size={14} className="text-[var(--color-up)]" />
           New Entry
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -156,20 +156,20 @@ export function MemoryClient() {
             placeholder="Key"
             value={newKey}
             onChange={(e) => setNewKey(e.target.value)}
-            className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-emerald-500/40"
+            className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-zinc-500 outline-none focus:border-emerald-500/40"
           />
           <textarea
             placeholder="Value (JSON or plain text)"
             value={newValue}
             onChange={(e) => setNewValue(e.target.value)}
             rows={2}
-            className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-emerald-500/40"
+            className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] placeholder-zinc-500 outline-none focus:border-emerald-500/40"
           />
         </div>
         <button
           type="submit"
           disabled={saving || !newKey.trim()}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-40"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--foreground)] px-3 py-1.5 text-xs font-semibold text-[var(--background)] transition-colors hover:opacity-90 disabled:opacity-40"
         >
           <Save size={12} />
           {saving ? 'Saving...' : 'Save'}
@@ -178,20 +178,20 @@ export function MemoryClient() {
 
       {/* Error */}
       {error && (
-        <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm text-red-400">
+        <div className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-sm text-[var(--color-down)]">
           {error}
         </div>
       )}
 
       {/* Header with refresh */}
       <div className="flex items-center justify-between">
-        <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+        <p className="text-xs font-medium text-[var(--text-secondary)]">
           Entries ({entries.length})
         </p>
         <button
           onClick={load}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)] disabled:opacity-40"
         >
           <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
           Refresh
@@ -200,13 +200,13 @@ export function MemoryClient() {
 
       {/* Table */}
       {loading && entries.length === 0 ? (
-        <div className="py-10 text-center text-sm text-zinc-500">Loading...</div>
+        <div className="py-10 text-center text-sm text-[var(--text-secondary)]">Loading...</div>
       ) : entries.length === 0 ? (
-        <div className="py-10 text-center text-sm text-zinc-500">No entries yet.</div>
+        <div className="py-10 text-center text-sm text-[var(--text-secondary)]">No entries yet.</div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02]">
+        <div className="overflow-hidden rounded-xl border border-[var(--border)]">
           <table className="w-full text-sm">
-            <thead className="bg-white/[0.03] text-left text-xs uppercase tracking-wider text-zinc-500">
+            <thead className="text-left text-xs text-[var(--text-secondary)]">
               <tr>
                 <th className="px-4 py-2.5 font-medium">Key</th>
                 <th className="px-4 py-2.5 font-medium">Value</th>
@@ -218,12 +218,12 @@ export function MemoryClient() {
               {entries.map((entry) => {
                 const isEditing = editingKey === entry.key;
                 return (
-                  <tr key={entry.key} className="border-t border-white/[0.04]">
-                    <td className="px-4 py-2.5 align-top font-mono text-xs text-emerald-400">
+                  <tr key={entry.key} className="border-t border-[var(--border)]">
+                    <td className="px-4 py-2.5 align-top font-mono text-xs text-[var(--color-up)]">
                       {entry.key}
                     </td>
                     <td
-                      className={`px-4 py-2.5 align-top font-mono text-xs text-zinc-300 ${
+                      className={`px-4 py-2.5 align-top font-mono text-xs text-[var(--text-secondary)] ${
                         isEditing ? '' : 'max-w-xs'
                       }`}
                     >
@@ -244,7 +244,7 @@ export function MemoryClient() {
                             }
                           }}
                           rows={3}
-                          className="w-full rounded-lg border border-white/[0.08] bg-white/[0.04] px-2 py-1.5 text-xs text-white outline-none focus:border-emerald-500/40"
+                          className="w-full rounded-lg border border-[var(--border)] px-2 py-1.5 text-xs text-[var(--foreground)] outline-none focus:border-emerald-500/40"
                         />
                       ) : (
                         <div className="truncate">
@@ -254,7 +254,7 @@ export function MemoryClient() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 align-top text-xs text-zinc-500">
+                    <td className="px-4 py-2.5 align-top text-xs text-[var(--text-secondary)]">
                       {new Date(entry.updatedAt).toISOString().slice(0, 19).replace('T', ' ')}
                     </td>
                     <td className="px-4 py-2.5 align-top">
@@ -265,7 +265,7 @@ export function MemoryClient() {
                             onClick={() => handleEditSave(entry.key)}
                             disabled={editSaving}
                             aria-label={`Save ${entry.key}`}
-                            className="rounded p-1 text-zinc-500 transition-colors hover:bg-emerald-500/10 hover:text-emerald-400 disabled:opacity-40"
+                            className="rounded p-1 text-[var(--text-secondary)] transition-colors hover:bg-emerald-500/10 hover:text-[var(--color-up)] disabled:opacity-40"
                             title="Save"
                           >
                             <Save size={14} />
@@ -275,7 +275,7 @@ export function MemoryClient() {
                             onClick={() => cancelEdit()}
                             disabled={editSaving}
                             aria-label={`Cancel editing ${entry.key}`}
-                            className="rounded p-1 text-zinc-500 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+                            className="rounded p-1 text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)] disabled:opacity-40"
                             title="Cancel"
                           >
                             <X size={14} />
@@ -288,7 +288,7 @@ export function MemoryClient() {
                             onClick={() => startEdit(entry)}
                             disabled={editSaving || isEditing || editingKey !== null}
                             aria-label={`Edit ${entry.key}`}
-                            className="rounded p-1 text-zinc-500 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+                            className="rounded p-1 text-[var(--text-secondary)] transition-colors hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)] disabled:opacity-40"
                             title="Edit"
                           >
                             <Pencil size={14} />
@@ -298,7 +298,7 @@ export function MemoryClient() {
                             onClick={() => handleDelete(entry.key)}
                             disabled={editSaving || editingKey !== null}
                             aria-label={`Delete ${entry.key}`}
-                            className="rounded p-1 text-zinc-500 transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+                            className="rounded p-1 text-[var(--text-secondary)] transition-colors hover:bg-rose-500/10 hover:text-[var(--color-down)] disabled:opacity-40"
                             title="Delete"
                           >
                             <Trash2 size={14} />

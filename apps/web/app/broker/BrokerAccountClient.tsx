@@ -47,7 +47,7 @@ export default function BrokerAccountClient() {
       <div className="mx-auto max-w-5xl space-y-8">
         <header className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-6">
           <div>
-            <h1 className="text-2xl font-bold">Broker account viewer</h1>
+            <h1 className="text-2xl font-semibold">Broker account viewer</h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">Admin-only, read-only data from a server-configured MetaApi account.</p>
           </div>
           <button type="button" onClick={() => void load()} disabled={loading} title="Refresh broker data" className="rounded-md border border-[var(--border)] p-2 text-[var(--text-secondary)] disabled:opacity-50">
@@ -59,7 +59,7 @@ export default function BrokerAccountClient() {
           <p className="text-sm text-[var(--text-secondary)]">Loading configured account...</p>
         ) : !payload?.available || !account ? (
           <div className="border-l-2 border-amber-400 pl-4">
-            <h2 className="font-semibold text-amber-300">Unavailable</h2>
+            <h2 className="font-semibold text-[var(--warn)]">Unavailable</h2>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">{payload?.error ?? 'No observed broker account data was returned.'}</p>
           </div>
         ) : (
@@ -72,7 +72,7 @@ export default function BrokerAccountClient() {
                 ['Free margin', money(account.freeMargin, currency)],
               ].map(([label, value]) => (
                 <div key={label}>
-                  <p className="text-xs uppercase text-[var(--text-secondary)]">{label}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{label}</p>
                   <p className="mt-1 font-mono text-lg font-semibold">{value}</p>
                 </div>
               ))}

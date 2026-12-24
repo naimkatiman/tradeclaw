@@ -54,8 +54,8 @@ export default function DataFreshnessPage() {
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
       <header className="mb-10">
-        <p className="mb-3 text-xs font-mono uppercase text-[var(--text-secondary)]">Transparency</p>
-        <h1 className="mb-4 text-3xl font-bold text-[var(--foreground)] sm:text-4xl">Data freshness and provenance</h1>
+        <p className="mb-3 text-xs font-mono text-[var(--text-secondary)]">Transparency</p>
+        <h1 className="mb-4 text-3xl font-semibold text-[var(--foreground)] sm:text-4xl">Data freshness and provenance</h1>
         <p className="max-w-3xl leading-relaxed text-[var(--text-secondary)]">
           TradeClaw does not promise a universal “real-time” cadence. Upstream markets, providers, caches, configured jobs, and client polling all have separate clocks. Inspect the timestamp and source attached to the specific value you are using.
         </p>
@@ -68,7 +68,7 @@ export default function DataFreshnessPage() {
       <section className="overflow-hidden rounded-lg border border-[var(--border)]">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="bg-[var(--bg-card)] text-xs uppercase text-[var(--text-secondary)]">
+            <thead className="bg-[var(--bg-card)] text-xs text-[var(--text-secondary)]">
               <tr>
                 <th className="px-4 py-3">Surface</th>
                 <th className="px-4 py-3">Timing boundary</th>

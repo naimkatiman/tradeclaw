@@ -62,20 +62,20 @@ export function PWAInstallPrompt() {
 
   return (
     <div className="fixed bottom-20 md:bottom-6 left-4 right-4 md:left-auto md:right-6 md:w-80 z-40 animate-in slide-in-from-bottom-4">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 shadow-2xl shadow-black/50">
+      <div className="bg-[var(--bg-card)] border border-[var(--border)] rounded-xl p-4 ">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-            <Download className="w-5 h-5 text-emerald-400" />
+            <Download className="w-5 h-5 text-[var(--color-up)]" />
           </div>
           <div className="flex-1 min-w-0">
-            <h4 className="text-sm font-medium text-zinc-200">Install TradeClaw</h4>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <h4 className="text-sm font-medium text-[var(--foreground)]">Install TradeClaw</h4>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               Get instant access with push notifications and offline support
             </p>
           </div>
           <button
             onClick={handleDismiss}
-            className="text-zinc-600 hover:text-zinc-400 text-sm flex-shrink-0"
+            className="text-[var(--text-secondary)] hover:text-[var(--text-secondary)] text-sm flex-shrink-0"
           >
             ✕
           </button>
@@ -83,13 +83,13 @@ export function PWAInstallPrompt() {
         <div className="flex gap-2 mt-3">
           <button
             onClick={handleInstall}
-            className="flex-1 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-medium rounded-lg text-xs transition-colors"
+            className="flex-1 px-3 py-1.5 bg-[var(--foreground)] hover:opacity-90 text-[var(--background)] font-medium rounded-lg text-xs transition-colors"
           >
             Install App
           </button>
           <button
             onClick={handleDismiss}
-            className="px-3 py-1.5 text-zinc-500 hover:text-zinc-300 text-xs transition-colors"
+            className="px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--text-secondary)] text-xs transition-colors"
           >
             Later
           </button>
