@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useCallback, startTransition } from 'react';
 import dynamic from 'next/dynamic';
+import { CircleX, Download, Play } from 'lucide-react';
 import { calculateRSI, calculateMACD, calculateEMAs } from '../lib/ta-engine';
 import { PageNavBar } from '../../components/PageNavBar';
-import { BackgroundDecor } from '../../components/background/BackgroundDecor';
 import {
   runBacktest as runBacktestPreset,
   costModelFor,
@@ -16,21 +16,16 @@ import {
 } from '@tradeclaw/strategies';
 import { MetricsTable } from './metrics-table';
 import { ComparisonChart } from './comparison-chart';
+import { metricReading, type MetricReading } from './metric-tone';
 import { InfoHint } from '../../components/InfoHint';
 import { STAT_HINTS } from '../../lib/stat-hints';
 import { trackEvent } from '../../lib/analytics';
 
 // Lazy-load heavy chart components with ssr: false for canvas
 const ChartSkeleton = () => (
-  <div className="animate-pulse bg-white/5 rounded-xl h-64 flex items-center justify-center">
-    <div className="text-xs text-zinc-500">Loading chart...</div>
-  </div>
+  <div className="flex h-64 items-center justify-center text-[var(--text-secondary)]">Loading chart...</div>
 );
 
-const EquityCurveCanvas = dynamic(
-  () => import('./charts').then(mod => ({ default: mod.EquityCurveCanvas })),
-  { ssr: false, loading: ChartSkeleton }
-);
 const PriceChartCanvas = dynamic(
   () => import('./charts').then(mod => ({ default: mod.PriceChartCanvas })),
   { ssr: false, loading: ChartSkeleton }
@@ -173,6 +168,7 @@ function exportCSV(trades: PresetBacktestResult['trades'], symbol: string) {
 
 const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** Each month as a signed figure; the tint repeats its size. */
 function MonthlyHeatmap({ monthlyReturns }: { monthlyReturns: MonthReturn[] }) {
   if (monthlyReturns.length === 0) return null;
 
@@ -180,51 +176,31 @@ function MonthlyHeatmap({ monthlyReturns }: { monthlyReturns: MonthReturn[] }) {
   const maxAbs = Math.max(...monthlyReturns.map(r => Math.abs(r.returnPct)), 0.01);
 
   return (
-    <div className="glass-card rounded-2xl p-4">
-      <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider mb-3">Monthly Returns</div>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse" style={{ minWidth: 500 }}>
+    <section className="mt-8" aria-labelledby="monthly-returns">
+      <h2 id="monthly-returns" className="mb-2 text-lg font-semibold">Monthly Returns</h2>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="monthly-returns">
+        <table className="w-full min-w-[46rem] border-separate border-spacing-0.5 text-xs tabular-nums">
           <thead>
-            <tr>
-              <th className="text-[9px] text-[var(--text-secondary)] text-right pr-2 pb-1 font-normal w-10">Year</th>
-              {MONTH_ABBR.map(m => (
-                <th key={m} className="text-[9px] text-[var(--text-secondary)] text-center pb-1 font-normal" style={{ width: '7%' }}>{m}</th>
-              ))}
+            <tr className="text-[var(--text-secondary)]">
+              <th scope="col" className="pb-1 text-start font-normal">Year</th>
+              {MONTH_ABBR.map(m => <th key={m} scope="col" className="w-[7.4%] pb-1 text-center font-normal">{m}</th>)}
             </tr>
           </thead>
           <tbody>
             {years.map(year => (
               <tr key={year}>
-                <td className="text-[9px] text-[var(--text-secondary)] text-right pr-2 font-mono">{year}</td>
+                <th scope="row" className="text-start font-normal text-[var(--text-secondary)]">{year}</th>
                 {Array.from({ length: 12 }, (_, mo) => {
-                  const entry = monthlyReturns.find(r => r.year === year && r.month === mo + 1);
-                  const val = entry?.returnPct ?? null;
-                  const intensity = val !== null ? Math.min(Math.abs(val) / maxAbs, 1) : 0;
-                  let bg = 'rgba(255,255,255,0.03)';
-                  let textColor = 'rgba(255,255,255,0.15)';
-                  if (val !== null && val !== 0) {
-                    if (val > 0) {
-                      bg = `rgba(16,185,129,${0.1 + intensity * 0.5})`;
-                      textColor = intensity > 0.5 ? '#10B981' : 'rgba(16,185,129,0.7)';
-                    } else {
-                      bg = `rgba(239,68,68,${0.1 + intensity * 0.5})`;
-                      textColor = intensity > 0.5 ? '#EF4444' : 'rgba(239,68,68,0.7)';
-                    }
-                  }
+                  const val = monthlyReturns.find(r => r.year === year && r.month === mo + 1)?.returnPct ?? null;
+                  const strength = val === null ? 0 : Math.round(8 + Math.min(Math.abs(val) / maxAbs, 1) * 26);
+                  const tone = val !== null && val < 0 ? 'var(--color-down)' : 'var(--color-up)';
                   return (
-                    <td key={mo} className="p-0.5">
-                      <div
-                        className="rounded text-center font-mono tabular-nums"
-                        style={{
-                          background: bg,
-                          color: textColor,
-                          fontSize: 8,
-                          padding: '3px 2px',
-                          lineHeight: 1.2,
-                        }}
-                      >
-                        {val !== null ? (val > 0 ? '+' : '') + val.toFixed(1) + '%' : '\u2014'}
-                      </div>
+                    <td
+                      key={mo}
+                      className={`h-9 text-center ${val === null ? 'text-[var(--text-secondary)]' : ''}`}
+                      style={val ? { background: `color-mix(in srgb, ${tone} ${strength}%, transparent)` } : undefined}
+                    >
+                      {val === null ? '—' : signedPercent(val, 1)}
                     </td>
                   );
                 })}
@@ -233,21 +209,28 @@ function MonthlyHeatmap({ monthlyReturns }: { monthlyReturns: MonthReturn[] }) {
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
+}
+
+function signedPercent(value: number, digits: number): string {
+  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(digits)}%`;
 }
 
 // ─── Metric Card ─────────────────────────────────────────────
 
-function MetricCard({ label, value, sub, color = 'text-[var(--foreground)]', tooltip }: { label: string; value: string; sub?: string; color?: string; tooltip?: string }) {
+function MetricCard({ label, value, reading, tooltip }: { label: string; value: string; reading?: MetricReading; tooltip?: string }) {
+  const tone = reading?.tone === 'up' ? 'text-[var(--color-up)]' : reading?.tone === 'down' ? 'text-[var(--color-down)]' : '';
   return (
-    <div className="bg-white/[0.03] rounded-xl p-3 border border-[var(--border)]">
-      <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider mb-1 inline-flex items-center gap-1">
+    <div className="border-t border-[var(--border)] py-3">
+      <dt className="flex items-center gap-1 text-[var(--text-secondary)]">
         {label}
         {tooltip && <InfoHint text={tooltip} label={`What ${label} means`} />}
-      </div>
-      <div className={`text-lg font-bold font-mono tabular-nums ${color}`}>{value}</div>
-      {sub && <div className="text-[10px] text-[var(--text-secondary)] mt-0.5 font-mono">{sub}</div>}
+      </dt>
+      <dd className="text-xl font-semibold tabular-nums [overflow-wrap:anywhere]">
+        <span className={tone}>{value}</span>
+        {reading?.note && <span className="block text-xs font-normal text-[var(--text-secondary)]">{reading.note}</span>}
+      </dd>
     </div>
   );
 }
@@ -255,21 +238,15 @@ function MetricCard({ label, value, sub, color = 'text-[var(--foreground)]', too
 // ─── Data Source Badge ───────────────────────────────────────
 
 function DataSourceBadge({ source }: { source: string }) {
-  const labels: Record<string, { text: string; color: string }> = {
-    binance: { text: 'Binance', color: 'text-yellow-400 border-yellow-500/20 bg-yellow-500/10' },
-    swissquote: { text: 'Swissquote', color: 'text-cyan-400 border-cyan-500/20 bg-cyan-500/10' },
-    'market-data-hub': { text: 'Market data hub', color: 'text-cyan-400 border-cyan-500/20 bg-cyan-500/10' },
-    stooq: { text: 'Stooq', color: 'text-emerald-400 border-emerald-500/20 bg-emerald-500/10' },
-    tradingview: { text: 'TradingView', color: 'text-blue-400 border-blue-500/20 bg-blue-500/10' },
-    synthetic: { text: 'Synthetic', color: 'text-[var(--text-secondary)] border-zinc-500/20 bg-zinc-500/10' },
+  const labels: Record<string, string> = {
+    binance: 'Binance',
+    swissquote: 'Swissquote',
+    'market-data-hub': 'Market data hub',
+    stooq: 'Stooq',
+    tradingview: 'TradingView',
+    synthetic: 'Synthetic',
   };
-  const config = labels[source] || { text: 'Unknown source', color: 'text-zinc-400 border-zinc-500/20 bg-zinc-500/10' };
-  return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-semibold border ${config.color}`}>
-      <span className="w-1.5 h-1.5 rounded-full bg-current" />
-      {config.text}
-    </span>
-  );
+  return <>{labels[source] || 'Unknown source'}</>;
 }
 
 // ─── Main Page ───────────────────────────────────────────────
@@ -458,7 +435,6 @@ export default function BacktestPage() {
 
   // Normalize decimal metrics from @tradeclaw/strategies to display percentages
   const displayWinRate = singleResult ? (singleResult.winRate * 100).toFixed(1) : '0';
-  const displayTotalReturn = singleResult ? (singleResult.totalReturn * 100).toFixed(2) : '0';
   const displayMaxDrawdown = singleResult ? (singleResult.maxDrawdown * 100).toFixed(1) : '0';
   const activeCosts = costModelFor(params.symbol);
   const fixedRoundTripCost = 2 * (activeCosts.feePctPerSide + activeCosts.slippagePctPerSide);
@@ -470,85 +446,60 @@ export default function BacktestPage() {
       ? {
           title: 'Thin sample',
           detail: `Only ${singleResult.totalTrades} completed trades. Treat every metric as exploratory.`,
-          className: 'border-amber-500/25 bg-amber-500/[0.05] text-amber-300',
         }
       : usedDays < 180
         ? {
             title: 'Short observation window',
             detail: `${usedDays} days is too short for a durable conclusion, even with ${singleResult.totalTrades} completed trades.`,
-            className: 'border-amber-500/25 bg-amber-500/[0.05] text-amber-300',
           }
         : {
             title: 'Reviewable sample — not validation',
             detail: `${singleResult.totalTrades} completed trades over ${usedDays} days are enough to inspect mechanics, not to claim deployable edge.`,
-            className: 'border-emerald-500/20 bg-emerald-500/[0.035] text-emerald-300',
           }
     : null;
 
+  // Every line below follows the finished run, not a selection made after it.
+  const isDrilldown = comparisonResults.length === 1;
+  const barTimes = drilldown ? drilldown.priceData.map(c => c.timestamp) : [];
+
   return (
-    <main className="premium-product-shell relative isolate min-h-[100dvh] text-[var(--foreground)]">
-      <BackgroundDecor variant="dashboard" />
+    <main className="premium-product-shell min-h-[100dvh] text-[var(--foreground)]">
       <PageNavBar />
-      <div className="relative max-w-6xl mx-auto px-4 py-6 pb-20 md:pb-6">
-        <div className="mb-4 rounded-lg border border-emerald-500/20 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-300">
-          <strong>Modeled backtest</strong> — Runs only when provider-backed candles are available and applies the selected strategy&apos;s disclosed exit and cost assumptions. Results are not broker fills or portfolio returns.
-        </div>
+      <div className="mx-auto max-w-[1360px] px-4 pb-20 pt-8 sm:px-6 lg:px-10">
+        <header className="mb-8">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Backtest Lab</h1>
+          <p className="mt-2 max-w-[80ch] text-base text-[var(--text-secondary)]">
+            <strong className="font-semibold text-[var(--foreground)]">Modeled backtest</strong>{' '}— Runs only when provider-backed candles are available and applies the selected strategy&apos;s disclosed exit and cost assumptions. Results are not broker fills or portfolio returns.
+          </p>
+          {loadedStrategyName && (
+            <p className="note mt-4">
+              Loaded symbol and timeframe from Strategy Builder: <span className="font-semibold">{loadedStrategyName}</span>. This run still uses the selected audited preset below.
+            </p>
+          )}
+        </header>
 
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center gap-2 mb-1">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path d="M2 12L6 8L9 11L14 4" stroke="#10B981" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M2 14H14" stroke="rgba(255,255,255,0.15)" strokeWidth="1"/>
-            </svg>
-            <h1 className="text-sm font-semibold text-[var(--foreground)] tracking-tight">Backtest Lab</h1>
-            {drilldown && <DataSourceBadge source={drilldown.dataSource} />}
-          </div>
-          <p className="text-[11px] text-[var(--text-secondary)]">Replay strategy rules against available provider-backed candles with a modeled equity path and trade log.</p>
-        </div>
-
-        {loadedStrategyName && (
-          <div className="mb-4 px-4 py-2.5 rounded-xl bg-blue-500/8 border border-blue-500/15 flex items-center gap-2">
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="flex-shrink-0">
-              <rect x="1" y="3" width="4" height="4" rx="0.8" fill="rgba(96,165,250,0.4)"/>
-              <rect x="7" y="3" width="4" height="4" rx="0.8" fill="rgba(96,165,250,0.2)"/>
-              <path d="M3 5H9" stroke="rgba(96,165,250,0.4)" strokeWidth="0.8" strokeDasharray="1.5 1.5"/>
-            </svg>
-            <span className="text-[11px] text-blue-400">Loaded symbol and timeframe from Strategy Builder: <span className="font-semibold">{loadedStrategyName}</span>. This run still uses the selected audited preset below.</span>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-4">
-          {/* Config panel */}
-          <div className="space-y-3">
-            <div className="glass-card rounded-2xl p-5 space-y-3">
-              <div className="text-xs font-semibold text-[var(--foreground)] tracking-tight mb-1">Configuration</div>
-
+        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[17rem_minmax(0,1fr)]">
+          {/* On phones the finding comes first and the setup follows it. */}
+          <aside id="setup" className="order-2 scroll-mt-20 lg:order-1">
+            <h2 className="border-b border-[var(--border-strong)] pb-2 text-lg font-semibold">Configuration</h2>
+            <div className="space-y-5 pt-4">
               <div>
-                <label htmlFor="backtest-symbol" className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider block mb-1">Symbol</label>
+                <label htmlFor="backtest-symbol" className="mb-1 block text-[var(--text-secondary)]">Symbol</label>
                 <select
                   id="backtest-symbol"
                   value={params.symbol}
                   onChange={e => update('symbol', e.target.value)}
-                  className="w-full bg-[var(--glass-bg)] border border-white/8 rounded-lg px-2 py-1.5 text-xs text-[var(--foreground)] outline-none focus:border-emerald-500/30"
+                  className="field"
                 >
                   {SYMBOLS.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
 
               <div>
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider block mb-1">Timeframe</label>
-                <div className="grid grid-cols-4 gap-1">
+                <p id="backtest-timeframe" className="mb-1 text-[var(--text-secondary)]">Timeframe</p>
+                <div className="segmented segmented-full" role="group" aria-labelledby="backtest-timeframe">
                   {TIMEFRAMES.map(tf => (
-                    <button
-                      key={tf}
-                      onClick={() => update('timeframe', tf)}
-                      className={`py-1.5 rounded-lg text-[10px] font-mono font-semibold transition-all duration-150 ${
-                        params.timeframe === tf
-                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
-                          : 'bg-[var(--glass-bg)] text-[var(--text-secondary)] border border-[var(--border)] hover:text-[var(--text-secondary)]'
-                      }`}
-                    >
+                    <button key={tf} type="button" aria-pressed={params.timeframe === tf} onClick={() => update('timeframe', tf)}>
                       {tf}
                     </button>
                   ))}
@@ -556,388 +507,263 @@ export default function BacktestPage() {
               </div>
 
               <div>
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider block mb-1">Period</label>
-                <div className="grid grid-cols-4 gap-1">
+                <p id="backtest-period" className="mb-1 text-[var(--text-secondary)]">Period</p>
+                <div className="segmented segmented-full" role="group" aria-labelledby="backtest-period">
                   {PERIODS.map(p => (
-                    <button
-                      key={p}
-                      onClick={() => setPeriod(p)}
-                      className={`py-1.5 rounded-lg text-[10px] font-mono font-semibold transition-all duration-150 ${
-                        period === p
-                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
-                          : 'bg-[var(--glass-bg)] text-[var(--text-secondary)] border border-[var(--border)] hover:text-[var(--text-secondary)]'
-                      }`}
-                    >
+                    <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)}>
                       {p.toUpperCase()}
                     </button>
                   ))}
                 </div>
                 {availableRange && (
-                  <div className="mt-1.5 text-[9px] text-[var(--text-secondary)] font-mono leading-tight">
+                  <div className="mt-2 text-xs tabular-nums text-[var(--text-secondary)]">
                     <div>Available: {formatRange(availableRange.from, availableRange.to)}</div>
                     {usedRange && (
-                      <div className="text-emerald-400/70">
-                        Using: {formatRange(usedRange.from, usedRange.to)} ({usedRange.bars} bars)
-                      </div>
+                      <div>Using: {formatRange(usedRange.from, usedRange.to)} ({usedRange.bars} bars)</div>
                     )}
                   </div>
                 )}
               </div>
 
-              <div>
-                <label className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider block mb-1">Preset Strategies</label>
-                <div className="space-y-1">
-                  {listPresets().map(p => (
-                    <label key={p.id} className="flex min-h-8 items-center gap-2 cursor-pointer group">
-                      <input
-                        type="checkbox"
-                        checked={selectedPresets.includes(p.id)}
-                        onChange={() => togglePreset(p.id)}
-                        className="h-6 w-6 shrink-0 accent-emerald-500 rounded"
-                      />
-                      <span className="text-[10px] text-[var(--text-secondary)] group-hover:text-[var(--foreground)] transition-colors">{p.name}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
+              <fieldset>
+                <legend className="mb-1 text-[var(--text-secondary)]">Preset Strategies</legend>
+                {listPresets().map(p => (
+                  <label key={p.id} className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-[var(--border)] first-of-type:border-t-0">
+                    <input
+                      type="checkbox"
+                      checked={selectedPresets.includes(p.id)}
+                      onChange={() => togglePreset(p.id)}
+                      className="h-6 w-6 shrink-0 accent-[var(--brand)]"
+                    />
+                    {p.name}
+                  </label>
+                ))}
+              </fieldset>
 
-              <div className="rounded-lg border border-[var(--border)] bg-white/[0.02] px-3 py-2 text-[10px] leading-relaxed text-[var(--text-secondary)]">
-                Cost and exit assumptions are fixed to the repository&apos;s disclosed model for the selected asset class. This prevents UI controls from implying inputs the engine does not use.
-              </div>
-
-              <button
-                onClick={handleRun}
-                disabled={running}
-                className="w-full py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/20 transition-all duration-200 active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {running ? (
-                  <>
-                    <span className="w-3 h-3 border border-emerald-500/40 border-t-emerald-400 rounded-full animate-spin" />
-                    Fetching data...
-                  </>
-                ) : (
-                  <>
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                      <path d="M3 2L10 6L3 10V2Z" fill="#10B981"/>
-                    </svg>
-                    Run modeled test
-                  </>
-                )}
+              <button type="button" onClick={handleRun} disabled={running} className="premium-button-primary w-full">
+                {running ? 'Fetching data...' : <><Play className="h-4 w-4" aria-hidden="true" /> Run modeled test</>}
               </button>
+
+              <p className="text-[var(--text-secondary)]">
+                Cost and exit assumptions are fixed to the repository&apos;s disclosed model for the selected asset class. This prevents UI controls from implying inputs the engine does not use.
+              </p>
             </div>
 
-            {/* Quick nav */}
-            <div className="glass-card rounded-2xl p-4 space-y-1">
-              <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider mb-2">Quick nav</div>
-              {[
-                { label: 'Candidate Feed', href: '/dashboard' },
-                { label: 'Screener', href: '/screener' },
-                { label: 'Methodology', href: '/methodology' },
-                { label: 'Open Data', href: '/open-data' },
-              ].map(link => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[var(--glass-bg)] transition-colors group"
-                >
-                  <span className="text-xs text-[var(--text-secondary)] group-hover:text-[var(--foreground)] transition-colors">{link.label}</span>
-                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" className="opacity-0 group-hover:opacity-100 transition-opacity">
-                    <path d="M3 2L7 5L3 8" stroke="rgba(255,255,255,0.4)" strokeWidth="1.2" strokeLinecap="round"/>
-                  </svg>
-                </a>
-              ))}
-            </div>
-          </div>
+            <nav aria-label="Quick nav" className="mt-8 border-t border-[var(--border)] pt-3">
+              <ul className="grid grid-cols-2 lg:grid-cols-1">
+                {[
+                  { label: 'Candidate Feed', href: '/dashboard' },
+                  { label: 'Screener', href: '/screener' },
+                  { label: 'Methodology', href: '/methodology' },
+                  { label: 'Open Data', href: '/open-data' },
+                ].map(link => (
+                  <li key={link.href}>
+                    <a href={link.href} className="text-link inline-flex min-h-11 items-center">{link.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </aside>
 
           {/* Results */}
-          <div className="space-y-4">
+          <div className="order-1 min-w-0 lg:order-2" aria-live="polite" aria-busy={running}>
             {!singleResult && !running && !error && (
-              <div className="glass-card rounded-2xl p-12 flex flex-col items-center justify-center text-center">
-                <div className="w-12 h-12 rounded-2xl bg-[var(--glass-bg)] flex items-center justify-center mb-3">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                    <path d="M3 17L9 11L13 15L21 6" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M3 21H21" stroke="rgba(255,255,255,0.1)" strokeWidth="1"/>
-                  </svg>
-                </div>
-                <div className="text-sm text-[var(--text-secondary)] font-medium">Configure and run a backtest</div>
-                <div className="text-xs text-[var(--text-secondary)] mt-1">Uses real OHLCV data from Binance and Stooq</div>
+              <div className="lab-plate px-5 py-16 text-center">
+                <p className="text-lg font-semibold">Configure and run a backtest</p>
+                <p className="mt-1 text-[var(--text-secondary)]">Uses real OHLCV data from Binance and Stooq</p>
               </div>
             )}
 
             {error && !running && (
-              <div className="glass-card rounded-2xl p-8 flex flex-col items-center justify-center text-center">
-                <div className="w-12 h-12 rounded-2xl bg-red-500/10 flex items-center justify-center mb-3">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="9" stroke="#EF4444" strokeWidth="1.5"/>
-                    <path d="M15 9L9 15M9 9L15 15" stroke="#EF4444" strokeWidth="1.5" strokeLinecap="round"/>
-                  </svg>
-                </div>
-                <div className="text-sm text-red-400 font-medium mb-1">Backtest Failed</div>
-                <div className="text-xs text-[var(--text-secondary)] max-w-md">{error}</div>
-                <button
-                  onClick={handleRun}
-                  className="mt-4 px-4 py-2 rounded-lg bg-[var(--glass-bg)] border border-[var(--border)] text-xs text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors"
-                >
-                  Retry
-                </button>
+              <div className="lab-plate px-5 py-10 sm:px-8" role="alert">
+                <h2 className="flex items-center gap-2 text-xl font-semibold text-[var(--color-down)]">
+                  <CircleX className="h-5 w-5" aria-hidden="true" /> Backtest Failed
+                </h2>
+                <p className="mt-2 max-w-[70ch] text-base">{error}</p>
+                <button type="button" onClick={handleRun} className="premium-button-secondary mt-5">Retry</button>
               </div>
             )}
 
             {running && (
-              <div className="glass-card rounded-2xl p-12 flex flex-col items-center justify-center text-center">
-                <div className="w-8 h-8 border border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin mb-3" />
-                <div className="text-xs text-[var(--text-secondary)]">Fetching real OHLCV data for {params.symbol} {params.timeframe}...</div>
-                <div className="text-[10px] text-[var(--text-secondary)] mt-1">Connecting to Binance / Stooq</div>
+              <div className="lab-plate px-5 py-16 text-center" role="status">
+                <p className="text-base">Fetching real OHLCV data for {params.symbol} {params.timeframe}...</p>
+                <p className="mt-1 text-[var(--text-secondary)]">Connecting to Binance / Stooq</p>
               </div>
             )}
 
             {singleResult && drilldown && usedRange && sampleVerdict && !running && (
-              <section className={`rounded-2xl border p-4 ${sampleVerdict.className}`} aria-labelledby="backtest-sample-verdict">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <h2 id="backtest-sample-verdict" className="text-sm font-semibold">{sampleVerdict.title}</h2>
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{sampleVerdict.detail}</p>
+              <section aria-labelledby="backtest-sample-verdict">
+                <div className="flex flex-wrap items-end gap-x-12 gap-y-4">
+                  {/* One large result only when one preset ran; several are compared in the table. */}
+                  {isDrilldown && <p>
+                    <span className="flex items-center gap-1 text-[var(--text-secondary)]">
+                      Total Return <InfoHint text={STAT_HINTS.backtestTotalReturn} label="What Total Return means" />
+                    </span>
+                    <span className={`block text-5xl font-semibold tabular-nums tracking-tight sm:text-6xl ${singleResult.totalReturn >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}>
+                      {signedPercent(singleResult.totalReturn * 100, 2)}
+                    </span>
+                    <span className="mt-1 block text-[var(--text-secondary)]">
+                      after modeled costs, {presetNames[singleResult.strategyId] ?? singleResult.strategyId}
+                    </span>
+                  </p>}
+                  <div className="max-w-[52ch] border-s-2 border-[var(--warn)] ps-4">
+                    <h2 id="backtest-sample-verdict" className="text-lg font-semibold">{sampleVerdict.title}</h2>
+                    <p>{sampleVerdict.detail}</p>
                   </div>
-                  <DataSourceBadge source={drilldown.dataSource} />
                 </div>
-                <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.07] pt-3 text-[10px] sm:grid-cols-5">
-                  <div>
-                    <dt className="uppercase tracking-wider text-[var(--text-secondary)]">Range</dt>
-                    <dd className="mt-1 font-mono text-[var(--foreground)]">{formatRange(usedRange.from, usedRange.to)}</dd>
-                  </div>
-                  <div>
-                    <dt className="uppercase tracking-wider text-[var(--text-secondary)]">Sample</dt>
-                    <dd className="mt-1 font-mono text-[var(--foreground)]">{usedRange.bars} bars / {singleResult.totalTrades} trades</dd>
-                  </div>
-                  <div>
-                    <dt className="uppercase tracking-wider text-[var(--text-secondary)]">Preset</dt>
-                    <dd className="mt-1 font-mono text-[var(--foreground)]">{presetNames[singleResult.strategyId] ?? singleResult.strategyId}</dd>
-                  </div>
-                  <div>
-                    <dt className="uppercase tracking-wider text-[var(--text-secondary)]">Modeled costs</dt>
-                    <dd className="mt-1 font-mono text-[var(--foreground)]">
-                      {fixedRoundTripCost.toFixed(2)}% round trip{activeCosts.fundingPctPer8h > 0 ? ` + ${activeCosts.fundingPctPer8h.toFixed(2)}% / 8h` : ''}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="uppercase tracking-wider text-[var(--text-secondary)]">Exit geometry</dt>
-                    <dd className="mt-1 font-mono text-[var(--foreground)]">Fixed +2% / −1%</dd>
-                  </div>
+                <dl className={`mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-y border-[var(--border)] py-3 sm:grid-cols-3 ${isDrilldown ? 'xl:grid-cols-5' : 'xl:grid-cols-6'}`}>
+                  {([
+                    ['Source', <DataSourceBadge key="source" source={drilldown.dataSource} />],
+                    ['Range', <span key="range"><span className="whitespace-nowrap">{formatRange(usedRange.from, usedRange.to).split(' → ')[0]} →</span> <span className="whitespace-nowrap">{formatRange(usedRange.from, usedRange.to).split(' → ')[1]}</span></span>],
+                    ['Sample', `${usedRange.bars} bars / ${singleResult.totalTrades} trades`],
+                    ...(isDrilldown ? [] : [['Preset', presetNames[singleResult.strategyId] ?? singleResult.strategyId]] as const),
+                    ['Modeled costs', `${fixedRoundTripCost.toFixed(2)}% round trip${activeCosts.fundingPctPer8h > 0 ? ` + ${activeCosts.fundingPctPer8h.toFixed(2)}% / 8h` : ''}`],
+                    ['Exit geometry', 'Fixed +2% / −1%'],
+                  ] as const).map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-xs text-[var(--text-secondary)]">{label}</dt>
+                      <dd className="tabular-nums">{value}</dd>
+                    </div>
+                  ))}
                 </dl>
               </section>
             )}
 
             {comparisonResults.length > 0 && !running && (
-              <>
-                {/* Comparison equity curve overlay */}
-                <div className="glass-card rounded-2xl p-4">
-                  <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider mb-3">Equity Curve Comparison</div>
-                  <ComparisonChart results={comparisonResults} presetNames={presetNames} />
-                </div>
+              <div className="lab-plate mt-6">
+                {isDrilldown ? (
+                  <div className="border-b border-[var(--lab-line)] p-3 sm:px-5">
+                    <div className="segmented" role="group" aria-label="Views of this run">
+                      {tabs.map(tab => (
+                        <button key={tab.id} type="button" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}>
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <h2 className="px-4 pt-4 text-lg font-semibold sm:px-5">Equity Curve Comparison</h2>
+                )}
 
-                {/* Comparison metrics table */}
-                <div className="glass-card rounded-2xl p-4">
-                  <div className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider mb-3">Strategy Comparison</div>
-                  <MetricsTable results={comparisonResults} presetNames={presetNames} />
-                </div>
-              </>
+                {(!isDrilldown || activeTab === 'equity') && (
+                  <div className="p-3 sm:p-5">
+                    <ComparisonChart results={comparisonResults} presetNames={presetNames} times={barTimes} />
+                    {isDrilldown && singleResult && (
+                      <p className="mt-2 text-[var(--text-secondary)]">
+                        Start: ${singleResult.startBalance.toLocaleString()}. End: ${singleResult.endBalance.toLocaleString(undefined, { maximumFractionDigits: 0 })}. The tinted area is drawdown from the highest balance so far.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {isDrilldown && activeTab === 'price' && drilldown && (
+                  <div className="p-3 sm:p-5">
+                    <p className="mb-3 flex flex-wrap gap-x-6 text-[var(--text-secondary)]">
+                      <span><span className="text-[var(--color-up)]" aria-hidden="true">▲</span> Up-case entry</span>
+                      <span><span className="text-[var(--color-down)]" aria-hidden="true">▼</span> Down-case entry</span>
+                      <span>{drilldown.signals.length} modeled entries on {drilldown.priceData.length} bars</span>
+                    </p>
+                    <div className="h-80">
+                      <PriceChartCanvas
+                        priceData={drilldown.priceData}
+                        ema20={drilldown.ema20}
+                        ema50={drilldown.ema50}
+                        signals={drilldown.signals}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {isDrilldown && activeTab === 'indicators' && drilldown && (
+                  <div className="h-[26rem] p-3 sm:p-5">
+                    <IndicatorsCanvas
+                      times={barTimes}
+                      rsiValues={drilldown.rsiValues}
+                      macdLine={drilldown.macdLine}
+                      macdSignalLine={drilldown.macdSignalLine}
+                      macdHistogram={drilldown.macdHistogram}
+                    />
+                  </div>
+                )}
+
+                {isDrilldown && activeTab === 'trades' && singleResult && (
+                  <div className="p-3 sm:p-5">
+                    <div className="mb-2 flex items-center justify-between gap-4">
+                      <span>
+                        {singleResult.trades.length > 50 ? `Showing 50 of ${singleResult.trades.length} trades` : `${singleResult.trades.length} trades`}
+                      </span>
+                      <button type="button" onClick={() => exportCSV(singleResult.trades, params.symbol)} className="premium-button-secondary">
+                        <Download className="h-4 w-4" aria-hidden="true" /> Export CSV
+                      </button>
+                    </div>
+                    <div className="max-h-[30rem] overflow-auto" tabIndex={0} role="region" aria-label="Trade Log">
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">#</th>
+                            <th scope="col">Dir</th>
+                            <th scope="col" className="!text-end">Entry</th>
+                            <th scope="col" className="!text-end">Exit</th>
+                            <th scope="col" className="!text-end">P&amp;L ($)</th>
+                            <th scope="col" className="!text-end">P&amp;L (%)</th>
+                            <th scope="col" className="!text-end">Bars</th>
+                            <th scope="col" className="!text-end">Exit reason</th>
+                          </tr>
+                        </thead>
+                        <tbody className="tabular-nums">
+                          {singleResult.trades.slice(0, 50).map(trade => {
+                            const tone = trade.pnl >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]';
+                            return (
+                              <tr key={trade.id}>
+                                <td className="text-[var(--text-secondary)]">{trade.id}</td>
+                                <td className="whitespace-nowrap">{trade.direction === 'BUY' ? '▲ ' : '▼ '}{trade.direction}</td>
+                                <td className="text-end">{fmt(trade.entry)}</td>
+                                <td className="text-end">{fmt(trade.exit)}</td>
+                                <td className={`text-end font-semibold ${tone}`}>
+                                  {trade.pnl > 0 ? '+' : trade.pnl < 0 ? '−' : ''}{Math.abs(trade.pnl).toFixed(2)}
+                                </td>
+                                <td className={`text-end font-semibold ${tone}`}>{signedPercent(trade.pnlPct * 100, 2)}</td>
+                                <td className="text-end">{trade.exitBar - trade.entryBar}</td>
+                                <td className="text-end">{trade.exitReason}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
-            {singleResult && !running && selectedPresets.length === 1 && (
-              <>
-                {/* Metrics grid — single preset drilldown */}
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  <MetricCard
-                    label="Total Return"
-                    value={`${singleResult.totalReturn >= 0 ? '+' : ''}${displayTotalReturn}%`}
-                    sub={`$${singleResult.endBalance.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
-                    color={singleResult.totalReturn >= 0 ? 'text-emerald-400' : 'text-red-400'}
-                    tooltip={STAT_HINTS.backtestTotalReturn}
-                  />
-                  <MetricCard
-                    label="Win Rate"
-                    value={`${displayWinRate}%`}
-                    sub={`${singleResult.totalTrades} trades`}
-                    color={singleResult.winRate >= 0.5 ? 'text-emerald-400' : 'text-red-400'}
-                    tooltip={STAT_HINTS.winRate24h}
-                  />
-                  <MetricCard
-                    label="Profit Factor"
-                    value={Number.isFinite(singleResult.profitFactor) ? `${singleResult.profitFactor.toFixed(2)}x` : '∞'}
-                    color={singleResult.profitFactor >= 1.5 ? 'text-emerald-400' : singleResult.profitFactor >= 1 ? 'text-zinc-400' : 'text-red-400'}
-                    tooltip={STAT_HINTS.backtestProfitFactor}
-                  />
-                  <MetricCard
-                    label="Max Drawdown"
-                    value={`${displayMaxDrawdown}%`}
-                    color={singleResult.maxDrawdown <= 0.1 ? 'text-emerald-400' : singleResult.maxDrawdown <= 0.2 ? 'text-zinc-400' : 'text-red-400'}
-                    tooltip={STAT_HINTS.maxDrawdown}
-                  />
-                  <MetricCard
-                    label="Sharpe Ratio"
-                    value={`${singleResult.sharpeRatio.toFixed(2)}`}
-                    color={singleResult.sharpeRatio >= 1.5 ? 'text-emerald-400' : singleResult.sharpeRatio >= 1 ? 'text-zinc-400' : 'text-red-400'}
-                    tooltip={STAT_HINTS.backtestSharpe}
-                  />
-                  <MetricCard
-                    label="Completed trades"
-                    value={`${singleResult.totalTrades}`}
-                    sub={`${singleResult.trades.length} trades`}
-                    tooltip="Completed modeled round trips after the disclosed entry, exit, and cost assumptions."
-                  />
-                </div>
+            {singleResult && !running && isDrilldown && (
+              <dl className="mt-6 grid grid-cols-2 gap-x-6 border-b border-[var(--border)] sm:grid-cols-5">
+                <MetricCard label="Max Drawdown" value={`${displayMaxDrawdown}%`} reading={metricReading('maxDrawdown', singleResult.maxDrawdown)} tooltip={STAT_HINTS.maxDrawdown} />
+                <MetricCard label="Win Rate" value={`${displayWinRate}%`} reading={metricReading('winRate', singleResult.winRate)} tooltip={STAT_HINTS.winRate24h} />
+                <MetricCard
+                  label="Profit Factor"
+                  value={Number.isFinite(singleResult.profitFactor) ? `${singleResult.profitFactor.toFixed(2)}x` : '∞'}
+                  reading={metricReading('profitFactor', singleResult.profitFactor)}
+                  tooltip={STAT_HINTS.backtestProfitFactor}
+                />
+                <MetricCard label="Sharpe Ratio" value={singleResult.sharpeRatio.toFixed(2).replace('-', '−')} reading={metricReading('sharpeRatio', singleResult.sharpeRatio)} tooltip={STAT_HINTS.backtestSharpe} />
+                <MetricCard
+                  label="Completed trades"
+                  value={`${singleResult.totalTrades}`}
+                  tooltip="Completed modeled round trips after the disclosed entry, exit, and cost assumptions."
+                />
+              </dl>
+            )}
 
-                {/* Monthly returns heatmap */}
-                {drilldown && <MonthlyHeatmap monthlyReturns={drilldown.monthlyReturns} />}
+            {comparisonResults.length > 0 && !running && (
+              <section className="mt-8">
+                <h2 className="mb-2 text-lg font-semibold">Strategy Comparison</h2>
+                <MetricsTable results={comparisonResults} presetNames={presetNames} />
+              </section>
+            )}
 
-                {/* Tabs */}
-                <div className="glass-card rounded-2xl overflow-hidden">
-                  <div className="flex border-b border-[var(--border)]">
-                    {tabs.map(tab => (
-                      <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`flex-1 py-3 text-[10px] font-semibold tracking-wider uppercase transition-all duration-200 ${
-                          activeTab === tab.id
-                            ? 'text-emerald-400 border-b border-emerald-500/40 bg-emerald-500/5'
-                            : 'text-[var(--text-secondary)] hover:text-[var(--text-secondary)]'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {activeTab === 'equity' && (
-                    <div className="p-5">
-                      <div className="h-64">
-                        <EquityCurveCanvas curve={singleResult.equityCurve} startBalance={singleResult.startBalance} />
-                      </div>
-                      <div className="flex items-center justify-between mt-3 text-[10px] font-mono text-[var(--text-secondary)]">
-                        <span>Start: ${singleResult.startBalance.toLocaleString()}</span>
-                        <span className={singleResult.endBalance >= singleResult.startBalance ? 'text-emerald-400' : 'text-red-400'}>
-                          End: ${singleResult.endBalance.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {activeTab === 'price' && drilldown && (
-                    <div className="p-5">
-                      <div className="flex items-center gap-4 mb-3 text-[9px] text-[var(--text-secondary)]">
-                        <span className="flex items-center gap-1.5">
-                          <span className="inline-block w-2 h-2 rounded-full bg-emerald-400" /> Up-case entry
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className="inline-block w-2 h-2 rounded-full bg-red-400" /> Down-case entry
-                        </span>
-                        <span className="ml-auto font-mono">{drilldown.signals.length} modeled entries on {drilldown.priceData.length} bars</span>
-                      </div>
-                      <div className="h-72">
-                        <PriceChartCanvas
-                          priceData={drilldown.priceData}
-                          ema20={drilldown.ema20}
-                          ema50={drilldown.ema50}
-                          signals={drilldown.signals}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {activeTab === 'indicators' && drilldown && (
-                    <div className="p-5">
-                      <div className="flex items-center gap-4 mb-3 text-[9px] text-[var(--text-secondary)]">
-                        <span className="flex items-center gap-1.5">
-                          <span className="inline-block w-3 h-0.5 bg-violet-400 rounded" /> RSI
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className="inline-block w-3 h-0.5 bg-white/60 rounded" /> MACD
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className="inline-block w-3 h-0.5 bg-yellow-400/80 rounded" /> Signal
-                        </span>
-                      </div>
-                      <div className="h-80">
-                        <IndicatorsCanvas
-                          rsiValues={drilldown.rsiValues}
-                          macdLine={drilldown.macdLine}
-                          macdSignalLine={drilldown.macdSignalLine}
-                          macdHistogram={drilldown.macdHistogram}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {activeTab === 'trades' && (
-                    <div>
-                      <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-white/[0.03]">
-                        <span className="text-[10px] text-[var(--text-secondary)]">{singleResult.trades.length} trades</span>
-                        <button
-                          onClick={() => exportCSV(singleResult.trades, params.symbol)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--glass-bg)] border border-white/8 text-[10px] text-[var(--text-secondary)] hover:text-[var(--foreground)] hover:bg-white/8 transition-all"
-                        >
-                          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                            <path d="M5 1V7M2 5L5 8L8 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-                            <path d="M1 9H9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
-                          </svg>
-                          Export CSV
-                        </button>
-                      </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-xs">
-                          <thead>
-                            <tr className="border-b border-[var(--border)]">
-                              <th className="px-4 py-2.5 text-left text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">#</th>
-                              <th className="px-4 py-2.5 text-left text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">Dir</th>
-                              <th className="px-4 py-2.5 text-right text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">Entry</th>
-                              <th className="px-4 py-2.5 text-right text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">Exit</th>
-                              <th className="px-4 py-2.5 text-right text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">P&amp;L</th>
-                              <th className="px-4 py-2.5 text-right text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">%</th>
-                              <th className="px-4 py-2.5 text-right text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">Bars</th>
-                              <th className="px-4 py-2.5 text-center text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-medium">Exit</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {singleResult.trades.slice(0, 50).map(trade => (
-                              <tr key={trade.id} className="border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors">
-                                <td className="px-4 py-2 font-mono text-[var(--text-secondary)]">{trade.id}</td>
-                                <td className="px-4 py-2">
-                                  <span className={`text-[10px] font-bold ${trade.direction === 'BUY' ? 'text-emerald-400' : 'text-red-400'}`}>
-                                    {trade.direction}
-                                  </span>
-                                </td>
-                                <td className="px-4 py-2 text-right font-mono text-[var(--text-secondary)]">{fmt(trade.entry)}</td>
-                                <td className="px-4 py-2 text-right font-mono text-[var(--text-secondary)]">{fmt(trade.exit)}</td>
-                                <td className={`px-4 py-2 text-right font-mono font-semibold tabular-nums ${trade.pnl >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                                  {trade.pnl >= 0 ? '+' : ''}{trade.pnl.toFixed(2)}
-                                </td>
-                                <td className={`px-4 py-2 text-right font-mono tabular-nums text-[10px] ${trade.pnlPct >= 0 ? 'text-emerald-400/70' : 'text-red-400/70'}`}>
-                                  {trade.pnlPct >= 0 ? '+' : ''}{(trade.pnlPct * 100).toFixed(2)}%
-                                </td>
-                                <td className="px-4 py-2 text-right font-mono text-[var(--text-secondary)]">{trade.exitBar - trade.entryBar}</td>
-                                <td className="px-4 py-2 text-center">
-                                  <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${
-                                    trade.exitReason === 'TP' ? 'text-emerald-400 bg-emerald-500/10' :
-                                    trade.exitReason === 'SL' ? 'text-red-400 bg-red-500/10' :
-                                    'text-[var(--text-secondary)] bg-zinc-500/10'
-                                  }`}>
-                                    {trade.exitReason}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                        {singleResult.trades.length > 50 && (
-                          <div className="px-4 py-3 text-center text-[10px] text-[var(--text-secondary)]">
-                            Showing 50 of {singleResult.trades.length} trades
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </>
+            {drilldown && singleResult && !running && isDrilldown && (
+              <MonthlyHeatmap monthlyReturns={drilldown.monthlyReturns} />
             )}
           </div>
         </div>

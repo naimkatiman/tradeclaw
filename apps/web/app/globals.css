@@ -4,147 +4,180 @@
 
 /* ─────────────────────────────────────────────────────────────
    Semantic design tokens (Tailwind v4 @theme).
-   Original emerald identifies TradeClaw across brand assets and
-   interaction. Premium references inform spacing, density, and motion,
-   never the brand palette. Green also carries positive/up data; rose
-   remains negative/down. Meaning must never depend on color alone.
+   TradeClaw is an open research lab: neutral surfaces, hairlines, one
+   emerald accent. Emerald also carries positive/up data and rose carries
+   negative/down data, always with a sign, label or position beside it.
+   See DESIGN.md.
    ───────────────────────────────────────────────────────────── */
 @theme {
-  /* Core brand and directional anchors */
+  /* Directional marks (canvas, WebGL, SVG) */
   --color-up: #10b981;
   --color-up-soft: rgba(16, 185, 129, 0.14);
   --color-down: #f43f5e;
   --color-down-soft: rgba(244, 63, 94, 0.14);
   /* Original TradeClaw brand */
   --color-brand: #10b981;
-  /* Radius scale — converge ad-hoc rounded-* onto these */
-  --radius-button: 0.5rem;
-  --radius-card: 0.875rem;
+
+  /* One type scale. Nothing on screen goes below 13px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.625rem;
+  --tracking-tight: -0.012em;
+  --tracking-tighter: -0.02em;
+  --tracking-wide: 0em;
+  --tracking-wider: 0em;
+  --tracking-widest: 0em;
+
+  /* Corners: 2-6px. Full pills are only for true toggles and status. */
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.375rem;
+  --radius-3xl: 0.375rem;
+  --radius-button: 0.25rem;
+  --radius-card: 0.375rem;
   --radius-pill: 9999px;
-  /* Display face — brand surfaces only (hero headlines, section-opening
-     statements ≥28px). Body/UI stays Geist. See DESIGN.md Typography. */
+
+  --animate-pulse: tcPulse 1.8s ease-in-out infinite;
   --font-display: var(--font-geist-sans), system-ui, sans-serif;
 }
 
 /* Light theme (default).
-   Light is ink on paper: definition comes from the border tiers, not from
-   surface separation. Two near-whites can only ever differ by ~1.1:1, so the
-   panels stay close to the canvas and the lines carry the structure. */
+   Ink on paper: definition comes from the border tiers, not from surface
+   separation. --border is the internal divider, --border-strong is the
+   component frame. */
 :root {
-  --background: #f4f7f8;
-  --foreground: #090d0f;
-  --text-secondary: #596970;
+  --background: #f8fafa;
+  --foreground: #0b1113;
+  --text-secondary: #4f5f66;
   /* Directional text needs the normal-text 4.5:1 contrast floor on light. */
   --color-up: #047857;
   --color-up-soft: rgba(4, 120, 87, 0.12);
   --color-down: #be123c;
   --color-down-soft: rgba(190, 18, 60, 0.12);
-  /* Tinted toward the brand hue rather than pure white. */
-  --bg-card: #fdfefe;
-  --surface-raised: #edf2f4;
-  --surface-inset: #e6ecef;
-  /* Structural tiers. --border is the internal divider (~1.8:1 on card),
-     --border-strong is the component frame (~2.9:1, the WCAG 1.4.11 bar).
-     Previously 1.30 / 1.57, which left the ledger and explore grids with no
-     visible structure. */
-  --border: #b9c4c8;
+  --bg-card: #ffffff;
+  --surface-raised: #eaeff0;
+  --surface-inset: #f1f4f5;
+  --border: #ced7da;
   --border-strong: #8d9a9e;
   --brand: #047857;
   --brand-bright: #10b981;
   --brand-soft: rgba(16, 185, 129, 0.11);
-  --brand-glow: rgba(16, 185, 129, 0.14);
   --brand-contrast: #020806;
   --accent: #047857;
   --accent-muted: rgba(16, 185, 129, 0.11);
-  --accent-glow: rgba(16, 185, 129, 0.09);
   --sell: #f43f5e;
   --sell-muted: rgba(244, 63, 94, 0.12);
-  --glass-bg: rgba(0, 0, 0, 0.02);
+  /* Disclosure, warning and "not proven" states only. */
+  --warn: #854d0e;
+  --warn-soft: rgba(202, 138, 4, 0.1);
+  --warn-border: rgba(133, 77, 14, 0.42);
+  --glass-bg: rgba(0, 0, 0, 0.045);
   --glass-border: rgba(0, 0, 0, 0.08);
   --glass-border-accent: rgba(4, 120, 87, 0.38);
   --ring: rgba(4, 120, 87, 0.72);
-  --scrollbar: rgba(0, 0, 0, 0.18);
-  --scrollbar-hover: rgba(0, 0, 0, 0.32);
-  --glass-nav-bg: rgba(244, 247, 248, 0.9);
-  /* The bright decorative emerald disappears on a near-white canvas; the
-     accessible dark emerald reads as a drawn line instead of a haze. */
-  --hero-grid-dot: rgba(4, 120, 87, 0.14);
-  --glass-nav-shadow:
-    0 12px 40px rgba(15, 31, 36, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.8);
+  --scrollbar: rgba(0, 0, 0, 0.22);
+  --scrollbar-hover: rgba(0, 0, 0, 0.36);
 
-  /* Cost Field WebGL zero-plane grid. The dot colours stay #10b981 / #f43f5e
-     in both themes (DESIGN.md, "canvas/WebGL mark"); only the grid adapts,
-     because a mid grey at 0.14 vanishes on the light inset surface. */
-  --costfield-grid: #55666c;
-  --costfield-grid-opacity: 0.3;
+  /* Charts. The gross line is neutral; the after-cost line carries direction. */
+  --chart-grid: #dde4e6;
+  --chart-axis: #8d9a9e;
+  --chart-gross: #5d6e75;
+  --chart-gap: rgba(79, 95, 102, 0.12);
+  /* Lines that name a thing, not a gain or a loss; fixed order. */
+  --series-1: #2a78d6;
+  --series-2: #b85c00;
+  --series-3: #6a4bc4;
+  --series-4: #8a6d00;
+  --series-5: #c2417c;
 
-  /* Elevation — paper. Tight, low-alpha, tinted toward the canvas hue.
-     No white inset: on a light surface it only washes the top edge. */
-  --surface-highlight: transparent;
-  /* Light cards are flat: the border and shadow carry them. Tinting the
-     top-left would put the shading on the side the light comes from. */
-  --card-gradient-top: var(--bg-card);
-  --shadow-panel:
-    0 1px 2px rgba(15, 31, 36, 0.05), 0 8px 20px -8px rgba(15, 31, 36, 0.10);
-  --shadow-raised:
-    0 2px 4px rgba(15, 31, 36, 0.05), 0 18px 40px -16px rgba(15, 31, 36, 0.16);
+  /* The evidence plate: a green-tinted instrument surface for the main chart. */
+  --lab-plate: #eef5f1;
+  --lab-line: #c3d5cc;
+  --lab-grid: #d3e0d9;
+
+  /* Only menus and dialogs leave the page. */
   --shadow-pop: 0 10px 24px -8px rgba(15, 31, 36, 0.22);
+
+  /* Older Tailwind colour utilities resolve to the accessible text steps. */
+  --color-emerald-200: #047857;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #047857;
+  --color-red-300: #be123c;
+  --color-red-400: #be123c;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-amber-200: #854d0e;
+  --color-amber-300: #854d0e;
+  --color-amber-400: #854d0e;
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-/* Dark theme.
-   Dark is emission: definition comes from lifting the surface off the canvas,
-   so panels read without a bright wireframe edge. Borders then only need to be
-   quiet-but-present rather than doing all the structural work. */
+/* Dark theme: the signature presentation. */
 .dark {
-  --background: #030506;
-  --foreground: #f4f7f8;
-  --text-secondary: #8d9aa0;
+  --background: #0a0d0f;
+  --foreground: #eef2f3;
+  --text-secondary: #98a5aa;
   --color-up: #34d399;
   --color-up-soft: rgba(52, 211, 153, 0.14);
   --color-down: #fb7185;
   --color-down-soft: rgba(251, 113, 133, 0.14);
-  /* Lifted from #090c0e: at 1.04:1 against the canvas the panels were
-     indistinguishable from the page. Now ~1.18:1. */
-  --bg-card: #151c1f;
-  --surface-raised: #1d2529;
-  --surface-inset: #0b1013;
-  /* ~1.6:1 divider / ~2.7:1 frame on the card, up from 1.23 / 1.71. */
-  --border: #333e42;
-  --border-strong: #556165;
+  --bg-card: #101517;
+  --surface-raised: #1b2326;
+  --surface-inset: #0d1113;
+  --border: #283135;
+  --border-strong: #55636a;
   --brand: #34d399;
   --brand-bright: #10b981;
   --brand-soft: rgba(16, 185, 129, 0.13);
-  --brand-glow: rgba(16, 185, 129, 0.2);
   --brand-contrast: #020806;
   --accent: #34d399;
   --accent-muted: rgba(16, 185, 129, 0.13);
-  --accent-glow: rgba(16, 185, 129, 0.09);
   --sell: #f43f5e;
   --sell-muted: rgba(244, 63, 94, 0.15);
-  --glass-bg: rgba(255, 255, 255, 0.025);
+  --warn: #e3b341;
+  --warn-soft: rgba(227, 179, 65, 0.08);
+  --warn-border: rgba(227, 179, 65, 0.36);
+  --glass-bg: rgba(255, 255, 255, 0.06);
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-border-accent: rgba(52, 211, 153, 0.34);
   --ring: rgba(52, 211, 153, 0.52);
-  --scrollbar: rgba(255, 255, 255, 0.18);
-  --scrollbar-hover: rgba(255, 255, 255, 0.30);
-  --glass-nav-bg: rgba(3, 5, 6, 0.88);
-  --glass-nav-shadow:
-    0 18px 50px rgba(0, 0, 0, 0.46), inset 0 -1px 0 rgba(255, 255, 255, 0.025);
-  --hero-grid-dot: rgba(52, 211, 153, 0.08);
+  --scrollbar: rgba(255, 255, 255, 0.2);
+  --scrollbar-hover: rgba(255, 255, 255, 0.34);
 
-  --costfield-grid: #9ca3af;
-  --costfield-grid-opacity: 0.14;
+  --chart-grid: #1e2629;
+  --chart-axis: #55636a;
+  --chart-gross: #a9b5ba;
+  --chart-gap: rgba(152, 165, 170, 0.13);
+  --series-1: #4c9be8;
+  --series-2: #d95926;
+  --series-3: #8b7be8;
+  --series-4: #c98500;
+  --series-5: #d55181;
 
-  /* Elevation — emission. Deep diffuse shadow plus a lit top edge. */
-  --surface-highlight: rgba(255, 255, 255, 0.055);
-  /* Dark cards lift toward the top-left, matching the light source. */
-  --card-gradient-top: var(--surface-raised);
-  --shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.42);
-  --shadow-raised: 0 28px 72px rgba(0, 0, 0, 0.5);
+  --lab-plate: #07130f;
+  --lab-line: #1d3a30;
+  --lab-grid: #14291f;
+
   --shadow-pop: 0 14px 34px rgba(0, 0, 0, 0.55);
+
+  --color-emerald-200: #34d399;
+  --color-emerald-300: #34d399;
+  --color-emerald-400: #34d399;
+  --color-red-300: #fb7185;
+  --color-red-400: #fb7185;
+  --color-rose-300: #fb7185;
+  --color-rose-400: #fb7185;
+  --color-amber-200: #e3b341;
+  --color-amber-300: #e3b341;
+  --color-amber-400: #e3b341;
 }
 
 * {
@@ -164,19 +197,18 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Forced-dark navigation and footer chrome. These regions stay dark on a light
-   page, so they need the whole dark palette, not just the brand tokens: any
-   descendant reading var(--text-secondary) or var(--border) would otherwise get
-   the light-theme value and render near-invisible on the dark bar (measured at
-   1.35:1 for the nav clock before this block was completed). */
+/* Navigation and footer stay dark on a light page, so they carry the whole
+   dark palette: a descendant reading var(--text-secondary) would otherwise get
+   the light value and render near-invisible on the dark bar. */
 .premium-dark-chrome {
-  --foreground: #f4f7f8;
-  --text-secondary: #8d9aa0;
-  --bg-card: #151c1f;
-  --surface-raised: #1d2529;
-  --surface-inset: #0b1013;
-  --border: #333e42;
-  --border-strong: #303b40;
+  --background: #0a0d0f;
+  --foreground: #eef2f3;
+  --text-secondary: #98a5aa;
+  --bg-card: #101517;
+  --surface-raised: #1b2326;
+  --surface-inset: #0d1113;
+  --border: #283135;
+  --border-strong: #3a464b;
   --color-up: #34d399;
   --color-up-soft: rgba(52, 211, 153, 0.14);
   --color-down: #fb7185;
@@ -184,14 +216,13 @@ body {
   --brand: #34d399;
   --brand-bright: #10b981;
   --brand-soft: rgba(16, 185, 129, 0.13);
-  --glass-bg: rgba(255, 255, 255, 0.025);
+  --warn: #e3b341;
+  --glass-bg: rgba(255, 255, 255, 0.06);
   --glass-border: rgba(255, 255, 255, 0.08);
   --ring: rgba(52, 211, 153, 0.52);
-  --surface-highlight: rgba(255, 255, 255, 0.055);
-  --card-gradient-top: var(--surface-raised);
-  --shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.42);
-  --shadow-raised: 0 28px 72px rgba(0, 0, 0, 0.5);
   --shadow-pop: 0 14px 34px rgba(0, 0, 0, 0.55);
+  background: var(--background);
+  color: var(--foreground);
 }
 
 ::selection {
@@ -199,7 +230,7 @@ body {
   color: var(--foreground);
 }
 
-:where(a, button, input, select, textarea):focus-visible {
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
@@ -290,477 +321,291 @@ html:not(.dark) .text-white\/20 { color: rgb(0 0 0 / 0.3); }
    - text-black  (intentional)
    - bg-black/X  (modal scrims — should stay dark in both themes) */
 
-/* Glass morphism utilities */
-.glass {
-  background: color-mix(in srgb, var(--bg-card) 78%, transparent);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(20px) saturate(125%);
-}
+/* Muted greys that fall below 4.5:1 on the dark canvas resolve to the
+   secondary text token. */
+.dark :is(.text-zinc-500, .text-zinc-600, .text-zinc-700, .text-zinc-800, .text-gray-500, .text-gray-600, .text-neutral-500) { color: var(--text-secondary); }
 
-.glass-card {
-  background: linear-gradient(145deg, var(--card-gradient-top), var(--bg-card) 62%);
-  border: 1px solid var(--border);
-  box-shadow:
-    inset 0 1px 0 var(--surface-highlight),
-    var(--shadow-panel);
-  transition:
-    border-color 500ms cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow 500ms cubic-bezier(0.32, 0.72, 0, 1),
-    transform 500ms cubic-bezier(0.32, 0.72, 0, 1);
-}
+/* 500-step directional and warning text uses the accessible text step. */
+:is(.text-emerald-500, .text-emerald-600) { color: var(--color-up); }
+:is(.text-red-500, .text-red-600, .text-rose-500, .text-rose-600) { color: var(--color-down); }
+:is(.text-amber-500, .text-amber-600, .text-yellow-400, .text-yellow-500, .text-orange-400) { color: var(--warn); }
 
-.glass-card:hover {
-  border-color: var(--glass-border-accent);
-  box-shadow:
-    inset 0 1px 0 var(--surface-highlight),
-    var(--shadow-raised);
-  transform: translateY(-2px);
-}
-
-.glass-nav {
-  background: var(--glass-nav-bg);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(24px) saturate(135%);
-  box-shadow: var(--glass-nav-shadow);
-}
-
-/* Homepage destination artwork stays subordinate to the navigation copy.
-   The mask keeps each instrument concentrated on the card's trailing edge. */
-.explore-card {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-
-.explore-card::before {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(
-    90deg,
-    var(--bg-card) 0%,
-    color-mix(in srgb, var(--bg-card) 92%, transparent) 42%,
-    color-mix(in srgb, var(--bg-card) 46%, transparent) 76%,
-    transparent 100%
-  );
-  content: "";
-  pointer-events: none;
-}
-
-.explore-card-art {
-  position: absolute;
-  right: -3.75rem;
-  bottom: -5.75rem;
-  z-index: 0;
-  width: clamp(13rem, 22vw, 16rem);
-  aspect-ratio: 1;
-  opacity: 0.12;
-  pointer-events: none;
-  user-select: none;
-  filter: saturate(0.82) contrast(1.04);
-  -webkit-mask-image: linear-gradient(270deg, #000 0%, #000 58%, transparent 100%);
-  mask-image: linear-gradient(270deg, #000 0%, #000 58%, transparent 100%);
-  transition: opacity 200ms ease;
-}
-
-.explore-card-art__image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.explore-card:hover .explore-card-art {
-  opacity: 0.17;
-}
-
-html:not(.dark) .explore-card-art {
-  opacity: 0.075;
-  filter: saturate(0.7) contrast(0.92);
-}
-
-html:not(.dark) .explore-card:hover .explore-card-art {
-  opacity: 0.11;
-}
-
-@media (max-width: 767px) {
-  .explore-card-art {
-    right: -2rem;
-    bottom: -6.25rem;
-    width: 15.5rem;
-    opacity: 0.1;
+/* ─────────────────────────────────────────────────────────────
+   Shared pieces. Group with space and hairlines first; a panel is for
+   one self-contained instrument and never sits inside another panel.
+   ───────────────────────────────────────────────────────────── */
+@layer components {
+  .glass-card,
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
   }
 
-  .explore-card:hover .explore-card-art {
-    opacity: 0.13;
+  .glass,
+  .glass-nav {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
   }
 
-  html:not(.dark) .explore-card-art {
-    opacity: 0.065;
+  .lab-plate {
+    background: var(--lab-plate);
+    border: 1px solid var(--lab-line);
   }
 
-  html:not(.dark) .explore-card:hover .explore-card-art {
-    opacity: 0.09;
-  }
-}
-
-/* Generated product artwork sits behind hero copy only. The local clipping
-   layer prevents wide raster crops from creating horizontal page overflow. */
-.product-hero-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  display: none;
-  overflow: hidden;
-  border-radius: inherit;
-  opacity: 0.09;
-  pointer-events: none;
-  user-select: none;
-  /* The frame overhangs the section on purpose, so without a vertical fade the
-     raster terminates in a hard horizontal edge at this clip boundary — which
-     reads as a grey slab behind the hero on the light canvas. Masking the
-     clipping layer keeps each variant's horizontal mask on the image itself,
-     so neither element needs mask-composite. */
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 15%, #000 74%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 15%, #000 74%, transparent 100%);
-}
-
-.product-hero-backdrop__frame {
-  position: absolute;
-  inset-block: -38%;
-  inset-inline-start: -5%;
-  width: min(76%, 48rem);
-  min-width: 30rem;
-}
-
-.product-hero-backdrop__image {
-  object-fit: cover;
-  filter: saturate(0.82) contrast(1.04);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.62) 34%, #000 62%, #000 100%);
-  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.62) 34%, #000 62%, #000 100%);
-}
-
-html[dir="rtl"] .product-hero-backdrop__image {
-  transform: scaleX(-1);
-  -webkit-mask-image: linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.62) 34%, #000 62%, #000 100%);
-  mask-image: linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.62) 34%, #000 62%, #000 100%);
-}
-
-.product-hero-backdrop--home .product-hero-backdrop__frame {
-  inset-block: -10%;
-  inset-inline: -5%;
-  width: auto;
-  min-width: 0;
-}
-
-.product-hero-backdrop--home {
-  opacity: 0.18;
-}
-
-.product-hero-backdrop--home .product-hero-backdrop__image {
-  object-position: left center;
-  filter: brightness(0.92) saturate(0.88) contrast(1.08);
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 72%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 72%, transparent 100%);
-}
-
-html[dir="rtl"] .product-hero-backdrop--home .product-hero-backdrop__image {
-  object-position: right center;
-  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 72%, transparent 100%);
-  mask-image: linear-gradient(to left, #000 0%, #000 72%, transparent 100%);
-}
-
-.product-hero-backdrop--quiet {
-  opacity: 0.065;
-}
-
-html:not(.dark) .product-hero-backdrop {
-  opacity: 0.055;
-}
-
-html:not(.dark) .product-hero-backdrop__image {
-  filter: saturate(0.68) contrast(0.94);
-}
-
-html:not(.dark) .product-hero-backdrop--home {
-  opacity: 0.11;
-}
-
-html:not(.dark) .product-hero-backdrop--home .product-hero-backdrop__image {
-  filter: brightness(1.08) saturate(0.58) contrast(0.9);
-}
-
-html:not(.dark) .product-hero-backdrop--quiet {
-  opacity: 0.04;
-}
-
-@media (min-width: 640px) and (max-width: 767px) {
-  .product-hero-backdrop--home {
-    display: block;
-    opacity: 0.18;
-  }
-}
-
-@media (min-width: 768px) {
-  .product-hero-backdrop {
-    display: block;
-  }
-}
-
-/* Premium exchange primitives. Emerald is the TradeClaw brand anchor. */
-.brand-text {
-  color: var(--brand);
-}
-
-.premium-grid-bg {
-  background-image:
-    linear-gradient(to right, var(--hero-grid-dot) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--hero-grid-dot) 1px, transparent 1px);
-  background-size: 44px 44px;
-  /* Fades on both axes. A bottom-only fade left the grid's rectangular extent
-     cut off hard at the shell edges, which reads as a seam now that the light
-     theme renders the grid at a visible alpha. */
-  mask-image: radial-gradient(86% 76% at 44% -6%, black 0%, black 8%, transparent 70%);
-}
-
-.premium-button-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.625rem;
-  min-height: 2.875rem;
-  border-radius: var(--radius-button);
-  background: var(--foreground);
-  color: var(--background);
-  padding: 0.75rem 1.25rem;
-  font-size: 0.875rem;
-  font-weight: 650;
-  transition: transform 180ms ease, opacity 180ms ease, box-shadow 180ms ease;
-}
-
-.premium-button-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-pop);
-}
-
-.premium-button-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.625rem;
-  min-height: 2.875rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-button);
-  background: color-mix(in srgb, var(--bg-card) 82%, transparent);
-  color: var(--foreground);
-  padding: 0.75rem 1.25rem;
-  font-size: 0.875rem;
-  font-weight: 560;
-  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
-}
-
-.premium-button-secondary:hover {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  transform: translateY(-1px);
-}
-
-.premium-product-shell {
-  background:
-    radial-gradient(circle at 78% -8%, var(--brand-glow), transparent 24rem),
-    radial-gradient(circle at 8% 20%, color-mix(in srgb, var(--brand-glow) 42%, transparent), transparent 20rem),
-    var(--background);
-}
-
-.premium-product-shell .glass-card {
-  border-color: color-mix(in srgb, var(--border) 88%, var(--brand) 12%);
-}
-
-.premium-product-shell table thead {
-  background: color-mix(in srgb, var(--surface-raised) 72%, transparent);
-}
-
-.premium-product-shell table tbody tr {
-  transition: background-color 160ms ease;
-}
-
-.premium-product-shell table tbody tr:hover {
-  background-color: var(--brand-soft);
-}
-
-.premium-terminal {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  border-radius: 1.125rem;
-  background:
-    linear-gradient(150deg, color-mix(in srgb, var(--surface-raised) 64%, transparent), transparent 52%),
-    var(--surface-inset);
-  box-shadow:
-    var(--shadow-raised),
-    inset 0 1px 0 var(--surface-highlight);
-}
-
-.premium-terminal::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background: linear-gradient(120deg, var(--brand-glow), transparent 28%);
-  opacity: 0.42;
-}
-
-/* Generated editorial instruments. They fill the deliberate desktop whitespace
-   on text-first transparency pages without entering the mobile reading flow or
-   carrying evidence that belongs in HTML. */
-.editorial-hero-art {
-  position: relative;
-  width: min(100%, 20rem);
-  aspect-ratio: 1;
-  justify-self: end;
-  pointer-events: none;
-  user-select: none;
-  isolation: isolate;
-}
-
-.editorial-hero-art::before {
-  content: "";
-  position: absolute;
-  inset: 18%;
-  z-index: -1;
-  border-radius: 9999px;
-  background: radial-gradient(circle, var(--brand-glow), transparent 70%);
-  opacity: 0.42;
-}
-
-.editorial-hero-art__image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  opacity: 0.86;
-  transform: scale(0.96);
-  filter: drop-shadow(0 26px 38px rgba(0, 0, 0, 0.3));
-}
-
-html:not(.dark) .editorial-hero-art::before {
-  opacity: 0.26;
-}
-
-html:not(.dark) .editorial-hero-art__image {
-  opacity: 0.82;
-  filter: drop-shadow(0 22px 34px rgba(15, 23, 42, 0.14));
-}
-
-/* Generated brand sculpture. Subordinate to the Cost Field and evidence
-   backdrop: desktop-only, pointer-free, and edge-faded beneath content. */
-.hero-brand-art {
-  display: none;
-}
-
-@media (min-width: 1024px) {
-  .hero-brand-art {
-    position: absolute;
-    top: 5rem;
-    left: max(-8rem, calc((100vw - 1280px) / 2 - 9rem));
-    z-index: 0;
-    display: block;
-    width: min(44vw, 520px);
-    height: min(44vw, 500px);
-    pointer-events: none;
-    isolation: isolate;
-    mask-image: radial-gradient(ellipse at 42% 48%, black 0%, black 48%, transparent 80%);
+  .premium-product-shell {
+    background: var(--background);
   }
 
-  .hero-brand-art__frame {
-    position: absolute;
-    inset: 0;
-    opacity: 0.16;
-    animation: heroArtReveal 900ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  .premium-button-primary,
+  .premium-button-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--foreground);
+    border-radius: var(--radius-button);
+    padding: 0.5rem 1.125rem;
+    font-size: 0.9375rem;
+    font-weight: 550;
+    line-height: 1.25rem;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
   }
 
-  html:not(.dark) .hero-brand-art__frame {
-    opacity: 0.13;
+  .premium-button-primary {
+    background: var(--foreground);
+    color: var(--background);
   }
 
-  html:not(.dark) .hero-brand-art__image {
-    filter: contrast(1.55) saturate(0.8) brightness(0.68);
+  .premium-button-primary:hover {
+    background: color-mix(in srgb, var(--foreground) 86%, var(--background));
   }
 
-  html:not(.dark) .hero-brand-art__halo {
-    opacity: 0.28;
+  .premium-button-secondary {
+    border-color: var(--border-strong);
+    background: transparent;
+    color: var(--foreground);
   }
 
-  .hero-brand-art__object {
-    position: absolute;
-    inset: 1% 2% 0 2%;
-    animation: heroArtFloat 12s ease-in-out 900ms infinite;
-    will-change: transform;
+  .premium-button-secondary:hover {
+    border-color: var(--brand);
+    color: var(--brand);
   }
 
-  .hero-brand-art__image {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-
-  .hero-brand-art__halo {
-    position: absolute;
-    inset: 18% 12% 12%;
-    z-index: -1;
-    border-radius: 9999px;
-    background: radial-gradient(circle, var(--brand-glow), transparent 68%);
+  .premium-button-primary:disabled,
+  .premium-button-secondary:disabled {
+    cursor: not-allowed;
     opacity: 0.55;
-    animation: heroArtBreathe 8s ease-in-out infinite;
-    will-change: transform, opacity;
   }
 
-  .hero-brand-art__scan {
-    position: absolute;
-    top: 12%;
-    right: 12%;
-    left: 14%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--brand), transparent);
-    opacity: 0;
-    animation: heroArtScan 7s ease-in-out 1.2s infinite;
-    will-change: transform, opacity;
+  /* The underline is always there, so colour is never the only cue. */
+  .text-link {
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+    transition: text-decoration-color 160ms ease, color 160ms ease;
+  }
+
+  .text-link:hover {
+    color: var(--brand);
+    text-decoration-color: currentColor;
+  }
+
+  /* Controls in the navigation bars: language, theme, account, menu. */
+  .chrome-control {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    border-radius: var(--radius-button);
+    background-color: transparent;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+
+  .chrome-control:hover {
+    background-color: var(--surface-raised);
+    color: var(--foreground);
+  }
+
+  /* Segmented control: one hairline frame, selected = filled, underlined, bolder. */
+  .segmented {
+    display: inline-flex;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-button);
+  }
+
+  .segmented-full {
+    display: flex;
+  }
+
+  .segmented-full > button {
+    flex: 1 1 0;
+  }
+
+  .segmented > button {
+    flex-shrink: 0;
+    min-height: 2.25rem;
+    min-width: 2.75rem;
+    padding: 0 0.8125rem;
+    border-inline-start: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+
+  .segmented > button:first-child {
+    border-inline-start: 0;
+  }
+
+  .segmented > button:hover:not(:disabled) {
+    color: var(--foreground);
+  }
+
+  .segmented > button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .segmented > button[aria-pressed="true"],
+  .segmented > button[aria-selected="true"] {
+    background: var(--surface-raised);
+    color: var(--foreground);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--brand);
+  }
+
+  .segmented > button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+    text-decoration: line-through;
+  }
+
+  .field {
+    min-height: 2.75rem;
+    width: 100%;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-button);
+    background-color: var(--bg-card);
+    color: var(--foreground);
+    padding: 0 0.75rem;
+    font-size: 1rem;
+  }
+
+  /* Data tables: a strong head rule, hairline rows, figures at the end edge. */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .data-table thead tr {
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .data-table th {
+    padding: 0.5rem 0.75rem;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: start;
+    vertical-align: bottom;
+  }
+
+  .data-table td {
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Long tables on phones: closer columns, so the result stays on screen. */
+  @media (max-width: 639px) {
+    .data-table-tight :is(th, td) {
+      padding-inline: 0.375rem;
+    }
+  }
+
+  .data-table :is(th, td):first-child {
+    padding-inline-start: 0;
+  }
+
+  .data-table :is(th, td):last-child {
+    padding-inline-end: 0;
+  }
+
+  /* Long reading text: a comfortable line, quieter than the figures in it. */
+  .prose-lab {
+    color: var(--text-secondary);
+    line-height: 1.65;
+  }
+
+  .prose-lab > :is(p, ul, ol, h3) {
+    max-width: 70ch;
+  }
+
+  .prose-lab .text-link {
+    color: var(--foreground);
+  }
+
+  /* Disclosure, risk and method notes. */
+  .note {
+    border: 1px solid var(--warn-border);
+    border-radius: var(--radius-button);
+    background: var(--warn-soft);
+    padding: 0.75rem 1rem;
+    font-size: 0.9375rem;
+    line-height: 1.5rem;
+  }
+
+  .premium-product-shell table tbody tr {
+    transition: background-color 160ms ease;
+  }
+
+  .premium-product-shell table tbody tr:hover {
+    background-color: var(--surface-inset);
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
   }
 }
 
-@keyframes heroArtReveal {
-  from { opacity: 0; transform: scale(0.96); }
+.scrollbar-none::-webkit-scrollbar,
+.segmented::-webkit-scrollbar {
+  display: none;
 }
 
-@keyframes heroArtFloat {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(0, -6px, 0) rotate(-0.6deg); }
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 
-@keyframes heroArtBreathe {
-  0%, 100% { opacity: 0.38; transform: scale(0.96); }
-  50% { opacity: 0.62; transform: scale(1.04); }
+/* Short appearance only: no travel, no stagger worth noticing. */
+@keyframes fadeUp {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-@keyframes heroArtScan {
-  0%, 12% { opacity: 0; transform: translate3d(0, 0, 0); }
-  24% { opacity: 0.42; }
-  62% { opacity: 0.18; }
-  76%, 100% { opacity: 0; transform: translate3d(0, 330px, 0); }
+.animate-fade-up {
+  animation: fadeUp 160ms ease-out both;
 }
 
-/* Emerald glow effects */
-.glow-emerald {
-  box-shadow:
-    0 0 20px rgba(16, 185, 129, 0.15),
-    0 0 40px rgba(16, 185, 129, 0.05);
+/* Skeletons only. */
+@keyframes tcPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 
-.text-glow-emerald {
-  text-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
-}
-
-/* Ticker scroll animation */
+/* Price ticker used by the embeddable widget */
 .ticker-scroll {
   animation: ticker 40s linear infinite;
 }
@@ -770,67 +615,13 @@ html:not(.dark) .editorial-hero-art__image {
 }
 
 @keyframes ticker {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
 }
 
-/* Fade up entry animation */
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-up {
-  animation: fadeUp 700ms cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-
-/* Pulse dot */
-@keyframes pulseDot {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.5;
-    transform: scale(0.8);
-  }
-}
-
-.pulse-dot {
-  animation: pulseDot 2s ease-in-out infinite;
-}
-
-/* Quiz slide transitions */
-@keyframes slideLeft {
-  from { opacity: 0; transform: translateX(24px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-@keyframes slideRight {
-  from { opacity: 0; transform: translateX(-24px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-.animate-slide-left {
-  animation: slideLeft 300ms ease-out both;
-}
-.animate-slide-right {
-  animation: slideRight 300ms ease-out both;
-}
-
-/* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -839,155 +630,70 @@ html:not(.dark) .editorial-hero-art__image {
 
 ::-webkit-scrollbar-thumb {
   background: var(--scrollbar);
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-hover);
 }
 
-/* Number formatting */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-/* Stagger entrance animation */
 .stagger-item {
   opacity: 0;
-  transform: translateY(10px);
-  transition:
-    opacity 400ms ease,
-    transform 400ms ease;
+  transition: opacity 160ms ease;
 }
 
 .stagger-item.visible {
   opacity: 1;
-  transform: translateY(0);
 }
 
-/* Background decor layer — wraps BackgroundDecor variants.
-   Parent must set `position: relative; isolation: isolate` so the
-   negative z-index is scoped and cannot slip behind the body. */
-.bg-decor-layer {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-/* Aurora drift — slow, breathing orbs */
-@keyframes auroraDriftA {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(6%, 4%) scale(1.08); }
-}
-
-@keyframes auroraDriftB {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-5%, -3%) scale(1.05); }
-}
-
-.aurora-orb-a {
-  animation: auroraDriftA 28s ease-in-out infinite;
-  will-change: transform;
-}
-
-.aurora-orb-b {
-  animation: auroraDriftB 34s ease-in-out infinite;
-  will-change: transform;
-}
-
-/* Scanline sweep — terminal-style live marker */
-@keyframes scanlineSweep {
-  0% { top: -2%; opacity: 0; }
-  8% { opacity: 1; }
-  92% { opacity: 1; }
-  100% { top: 102%; opacity: 0; }
-}
-
-.scanline-sweep {
-  animation: scanlineSweep 14s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  will-change: top, opacity;
-}
-
-/* ─────────────────────────────────────────────────────────────
-   Scroll-driven motion system.
-   Progressive enhancement only. Reveals move content without
-   changing text opacity, so intermediate scroll states retain
-   their authored contrast.
-   Reveals are scrubbed by scroll position (duration is nominal).
-   See docs/superpowers/specs/2026-07-13-slc-motion-polish-design.md.
-   ───────────────────────────────────────────────────────────── */
+/* Section marker. Content does not move on scroll, and its text opacity never
+   changes, so every scroll position keeps the authored contrast. */
 @keyframes revealUp {
-  from { transform: translateY(16px); }
-  to { transform: translateY(0); }
+  from { transform: none; }
+  to { transform: none; }
 }
 
-@keyframes parallaxDrift {
-  from { transform: translateY(var(--parallax-from, 20px)); }
-  to { transform: translateY(var(--parallax-to, -20px)); }
-}
-
-@supports (animation-timeline: view()) {
-  .reveal {
-    animation: revealUp 1ms cubic-bezier(0.32, 0.72, 0, 1) both;
-    animation-timeline: view();
-    /* cover-based end completes once the block is mostly visible. */
-    animation-range: entry 0% cover 30%;
+@media (pointer: coarse) {
+  .segmented > button {
+    min-height: 2.75rem;
   }
 
-  /* Depth drift for imagery/decor layers — never applied to text content. */
-  .parallax-drift-slow {
-    --parallax-from: 16px;
-    --parallax-to: -16px;
-    animation: parallaxDrift linear both;
-    animation-timeline: view();
-    animation-range: cover 0% cover 100%;
-    will-change: transform;
+  /* Every control in the page body is finger-sized unless it opts out. */
+  :where(main, body) :where(button:not([role='switch']), select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden'])) {
+    min-height: 2.75rem;
+  }
+
+  :where(main, body) a:where(.inline-flex, [class*='px-4'], [class*='px-5'], [class*='px-2']) {
+    min-height: 2.75rem;
+  }
+
+  :where(main, body) a:where([class*='px-4'], [class*='px-5'], [class*='px-2']):where(:not(.flex, .grid, .block)) {
+    display: inline-flex;
+    align-items: center;
   }
 }
 
-/* Load-entrance stagger helpers for the hero (pair with .animate-fade-up) */
-.fade-delay-1 { animation-delay: 90ms; }
-.fade-delay-2 { animation-delay: 180ms; }
-.fade-delay-3 { animation-delay: 270ms; }
-.fade-delay-4 { animation-delay: 360ms; }
-
-/* Blanket reduced-motion guard: every house animation utility plus
-   Tailwind's shared pulse utility used by skeletons and live-status dots.
-   Content is designed to be fully legible with all of these off. */
+/* Reduced motion: nothing moves, and nothing waits for an animation to show. */
 @media (prefers-reduced-motion: reduce) {
-  .aurora-orb-a,
-  .aurora-orb-b,
-  .scanline-sweep,
   .ticker-scroll,
   .animate-pulse,
+  .animate-spin,
   .animate-fade-up,
-  .pulse-dot,
-  .animate-slide-left,
-  .animate-slide-right,
-  .reveal,
-  .parallax-drift-slow,
-  .hero-brand-art__frame,
-  .hero-brand-art__object,
-  .hero-brand-art__halo,
-  .hero-brand-art__scan {
+  .reveal {
     animation: none !important;
   }
 
-  /* Some legacy consumers pair opacity-0 with animate-fade-up and rely on
-     the animation's forwards fill to reveal their content. Once animation is
-     disabled, explicitly restore the readable end state. */
-  .animate-fade-up {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
+  .animate-fade-up,
   .stagger-item {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
   }
 
   html {
@@ -995,18 +701,9 @@ html:not(.dark) .editorial-hero-art__image {
   }
 }
 
-/* Mobile bottom nav safe area */
-.safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-/* Add bottom padding on mobile for fixed nav (56px + safe area) */
+/* Room for the fixed product bar, only on pages that show it. */
 @media (max-width: 767px) {
-  html {
-    font-size: 16px;
-  }
-
-  body {
+  body:has([data-product-bottom-nav]) {
     padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   }
 }

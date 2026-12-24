@@ -150,10 +150,10 @@ export function TrailingWeekBandCallout({ category = 'all' }: { category?: Categ
   const cmp = classifyBandComparison(a, p);
   const badgeTone =
     cmp.tone === 'positive'
-      ? 'bg-emerald-500/15 text-emerald-400'
+      ? 'text-[var(--color-up)]'
       : cmp.tone === 'neutral'
-        ? 'bg-amber-500/15 text-amber-300'
-        : 'bg-red-500/15 text-red-400';
+        ? 'text-[var(--warn)]'
+        : 'text-[var(--color-down)]';
 
   const allTime = data.allTime;
   const allTimeCmp = allTime?.all && allTime.premium
@@ -174,24 +174,24 @@ export function TrailingWeekBandCallout({ category = 'all' }: { category?: Categ
 
   return (
     <section
-      className="glass-card mb-4 rounded-2xl border-s-2 border-emerald-500/50 p-5"
+      className="mb-8 border-t border-[var(--border)] pt-5"
       aria-label={t.aria}
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-semibold tracking-tight text-white">
+          <h3 className="flex items-center gap-2 text-lg font-semibold">
             {t.title}
             <InfoHint
               text={t.info}
               label={t.infoLabel}
             />
           </h3>
-          <p className="mt-0.5 text-[11px] text-zinc-600">
+          <p className="max-w-[75ch] text-[var(--text-secondary)]">
             {t.disclosure}
           </p>
         </div>
         <span
-          className={`shrink-0 rounded-md px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${badgeTone}`}
+          className={`font-semibold ${badgeTone}`}
         >
           <TemplateMessage
             template={badgeTemplate}
@@ -204,21 +204,21 @@ export function TrailingWeekBandCallout({ category = 'all' }: { category?: Categ
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <BandCard label={t.eligibleLabel} data={a} accent="zinc" t={t} language={language} />
-        <BandCard label={t.premiumLabel} data={p} accent="emerald" t={t} language={language} />
+      <div className="grid gap-x-8 sm:grid-cols-2">
+        <BandCard label={t.eligibleLabel} data={a} t={t} language={language} />
+        <BandCard label={t.premiumLabel} data={p} t={t} language={language} />
       </div>
 
       {/* All-time context — the 7-day gap is regime-dependent; show the full
          record so a single chop week can't stand in for the long run. */}
       {allTime?.all && allTime.premium && allTimeCmp
         && (allTime.all.totalSignals > 0 || allTime.premium.totalSignals > 0) && (
-        <p className="mt-3 text-[11px] font-mono text-zinc-500">
-          <span className="uppercase tracking-wider text-zinc-600">{t.currentArchive}</span>{' '}
+        <p className="mt-2 max-w-[75ch]">
+          <span className="text-[var(--text-secondary)]">{t.currentArchive}</span>{' '}
           <span className={
-            allTimeCmp.tone === 'positive' ? 'text-emerald-400'
-            : allTimeCmp.tone === 'negative' ? 'text-red-400'
-            : 'text-amber-300'
+            allTimeCmp.tone === 'positive' ? 'text-[var(--color-up)]'
+            : allTimeCmp.tone === 'negative' ? 'text-[var(--color-down)]'
+            : 'text-[var(--warn)]'
           }>
             <TemplateMessage
               template={t.archiveSummary}
@@ -241,46 +241,44 @@ export function TrailingWeekBandCallout({ category = 'all' }: { category?: Categ
 interface BandCardProps {
   label: string;
   data: BandSummary;
-  accent: 'zinc' | 'emerald';
   t: TrackRecordWidgetTranslations['trailingWeek'];
   language: string;
 }
 
-function BandCard({ label, data, accent, t, language }: BandCardProps) {
-  const border = accent === 'emerald' ? 'border-emerald-500/20' : 'border-white/[0.06]';
+function BandCard({ label, data, t, language }: BandCardProps) {
   const tone =
-    data.totalReturn >= 0 ? 'text-emerald-400' : 'text-red-400';
+    data.totalReturn >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]';
   return (
-    <div className={`rounded-lg border bg-white/[0.02] p-3 ${border}`}>
-      <div className="mb-1 text-[9px] uppercase tracking-wider text-zinc-500">
+    <div className="border-t border-[var(--border)] py-3">
+      <div className="font-medium">
         {label}
       </div>
-      <div className={`font-mono text-2xl font-bold tabular-nums ${tone}`}>
+      <div className={`text-2xl font-semibold tabular-nums ${tone}`}>
         <bdi dir="ltr">{signedPercent(language, data.totalReturn)}</bdi>
       </div>
-      <div className="text-[9px] font-mono text-zinc-600">{t.sequentialSimulation}</div>
-      <div className="mt-1.5 grid grid-cols-3 gap-2 text-[10px] font-mono text-zinc-500">
+      <div className="text-xs text-[var(--text-secondary)]">{t.sequentialSimulation}</div>
+      <div className="mt-1.5 grid grid-cols-3 gap-2 text-xs text-[var(--text-secondary)]">
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-zinc-600">{t.win}</div>
+          <div className="text-xs text-[var(--text-secondary)]">{t.win}</div>
           <div
             className={
               data.breakEvenWinRate !== null
                 ? data.winRate >= data.breakEvenWinRate
-                  ? 'text-emerald-400'
-                  : 'text-red-400'
-                : 'text-zinc-300'
+                  ? 'text-[var(--color-up)]'
+                  : 'text-[var(--color-down)]'
+                : 'text-[var(--text-secondary)]'
             }
           >
             <bdi dir="ltr">{percent(language, data.winRate, 1)}</bdi>
           </div>
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-zinc-600">{t.trades}</div>
-          <div className="text-zinc-300"><bdi dir="ltr">{new Intl.NumberFormat(language).format(data.totalSignals)}</bdi></div>
+          <div className="text-xs text-[var(--text-secondary)]">{t.trades}</div>
+          <div className="text-[var(--text-secondary)]"><bdi dir="ltr">{new Intl.NumberFormat(language).format(data.totalSignals)}</bdi></div>
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-zinc-600">{t.expectancy}</div>
-          <div className="text-zinc-300">
+          <div className="text-xs text-[var(--text-secondary)]">{t.expectancy}</div>
+          <div className="text-[var(--text-secondary)]">
             {data.expectancyR !== null
               ? <bdi dir="ltr">{rMultiple(language, data.expectancyR)}</bdi>
               : '—'}
@@ -289,7 +287,7 @@ function BandCard({ label, data, accent, t, language }: BandCardProps) {
       </div>
       {/* Break-even context: a sub-50% win-rate with asymmetric R:R can still
          be profitable. Show the bar the win-rate is being judged against. */}
-      <div className="mt-1.5 text-[9px] font-mono text-zinc-600">
+      <div className="mt-1.5 text-xs text-[var(--text-secondary)]">
         {data.breakEvenWinRate !== null
           ? (
               <TemplateMessage

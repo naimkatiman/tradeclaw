@@ -38,11 +38,11 @@ export default function SecurityDashboardClient() {
     <main className="min-h-screen bg-[var(--background)] px-4 pb-32 pt-28">
       <div className="mx-auto max-w-4xl space-y-12">
         <section className="space-y-4 border-b border-[var(--border)] pb-10">
-          <div className="flex items-center gap-2 text-sm font-medium text-amber-300">
+          <div className="flex items-center gap-2 text-sm font-medium text-[var(--warn)]">
             <AlertTriangle className="h-4 w-4" />
             Not independently assessed
           </div>
-          <h1 className="text-4xl font-bold md:text-5xl">Security posture</h1>
+          <h1 className="text-4xl font-semibold md:text-5xl">Security posture</h1>
           <p className="max-w-2xl text-lg leading-relaxed text-[var(--text-secondary)]">
             This page documents controls declared in the repository. TradeClaw has not completed an
             independent OWASP assessment, penetration test, or certified dependency audit, so no
@@ -51,8 +51,8 @@ export default function SecurityDashboardClient() {
         </section>
 
         <section className="space-y-5">
-          <h2 className="flex items-center gap-2 text-2xl font-bold">
-            <Shield className="h-6 w-6 text-emerald-400" />
+          <h2 className="flex items-center gap-2 text-2xl font-semibold">
+            <Shield className="h-6 w-6 text-[var(--color-up)]" />
             Assessment scope
           </h2>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -62,16 +62,16 @@ export default function SecurityDashboardClient() {
           <div className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
             {ASSESSMENT_AREAS.map((name, index) => (
               <div key={name} className="flex items-center justify-between gap-4 py-3">
-                <span className="text-sm"><span className="mr-3 font-mono text-zinc-500">A{String(index + 1).padStart(2, "0")}</span>{name}</span>
-                <span className="shrink-0 text-xs text-amber-300">Not assessed</span>
+                <span className="text-sm"><span className="mr-3 font-mono text-[var(--text-secondary)]">A{String(index + 1).padStart(2, "0")}</span>{name}</span>
+                <span className="shrink-0 text-xs text-[var(--warn)]">Not assessed</span>
               </div>
             ))}
           </div>
         </section>
 
         <section className="space-y-5">
-          <h2 className="flex items-center gap-2 text-2xl font-bold">
-            <Server className="h-6 w-6 text-emerald-400" />
+          <h2 className="flex items-center gap-2 text-2xl font-semibold">
+            <Server className="h-6 w-6 text-[var(--color-up)]" />
             Declared response headers
           </h2>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -90,17 +90,17 @@ export default function SecurityDashboardClient() {
 
         <section className="grid gap-5 border-y border-[var(--border)] py-8 sm:grid-cols-3">
           <div>
-            <Code2 className="mb-3 h-5 w-5 text-emerald-400" />
+            <Code2 className="mb-3 h-5 w-5 text-[var(--color-up)]" />
             <h3 className="font-semibold">Source review</h3>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">Review the repository and deployment configuration directly.</p>
           </div>
           <div>
-            <Lock className="mb-3 h-5 w-5 text-emerald-400" />
+            <Lock className="mb-3 h-5 w-5 text-[var(--color-up)]" />
             <h3 className="font-semibold">Self-hosting</h3>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">Docker Compose is available for deployments you operate.</p>
           </div>
           <div>
-            <Bug className="mb-3 h-5 w-5 text-emerald-400" />
+            <Bug className="mb-3 h-5 w-5 text-[var(--color-up)]" />
             <h3 className="font-semibold">Disclosure</h3>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">Report suspected vulnerabilities through GitHub Security Advisories.</p>
           </div>
@@ -111,7 +111,7 @@ export default function SecurityDashboardClient() {
             href="https://github.com/naimkatiman/tradeclaw/security/advisories/new"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-400"
+            className="inline-flex items-center gap-2 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-[var(--color-up)]"
           >
             <Bug className="h-4 w-4" /> Report a vulnerability <ExternalLink className="h-3 w-3" />
           </a>

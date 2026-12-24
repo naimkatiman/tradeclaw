@@ -77,6 +77,10 @@ test.describe('Backtest Comparison', () => {
       expect(await rows.count()).toBeGreaterThanOrEqual(2);
     }).toPass({ timeout: 15_000 });
 
+    // Several presets are compared in the table; no single result leads.
+    await expect(page.getByRole('img', { name: 'What Total Return means' })).toHaveCount(1);
+    await expect(page.locator('#backtest-sample-verdict')).toBeVisible();
+
     // Table header should include "Preset" column
     await expect(table.locator('thead')).toContainText('Preset');
 

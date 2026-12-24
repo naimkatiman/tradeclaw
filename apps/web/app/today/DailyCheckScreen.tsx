@@ -97,18 +97,18 @@ export function DailyCheckScreen({
       data-testid="daily-check"
       data-verdict={result.verdictClass}
       data-condition={result.condition}
-      className="mx-auto w-full max-w-lg px-4 pb-16 pt-20 text-[var(--foreground)]"
+      className="mx-auto w-full max-w-2xl px-4 pb-16 pt-24 text-[var(--foreground)]"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+      <p className="text-lg">
         Today&apos;s check
       </p>
-      <p className="mt-3 text-sm text-[var(--text-secondary)]" data-testid="daily-condition">
+      <p className="mt-1 text-base text-[var(--text-secondary)]" data-testid="daily-condition">
         {result.conditionLabel}
       </p>
-      <h1 className="mt-2 text-[1.65rem] font-semibold leading-tight tracking-[-0.03em]">
+      <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
         {result.headline}
       </h1>
-      <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]" data-testid="daily-next-look">
+      <p className="mt-3 text-base text-[var(--text-secondary)]" data-testid="daily-next-look">
         {result.nextLook}
       </p>
 
@@ -129,7 +129,7 @@ export function DailyCheckScreen({
           </button>
         )}
         {finished && (
-          <p className="mt-3 text-sm" data-testid="daily-finished">
+          <p className="mt-3 text-base" data-testid="daily-finished">
             Finished. {result.nextLook}
           </p>
         )}
@@ -142,7 +142,7 @@ export function DailyCheckScreen({
               key={row.id}
               type="button"
               onClick={() => showRecord(row.id)}
-              className="shrink-0 rounded-sm border border-[var(--border)] px-3 py-2 text-left text-xs"
+              className="min-h-11 shrink-0 rounded-sm border border-[var(--border)] px-3 text-start"
             >
               {row.title}
             </button>
@@ -154,22 +154,22 @@ export function DailyCheckScreen({
         {result.rows.map((row) => (
           <li key={row.id} id={`daily-record-${row.id}`} className="py-4">
             <div className="flex items-start justify-between gap-3">
-              <h2 className="text-base font-semibold">{row.title}</h2>
+              <h2 className="text-xl font-semibold">{row.title}</h2>
               <button
                 type="button"
                 aria-pressed={row.followed}
                 onClick={() => toggleFollow(row.id)}
-                className="shrink-0 rounded-sm border border-[var(--border-strong)] px-3 py-2 text-xs font-semibold"
+                className="min-h-11 shrink-0 rounded-sm border border-[var(--border-strong)] px-4 font-medium"
               >
                 {row.followed ? 'Following' : 'Follow'}
               </button>
             </div>
-            <p className="mt-2 text-sm leading-6">{row.plain}</p>
-            <dl className="mt-3 grid grid-cols-1 gap-2 text-xs leading-5 text-[var(--text-secondary)]">
+            <p className="mt-2 text-base">{row.plain}</p>
+            <dl className="mt-3 grid grid-cols-1 gap-x-8 gap-y-1.5 text-[var(--text-secondary)] sm:grid-cols-2">
               <div><dt className="inline">Sign: </dt><dd className="inline">{row.sign}</dd></div>
-              <div><dt className="inline">Figure: </dt><dd className="inline font-mono text-[var(--foreground)]">{row.figure}</dd></div>
+              <div><dt className="inline">Figure: </dt><dd className="inline font-semibold tabular-nums text-[var(--foreground)]">{row.figure}</dd></div>
               <div><dt className="inline">Unit: </dt><dd className="inline">{row.unit}</dd></div>
-              <div><dt className="inline">Change: </dt><dd className="inline font-mono">{row.deltaFigure}</dd></div>
+              <div><dt className="inline">Change: </dt><dd className="inline tabular-nums text-[var(--foreground)]">{row.deltaFigure}</dd></div>
               <div><dt className="inline">Modeled-cost basis: </dt><dd className="inline">{row.modeledCostBasis}</dd></div>
               <div><dt className="inline">Sample: </dt><dd className="inline">{row.sampleLabel}</dd></div>
               <div><dt className="inline">Source: </dt><dd className="inline">{row.source}</dd></div>

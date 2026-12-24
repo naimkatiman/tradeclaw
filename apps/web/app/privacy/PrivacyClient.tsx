@@ -5,7 +5,7 @@ import Link from 'next/link';
 export function PrivacyClient() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="mb-2 text-3xl font-bold tracking-tight">Privacy Policy</h1>
+      <h1 className="mb-2 text-3xl font-semibold tracking-tight">Privacy Policy</h1>
       <p className="mb-8 text-sm text-[var(--text-secondary)]">
         Last updated: {new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
       </p>

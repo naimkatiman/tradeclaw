@@ -18,37 +18,38 @@ export default function GlobalError({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#0a0a0f',
-          color: '#e4e4e7',
+          background: '#0a0d0f',
+          color: '#eef2f3',
           fontFamily: 'system-ui, -apple-system, sans-serif',
         }}
       >
-        <div style={{ textAlign: 'center', maxWidth: 420, padding: '0 24px' }}>
+        <div style={{ maxWidth: 480, padding: '0 24px' }}>
           <div
             style={{
-              fontSize: 48,
-              fontWeight: 700,
-              color: '#10b981',
+              fontSize: 16,
+              fontWeight: 600,
+              color: '#34d399',
               marginBottom: 16,
             }}
           >
             TradeClaw
           </div>
-          <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
+          <h1 style={{ fontSize: 36, lineHeight: 1.1, fontWeight: 600, letterSpacing: '-0.02em', margin: '0 0 12px' }}>
             Something went wrong
           </h1>
-          <p style={{ fontSize: 14, color: '#a1a1aa', marginBottom: 32 }}>
+          <p style={{ fontSize: 16, lineHeight: 1.5, color: '#98a5aa', margin: '0 0 28px' }}>
             An unexpected error occurred. Please try again.
           </p>
           <button
             onClick={reset}
             style={{
-              padding: '10px 24px',
-              background: '#10b981',
-              color: '#000',
+              minHeight: 44,
+              padding: '8px 18px',
+              background: '#eef2f3',
+              color: '#0a0d0f',
               border: 'none',
-              borderRadius: 8,
-              fontSize: 14,
+              borderRadius: 4,
+              fontSize: 15,
               fontWeight: 600,
               cursor: 'pointer',
             }}

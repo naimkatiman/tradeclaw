@@ -3,9 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { PageNavBar } from '@/components/PageNavBar';
-import { BackgroundDecor } from '@/components/background/BackgroundDecor';
 import { InfoHint } from '@/components/InfoHint';
-import { ProductHeroBackdrop } from '@/components/product-hero-backdrop';
 import { isExpiredHistoricalOutcome, isPendingHistoricalOutcome } from '@/lib/signal-history-status';
 import { deriveHistoricalOutcomeStatus } from '@/lib/signal-outcome';
 import { isObservedOHLCVOutcomeSource } from '@/lib/outcome-provenance';
@@ -25,6 +23,7 @@ import {
   type EvidencePeriod,
   type EvidenceScope,
 } from './evidence-controls';
+import { SymbolOutcomesChart } from './symbol-outcomes-chart';
 
 type Period = EvidencePeriod;
 
@@ -189,35 +188,60 @@ function periodWindowLabel(
   return `${formatDateStamp(effectiveStart, locale)} – ${formatDateStamp(Date.now(), locale)}`;
 }
 
+/** Signed percent with a true minus sign. */
+function signedPct(value: number, decimals?: number): string {
+  const body = decimals === undefined ? String(Math.abs(value)) : Math.abs(value).toFixed(decimals);
+  return `${value < 0 ? '−' : '+'}${body}%`;
+}
+
+function toneOf(value: number | null): string {
+  if (value === null || value === 0) return '';
+  return value > 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]';
+}
+
+/** The 4h value under the 24h one on phones, where its own column does not fit. */
+function PhoneLine4h({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="mt-0.5 block text-end text-xs text-[var(--text-secondary)] sm:hidden">
+      <bdi dir="ltr">4h</bdi> {children}
+    </span>
+  );
+}
+
+/** A hit rate is a share, not a gain or loss, so it stays neutral. */
 function HitRateBar({ value }: { value: number }) {
-  const color = value >= 60 ? 'bg-emerald-500' : value >= 50 ? 'bg-zinc-500' : 'bg-red-500';
-  const textColor = value >= 60 ? 'text-emerald-400' : value >= 50 ? 'text-zinc-400' : 'text-red-400';
   return (
     <div className="flex items-center gap-2">
-      <div className="relative flex-1 h-1 rounded-full bg-[var(--glass-bg)]">
-        <div
-          className={`absolute h-1 rounded-full ${color} transition-all duration-700`}
-          style={{ width: `${Math.min(value, 100)}%` }}
-        />
+      <div className="h-1 min-w-8 flex-1 bg-[var(--border)]" aria-hidden="true">
+        <div className="h-1 bg-[var(--foreground)]" style={{ width: `${Math.min(value, 100)}%` }} />
       </div>
-      <span className={`text-[11px] font-mono font-semibold tabular-nums w-10 text-end ${textColor}`}>
-        {value > 0 ? `${value}%` : '—'}
-      </span>
+      <span className="w-12 text-end">{value > 0 ? `${value}%` : '—'}</span>
     </div>
   );
 }
 
+/** Recent outcomes: a hit rises above the line, a miss hangs below it. */
 function Sparkline({ hits }: { hits: boolean[] }) {
-  if (hits.length === 0) return <span className="text-[var(--text-secondary)] text-[10px]">—</span>;
+  if (hits.length === 0) return <span className="text-[var(--text-secondary)]">—</span>;
   return (
-    <div className="flex items-center gap-0.5">
-      {hits.map((h, i) => (
-        <div
+    <svg
+      width={hits.length * 6}
+      height={16}
+      role="img"
+      aria-label={hits.map(hit => (hit ? 'TP' : 'SL')).join(' ')}
+    >
+      <line x1={0} x2={hits.length * 6} y1={8} y2={8} stroke="var(--chart-axis)" />
+      {hits.map((hit, i) => (
+        <rect
           key={i}
-          className={`w-1.5 h-3 rounded-[2px] ${h ? 'bg-emerald-500/70' : 'bg-red-500/40'}`}
+          x={i * 6 + 1}
+          y={hit ? 1 : 9}
+          width={3}
+          height={6}
+          fill={hit ? 'var(--color-up)' : 'var(--color-down)'}
         />
       ))}
-    </div>
+    </svg>
   );
 }
 
@@ -251,18 +275,18 @@ function formatOutcomeCell(
   if (outcome == null) {
     return {
       text: isPendingWindow ? '…' : isExpiredWindow ? t.status.expired : '—',
-      className: 'text-zinc-600',
+      className: 'text-[var(--text-secondary)]',
     };
   }
 
   if (status === 'expired' && outcome.pnlPct === 0) {
-    return { text: t.status.expired, className: 'text-zinc-600' };
+    return { text: t.status.expired, className: 'text-[var(--text-secondary)]' };
   }
 
   if (!isObservedOHLCVOutcomeSource(outcome.source)) {
     return {
       text: t.status.unverified,
-      className: 'text-amber-400/80',
+      className: 'text-[var(--warn)]',
     };
   }
 
@@ -271,16 +295,16 @@ function formatOutcomeCell(
       return {
         text: t.status.close,
         className: outcome.pnlPct > 0
-          ? 'text-emerald-400 font-semibold'
-          : 'text-red-400 font-semibold',
+          ? 'text-[var(--color-up)] font-semibold'
+          : 'text-[var(--color-down)] font-semibold',
       };
     }
-    return { text: t.status.expired, className: 'text-zinc-600' };
+    return { text: t.status.expired, className: 'text-[var(--text-secondary)]' };
   }
 
   return outcome.hit
-    ? { text: 'TP', className: 'text-emerald-400 font-semibold' }
-    : { text: 'SL', className: 'text-red-400 font-semibold' };
+    ? { text: 'TP', className: 'text-[var(--color-up)] font-semibold' }
+    : { text: 'SL', className: 'text-[var(--color-down)] font-semibold' };
 }
 
 
@@ -364,7 +388,7 @@ function CategoryBreakdownRow({
   ];
 
   return (
-    <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2">
+    <div className="mt-6 grid grid-cols-3 border-y border-[var(--border)]">
       {cells.map(({ value, label }) => {
         const snap = data[value];
         const isActive = active === value;
@@ -374,43 +398,29 @@ function CategoryBreakdownRow({
             key={value}
             type="button"
             onClick={() => onSelect(value)}
-            className={`text-start rounded-lg px-3 py-2 transition-colors ${
+            className={`min-w-0 border-s border-[var(--border)] px-3 py-3 text-start transition-colors first:border-s-0 sm:px-5 ${
               isActive
-                ? 'bg-emerald-500/10 ring-1 ring-emerald-500/30'
-                : 'hover:bg-white/[0.04]'
+                ? 'bg-[var(--surface-inset)] shadow-[inset_0_2px_0_var(--brand)]'
+                : 'hover:bg-[var(--surface-inset)]'
             }`}
           >
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">{label}</span>
-              {snap && (
-                <span className="text-[9px] font-mono text-zinc-600 tabular-nums">
-                  n={new Intl.NumberFormat(language).format(snap.resolvedSignals)}
-                </span>
-              )}
-            </div>
+            <span className="block text-sm font-semibold">{label}</span>
             {loading || !snap ? (
-              <div className="mt-1 h-5 w-16 animate-pulse rounded bg-white/[0.04]" />
+              <span className="mt-1 block h-12 w-16 animate-pulse bg-[var(--surface-raised)]" />
             ) : (
               <>
-                <div className={`mt-0.5 text-base font-mono font-semibold tabular-nums ${
-                  hasEvidence ? 'text-zinc-200' : 'text-zinc-500'
-                }`}>
+                <span className="mt-1 block text-2xl font-semibold leading-8">
                   {hasEvidence ? `${snap.winRate}%` : '—'}
-                </div>
-                <div className="mt-0.5 flex items-center gap-2 text-[10px] font-mono text-zinc-500">
-                  <span className={
-                    snap.avgPnlPct !== null && snap.avgPnlPct > 0
-                      ? 'text-emerald-500'
-                      : snap.avgPnlPct !== null && snap.avgPnlPct < 0
-                        ? 'text-red-500'
-                        : ''
-                  }>
-                    {snap.avgPnlPct !== null
-                      ? `${snap.avgPnlPct >= 0 ? '+' : ''}${snap.avgPnlPct.toFixed(2)}%`
-                      : '—'}
-                  </span>
-                  <span className="text-zinc-600">{t.stats.averagePnl}</span>
-                </div>
+                </span>
+                <span className="block text-xs text-[var(--text-secondary)]">
+                  {t.header.winRate}, n={new Intl.NumberFormat(language).format(snap.resolvedSignals)}
+                </span>
+                <span className="mt-1 block text-xs text-[var(--text-secondary)]">
+                  {t.stats.averagePnl}{' '}
+                  <bdi dir="ltr" className={`font-semibold ${toneOf(snap.avgPnlPct)}`}>
+                    {snap.avgPnlPct !== null ? signedPct(snap.avgPnlPct, 2) : '—'}
+                  </bdi>
+                </span>
               </>
             )}
           </button>
@@ -547,6 +557,12 @@ export function TrackRecordClient() {
     return t.categoryCaption.eligible;
   }, [category, scope, t]);
   const hasResolvedEvidence = (stats?.resolved ?? 0) > 0;
+  // The API counts back from the newest outcome while the result stays the same.
+  const streakHint = !hasResolvedEvidence || !stats || Math.abs(stats.streak) < 2
+    ? t.stats.streakHint
+    : formatMessage(stats.streak < 0 ? t.stats.streakLosses : t.stats.streakWins, {
+        count: numberFormatter.format(Math.abs(stats.streak)),
+      });
 
   const handleCategoryChange = (nextCategory: CategoryFilter) => {
     setCategory(nextCategory);
@@ -554,143 +570,111 @@ export function TrackRecordClient() {
   };
 
   return (
-    <div className="premium-product-shell relative isolate min-h-[100dvh] overflow-hidden text-[var(--foreground)]">
-      <BackgroundDecor variant="track-record" />
+    <div className="premium-product-shell min-h-[100dvh]">
       <PageNavBar />
 
-      <main className="max-w-5xl mx-auto px-4 py-8 pb-20 md:pb-8">
+      <main className="mx-auto max-w-[1360px] px-4 pb-16 pt-6 sm:px-6 lg:px-10">
         <EvidenceSurfaceNav active="record" />
 
         {/* Observed record header. Counted outcomes lead the hierarchy; unsized
             price statistics remain visible without reading as account P&L. */}
-        <div className="relative isolate mb-6">
-          <ProductHeroBackdrop
-            src="/brand/hero/tradeclaw-replay-evidence-chamber-v1.webp"
-            testId="track-record-hero-art"
-            className="product-hero-backdrop--quiet"
-          />
-          <div className="relative z-10">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] font-mono font-semibold mb-2">
-            {t.header.eyebrow}
-          </div>
-          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 mb-2">
-            <div className="flex items-baseline gap-2">
-              <span className="text-5xl font-bold tracking-tight tabular-nums text-[var(--foreground)] sm:text-6xl">
-                {stats ? numberFormatter.format(stats.resolved) : '—'}
-              </span>
-              <span className="text-sm text-[var(--text-secondary)] inline-flex items-center gap-1">
-                {t.header.resolvedSignals}
-                <InfoHint text={t.hints.resolved} label={t.header.resolvedHelp} />
-              </span>
-              <span className="text-[11px] font-mono text-[var(--text-secondary)]">
-                {periodWindowLabel(period, earliestTimestamp, locale, t)}
-              </span>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-xl font-semibold tabular-nums text-zinc-200">
-                {hasResolvedEvidence && stats ? `${stats.winRate}%` : '—'}
-              </span>
-              <span className="text-xs text-[var(--text-secondary)] inline-flex items-center gap-1">
-                {t.header.winRate}
-                <InfoHint text={t.hints.winRate24h} label={t.header.winRateHelp} />
-              </span>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className={`text-xl font-semibold tabular-nums ${
-                !hasResolvedEvidence || !stats
-                  ? 'text-[var(--foreground)]'
-                  : stats.avgPnlPct > 0
-                    ? 'text-emerald-400'
-                    : stats.avgPnlPct < 0
-                      ? 'text-red-400'
-                      : 'text-zinc-300'
-              }`}>
-                {hasResolvedEvidence && stats
-                  ? `${stats.avgPnlPct >= 0 ? '+' : ''}${stats.avgPnlPct}%`
-                  : '—'}
-              </span>
-              <span className="text-xs text-[var(--text-secondary)] inline-flex items-center gap-1">
-                {t.stats.averagePnl}
-                <InfoHint text={t.hints.averagePnl} label={t.stats.averagePnl} />
-              </span>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className={`text-xl font-semibold tabular-nums ${
-                !hasResolvedEvidence || !stats
-                  ? 'text-[var(--foreground)]'
-                  : stats.totalPnlPct > 0
-                    ? 'text-emerald-400'
-                    : stats.totalPnlPct < 0
-                      ? 'text-red-400'
-                      : 'text-zinc-300'
-              }`}>
-                {hasResolvedEvidence && stats
-                  ? `${stats.totalPnlPct >= 0 ? '+' : ''}${stats.totalPnlPct}%`
-                  : '—'}
-              </span>
-              <span className="text-xs text-[var(--text-secondary)] inline-flex items-center gap-1">
-                {t.header.priceMoveSum}
-                <InfoHint text={t.hints.priceMoveSum} label={t.header.priceMoveHelp} />
-              </span>
-            </div>
+        <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div>
+            <h1 className="text-xl font-semibold tracking-[-0.015em] sm:text-2xl">{t.header.eyebrow}</h1>
+            <p className="mt-3 text-[4rem] font-semibold leading-none tracking-[-0.05em] sm:text-[5.5rem]">
+              {stats ? numberFormatter.format(stats.resolved) : '—'}
+            </p>
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 text-lg font-medium">
+              <span className="inline-block first-letter:uppercase">{t.header.resolvedSignals}</span>
+              <InfoHint text={t.hints.resolved} label={t.header.resolvedHelp} />
+            </p>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {t.stats.resolvedHint}, {periodWindowLabel(period, earliestTimestamp, locale, t)}
+            </p>
+
+            <dl className="mt-6 border-t border-[var(--border-strong)]">
+              <Figure
+                label={t.header.winRate}
+                value={hasResolvedEvidence && stats ? `${stats.winRate}%` : '—'}
+                hint="24h"
+                tooltip={t.hints.winRate24h}
+              />
+              <Figure
+                label={t.stats.averagePnl}
+                value={hasResolvedEvidence && stats ? signedPct(stats.avgPnlPct) : '—'}
+                tone={toneOf(hasResolvedEvidence && stats ? stats.avgPnlPct : null)}
+                hint={t.stats.averagePnlHint}
+                tooltip={t.hints.averagePnl}
+              />
+              <Figure
+                label={t.header.priceMoveSum}
+                value={hasResolvedEvidence && stats ? signedPct(stats.totalPnlPct) : '—'}
+                tone={toneOf(hasResolvedEvidence && stats ? stats.totalPnlPct : null)}
+                hint={t.stats.priceMoveSumHint}
+                tooltip={t.hints.priceMoveSum}
+              />
+              <Figure
+                label={t.stats.streak}
+                value={hasResolvedEvidence && stats ? `${stats.streak > 0 ? '+' : stats.streak < 0 ? '−' : ''}${Math.abs(stats.streak)}` : '—'}
+                tone={toneOf(hasResolvedEvidence && stats ? stats.streak : null)}
+                hint={streakHint}
+                tooltip={t.hints.streak}
+              />
+            </dl>
+            <p className="mt-4 text-sm text-[var(--text-secondary)]" data-testid="headline-disclosure">
+              {t.header.headlineDisclosure}
+            </p>
             {resolutionHeartbeat && (
-              <div
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] font-mono text-zinc-300"
-              >
-                <span className="h-2 w-2 rounded-full bg-zinc-500" />
-                <span>{t.header.latestOutcome}</span>
-                <span className="text-[var(--text-secondary)]">
-                  {resolutionHeartbeat.ageLabel}
-                </span>
-              </div>
+              <p className="mt-3 text-sm text-[var(--text-secondary)]">
+                {t.header.latestOutcome}: {resolutionHeartbeat.ageLabel}
+              </p>
             )}
           </div>
-          <p className="text-sm text-[var(--text-secondary)]">
-            {t.header.headlineDisclosure}
-          </p>
-          <p className="mt-3 rounded-md border border-zinc-600/30 bg-zinc-800/20 px-3 py-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-            <strong className="font-semibold text-[var(--foreground)]">{t.header.riskLabel}</strong>{' '}
-            {t.header.riskBody}
-          </p>
-          {rollingWinRates && (
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              {(['7d', '30d', '90d'] as const).map((window) => {
-                const snap = rollingWinRates[window];
-                const winTone = snap.resolvedSignals > 0 ? 'text-zinc-200' : 'text-zinc-500';
-                // Actual data span available. When the recorded history is
-                // shorter than the window label, a "90d win rate" really only
-                // covers N days — say so rather than imply 90 days of data.
-                const windowDays = Number(window.replace('d', ''));
-                const dataAgeDays = earliestTimestamp
-                  ? Math.max(1, Math.floor((Date.now() - earliestTimestamp) / 86_400_000))
-                  : null;
-                const isThinWindow = dataAgeDays !== null && dataAgeDays < windowDays;
-                return (
-                  <div key={window} className="rounded-xl border border-white/[0.06] bg-white/[0.03] p-4">
-                    <div className="text-[10px] uppercase tracking-wide text-[var(--text-secondary)] font-mono">
-                      {formatMessage(t.rolling.title, { window })}
-                      {isThinWindow && (
-                        <span className="ms-1 normal-case text-amber-400/80">
-                          {formatMessage(t.rolling.onlyDays, { count: dataAgeDays ?? 0 })}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-2 flex items-end justify-between gap-3">
-                      <div className={`text-2xl font-bold tabular-nums ${winTone}`}>
-                        {snap.resolvedSignals > 0 ? `${snap.winRate}%` : '—'}
-                      </div>
-                      <div className="text-end text-[10px] font-mono text-[var(--text-secondary)]">
-                        <div>{formatMessage(t.rolling.resolved, { count: snap.resolvedSignals })}</div>
-                        <div>{formatMessage(t.rolling.total, { count: snap.totalSignals })}</div>
-                      </div>
-                    </div>
-                  </div>
-                );
+
+          <div className="lab-plate -mx-4 border-x-0 px-4 py-4 sm:mx-0 sm:border-x sm:px-6 sm:py-5">
+            <h2 className="text-base font-semibold">
+              {t.stats.averagePnl}, {t.stats.averagePnlHint.toLocaleLowerCase(language)}
+            </h2>
+            <p className="text-sm font-medium">{t.stats.beforeSizingAndCosts}</p>
+            <p className="mb-3 text-xs text-[var(--text-secondary)]">
+              {formatMessage(t.sections.symbolsCharted, {
+                count: numberFormatter.format((leaderboard?.assets ?? []).filter(a => a.resolved24h > 0).length),
               })}
-            </div>
-          )}
+            </p>
+            {leaderboard && leaderboard.assets.some(a => a.resolved24h > 0) ? (
+              <SymbolOutcomesChart
+                assets={leaderboard.assets}
+                title={`${t.sections.perSymbol}: ${t.stats.averagePnl}. ${t.stats.beforeSizingAndCosts}`}
+                countLabel={t.header.resolvedSignals}
+              />
+            ) : loading ? (
+              <div className="h-[346px] animate-pulse bg-[var(--surface-raised)]" />
+            ) : (
+              <p className="flex h-40 items-center text-base">{t.table.noPeriodData}</p>
+            )}
+            {stats && (stats.expired > 0 || stats.gateBlocked > 0 || stats.pending > 0) && (
+              <dl className="mt-4 grid grid-cols-3 gap-x-4 border-t border-[var(--lab-line)] pt-4">
+                {([
+                  [t.stats.unusableOutcome, stats.expired, t.stats.unusableOutcomeHint, t.hints.unusableOutcome],
+                  [t.stats.gateBlocked, stats.gateBlocked, t.stats.gateBlockedHint, t.hints.gateBlocked],
+                  [t.stats.pending, stats.pending, t.stats.pendingHint, t.hints.pending],
+                ] as const).map(([label, value, hint, tooltip]) => (
+                  <div key={label} className="flex flex-col">
+                    <dt className="text-xs">
+                      <span className="inline-block first-letter:uppercase">{label}</span> <InfoHint text={tooltip} label={formatMessage(t.aria.whatMeans, { label })} />
+                    </dt>
+                    <dd className="order-first text-xl font-semibold">{numberFormatter.format(value)}</dd>
+                    <dd className="text-xs text-[var(--text-secondary)]">{hint}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </div>
         </div>
+
+        <p className="note mt-8">
+          <strong className="font-semibold">{t.header.riskLabel}</strong> {t.header.riskBody}
+        </p>
 
         <EvidenceFilters
           period={period}
@@ -702,9 +686,14 @@ export function TrackRecordClient() {
           onCategoryChange={handleCategoryChange}
           t={t}
         />
-        <p className="mb-3 text-xs text-[var(--text-secondary)]">
-          {categoryCaption}
+        <p className="mt-3 max-w-[80ch] text-sm text-[var(--text-secondary)]">
+          {categoryCaption} {scope === 'pro' ? t.scope.eligibleCaption : t.scope.broadcastCaption}
         </p>
+        {scope !== 'pro' && (
+          <button type="button" onClick={() => setScope('pro')} className="premium-button-secondary mt-3">
+            {t.scope.showEligible}
+          </button>
+        )}
 
         {/* Observed category comparison; no modeled R or break-even fields. */}
         <CategoryBreakdownRow
@@ -716,175 +705,117 @@ export function TrackRecordClient() {
           language={language}
         />
 
-        {/* Scope disclaimer — explains what the viewer is looking at */}
-        {scope === 'pro' ? (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm">
-            <div className="flex items-center gap-2 text-emerald-300">
-              <span>
-                {t.scope.eligibleCaption}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm">
-            <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-              <span>
-                {t.scope.broadcastCaption}
-              </span>
-            </div>
-            <button
-              onClick={() => setScope('pro')}
-              className="shrink-0 rounded-md border border-[var(--border)] px-3 py-1 text-xs font-semibold text-[var(--foreground)] transition-colors hover:bg-white/[0.06]"
-            >
-                {t.scope.showEligible}
-            </button>
-          </div>
-        )}
-
-        {/* Stats Cards — counted side (resolved / avg / total / streak) +
-           excluded counters surfaced separately so the denominator picture
-           is honest. "Total Signals" was misleading because it included
-           gate-blocked + expired-zero rows that don't count toward win-rate. */}
-        {stats && (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
-              <StatCard
-                label={t.stats.resolved}
-                value={numberFormatter.format(stats.resolved)}
-                hint={t.stats.resolvedHint}
-                tooltip={t.hints.resolved}
-              />
-              <StatCard
-                label={t.stats.averagePnl}
-                value={hasResolvedEvidence ? `${stats.avgPnlPct >= 0 ? '+' : ''}${stats.avgPnlPct}%` : '—'}
-                accent={hasResolvedEvidence ? (stats.avgPnlPct >= 0 ? 'emerald' : 'red') : 'default'}
-                hint={t.stats.averagePnlHint}
-                tooltip={t.hints.averagePnl}
-              />
-              <StatCard
-                label={t.stats.priceMoveSum}
-                value={hasResolvedEvidence ? `${stats.totalPnlPct >= 0 ? '+' : ''}${stats.totalPnlPct}%` : '—'}
-                accent={hasResolvedEvidence ? (stats.totalPnlPct >= 0 ? 'emerald' : 'red') : 'default'}
-                hint={t.stats.priceMoveSumHint}
-                tooltip={t.hints.priceMoveSum}
-              />
-              <StatCard
-                label={t.stats.streak}
-                value={hasResolvedEvidence ? `${stats.streak > 0 ? '+' : ''}${stats.streak}` : '—'}
-                accent={hasResolvedEvidence && stats.streak > 0 ? 'emerald' : hasResolvedEvidence && stats.streak < 0 ? 'red' : 'default'}
-                hint={t.stats.streakHint}
-                tooltip={t.hints.streak}
-              />
-            </div>
-            {(stats.expired > 0 || stats.gateBlocked > 0 || stats.pending > 0) && (
-              <div className="grid grid-cols-3 gap-3 mb-8">
-                <StatCard
-                  label={t.stats.unusableOutcome}
-                  value={numberFormatter.format(stats.expired)}
-                  hint={t.stats.unusableOutcomeHint}
-                  tooltip={t.hints.unusableOutcome}
-                />
-                <StatCard
-                  label={t.stats.gateBlocked}
-                  value={numberFormatter.format(stats.gateBlocked)}
-                  hint={t.stats.gateBlockedHint}
-                  tooltip={t.hints.gateBlocked}
-                />
-                <StatCard
-                  label={t.stats.pending}
-                  value={numberFormatter.format(stats.pending)}
-                  hint={t.stats.pendingHint}
-                  tooltip={t.hints.pending}
-                />
-              </div>
-            )}
-          </>
-        )}
-
-        {loading && !stats && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="glass-card rounded-xl p-4 animate-pulse">
-                <div className="h-3 w-16 bg-white/[0.06] rounded mb-2" />
-                <div className="h-6 w-12 bg-white/[0.06] rounded" />
-              </div>
-            ))}
-          </div>
+        {rollingWinRates && (
+          <dl className="mt-10 grid grid-cols-3 gap-x-4">
+            {(['7d', '30d', '90d'] as const).map((window) => {
+              const snap = rollingWinRates[window];
+              // Actual data span available. When the recorded history is
+              // shorter than the window label, a "90d win rate" really only
+              // covers N days — say so rather than imply 90 days of data.
+              const windowDays = Number(window.replace('d', ''));
+              const dataAgeDays = earliestTimestamp
+                ? Math.max(1, Math.floor((Date.now() - earliestTimestamp) / 86_400_000))
+                : null;
+              const isThinWindow = dataAgeDays !== null && dataAgeDays < windowDays;
+              return (
+                <div key={window} className="border-t border-[var(--border)] pt-3">
+                  <dt className="text-sm">
+                    {formatMessage(t.rolling.title, { window })}
+                    {isThinWindow && (
+                      <span className="block text-[var(--warn)]">
+                        {formatMessage(t.rolling.onlyDays, { count: dataAgeDays ?? 0 })}
+                      </span>
+                    )}
+                  </dt>
+                  <dd className="mt-1 text-2xl font-semibold leading-8">
+                    {snap.resolvedSignals > 0 ? `${snap.winRate}%` : '—'}
+                  </dd>
+                  <dd className="text-xs text-[var(--text-secondary)]">
+                    {formatMessage(t.rolling.resolved, { count: snap.resolvedSignals })},{' '}
+                    {formatMessage(t.rolling.total, { count: snap.totalSignals })}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
         )}
 
         {/* Per-Symbol Breakdown */}
-        <section className="mb-8">
+        <section className="mt-16">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 className="text-xs uppercase tracking-wider text-[var(--text-secondary)] font-mono font-semibold">
+            <h2 className="text-xl font-semibold tracking-[-0.015em]">
               {t.sections.perSymbol}
             </h2>
             {/* Date range the hit-rates below cover, for the selected period. */}
-            <span className="text-[10px] font-mono text-[var(--text-secondary)]">
+            <span className="text-sm text-[var(--text-secondary)]">
               {periodWindowLabel(period, earliestTimestamp, locale, t)}
             </span>
           </div>
-          <div className="glass-card rounded-2xl overflow-hidden">
+          <div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-xs font-mono">
+              <table className="data-table data-table-tight">
                 <thead>
-                  <tr className="border-b border-[var(--border)] text-[var(--text-secondary)]">
-                    <th className="px-4 py-2.5 text-start font-medium">{t.columns.pair}</th>
-                    <th className="px-3 py-2.5 text-center font-medium">{t.columns.recordedRows}</th>
-                    <th className="w-28 px-3 py-2.5 text-start font-medium">
+                  <tr>
+                    <th scope="col">{t.columns.pair}</th>
+                    <th scope="col" className="!text-end">{t.columns.recordedRows}</th>
+                    <th scope="col" className="hidden w-28 sm:table-cell">
                       <span className="inline-flex items-center gap-1">{t.columns.hit4h} <InfoHint text={t.hints.winRate4h} label={formatMessage(t.aria.whatMeans, { label: t.columns.hit4h })} /></span>
                     </th>
-                    <th className="w-28 px-3 py-2.5 text-start font-medium">
+                    <th scope="col" className="w-28">
                       <span className="inline-flex items-center gap-1">{t.columns.hit24h} <InfoHint text={t.hints.winRate24h} label={formatMessage(t.aria.whatMeans, { label: t.columns.hit24h })} /></span>
                     </th>
-                    <th className="px-3 py-2.5 text-end font-medium">
+                    <th scope="col" className="!text-end">
                       <span className="inline-flex items-center justify-end gap-1">{t.columns.averagePnl} <InfoHint text={t.hints.averagePnl} label={formatMessage(t.aria.whatMeans, { label: t.columns.averagePnl })} /></span>
                     </th>
-                    <th className="hidden px-3 py-2.5 text-end font-medium sm:table-cell">
+                    <th scope="col" className="hidden !text-end sm:table-cell">
                       <span className="inline-flex items-center justify-end gap-1">{t.columns.priceMoveSum} <InfoHint text={t.hints.priceMoveSum} label={formatMessage(t.aria.whatMeans, { label: t.columns.priceMoveSum })} /></span>
                     </th>
-                    <th className="hidden px-3 py-2.5 text-center font-medium sm:table-cell">{t.columns.trend}</th>
+                    <th scope="col" className="hidden !text-end sm:table-cell">{t.columns.trend}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {leaderboard?.assets.map(asset => (
-                    <tr key={asset.pair} className="border-b border-[var(--border)] last:border-0 hover:bg-white/[0.02] transition-colors">
-                      <td className="px-4 py-2.5 font-semibold text-[var(--foreground)]">
+                    <tr key={asset.pair}>
+                      <td className="font-semibold text-[var(--foreground)]">
                         {asset.pair}
                       </td>
-                      <td className="px-3 py-2.5 text-center tabular-nums text-[var(--text-secondary)]">{asset.totalSignals}</td>
-                      <td className="px-3 py-2.5"><HitRateBar value={asset.hitRate4h} /></td>
-                      <td className="px-3 py-2.5"><HitRateBar value={asset.hitRate24h} /></td>
-                      <td className={`px-3 py-2.5 text-end tabular-nums font-semibold ${
-                        asset.resolved24h === 0 ? 'text-zinc-500' : asset.avgPnl >= 0 ? 'text-emerald-400' : 'text-red-400'
+                      <td className="text-end text-[var(--text-secondary)]">{asset.totalSignals}</td>
+                      <td className="hidden sm:table-cell"><HitRateBar value={asset.hitRate4h} /></td>
+                      <td>
+                        <HitRateBar value={asset.hitRate24h} />
+                        <PhoneLine4h>{asset.hitRate4h > 0 ? `${asset.hitRate4h}%` : '—'}</PhoneLine4h>
+                      </td>
+                      <td className={`text-end font-semibold ${
+                        asset.resolved24h === 0 ? 'text-[var(--text-secondary)]' : asset.avgPnl >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'
                       }`}>
                         {asset.resolved24h > 0
-                          ? `${asset.avgPnl >= 0 ? '+' : ''}${asset.avgPnl.toFixed(2)}%`
+                          ? signedPct(asset.avgPnl, 2)
                           : '—'}
                       </td>
-                      <td className={`px-3 py-2.5 text-end tabular-nums font-semibold hidden sm:table-cell ${
-                        asset.resolved24h === 0 ? 'text-zinc-500' : asset.totalPnl >= 0 ? 'text-emerald-400' : 'text-red-400'
+                      <td className={`text-end font-semibold hidden sm:table-cell ${
+                        asset.resolved24h === 0 ? 'text-[var(--text-secondary)]' : asset.totalPnl >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'
                       }`}>
                         {asset.resolved24h > 0
-                          ? `${asset.totalPnl >= 0 ? '+' : ''}${asset.totalPnl.toFixed(2)}%`
+                          ? signedPct(asset.totalPnl, 2)
                           : '—'}
                       </td>
-                      <td className="px-3 py-2.5 hidden sm:table-cell"><div className="flex justify-center"><Sparkline hits={asset.recentHits} /></div></td>
+                      <td className="hidden sm:table-cell"><div className="flex justify-end"><Sparkline hits={asset.recentHits} /></div></td>
                     </tr>
                   ))}
                   {loading && !leaderboard && Array.from({ length: 6 }).map((_, i) => (
-                    <tr key={i} className="border-b border-white/[0.03]">
-                      <td className="px-4 py-3"><div className="h-3 w-16 bg-white/[0.06] rounded animate-pulse" /></td>
-                      <td className="px-3 py-3"><div className="h-3 w-6 bg-white/[0.06] rounded animate-pulse mx-auto" /></td>
-                      <td className="px-3 py-3"><div className="h-1 w-full bg-white/[0.06] rounded animate-pulse" /></td>
-                      <td className="px-3 py-3"><div className="h-1 w-full bg-white/[0.06] rounded animate-pulse" /></td>
-                      <td className="px-3 py-3"><div className="h-3 w-10 bg-white/[0.06] rounded animate-pulse ms-auto" /></td>
-                      <td className="px-3 py-3 hidden sm:table-cell"><div className="h-3 w-10 bg-white/[0.06] rounded animate-pulse ms-auto" /></td>
-                      <td className="px-3 py-3 hidden sm:table-cell"><div className="h-3 w-12 bg-white/[0.06] rounded animate-pulse mx-auto" /></td>
+                    <tr key={i}>
+                      <td><div className="h-3 w-16 bg-[var(--surface-raised)] rounded animate-pulse" /></td>
+                      <td><div className="h-3 w-6 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
+                      <td className="hidden sm:table-cell"><div className="h-1 w-full bg-[var(--surface-raised)] rounded animate-pulse" /></td>
+                      <td><div className="h-1 w-full bg-[var(--surface-raised)] rounded animate-pulse" /></td>
+                      <td><div className="h-3 w-10 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
+                      <td className="hidden sm:table-cell"><div className="h-3 w-10 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
+                      <td className="hidden sm:table-cell"><div className="h-3 w-12 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
                     </tr>
                   ))}
                   {!loading && leaderboard?.assets.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-[var(--text-secondary)]">
+                      <td colSpan={7} className="!py-8 text-base">
                         {t.table.noPeriodData}
                       </td>
                     </tr>
@@ -896,12 +827,12 @@ export function TrackRecordClient() {
         </section>
 
         {/* Recorded signal rows in the selected scope */}
-        <section className="mb-8">
-          <div className="flex items-baseline justify-between mb-3">
-            <h2 className="text-xs uppercase tracking-wider text-[var(--text-secondary)] font-mono font-semibold">
+        <section className="mt-16">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 className="text-xl font-semibold tracking-[-0.015em]">
               {t.sections.recordedRows}
             </h2>
-            <span className="text-[10px] font-mono text-[var(--text-secondary)]">
+            <span className="text-sm text-[var(--text-secondary)]">
               {total > 0
                 ? formatMessage(t.table.range, {
                     from: offset + 1,
@@ -913,35 +844,28 @@ export function TrackRecordClient() {
           </div>
 
           {/* Filters */}
-          <div className="flex flex-wrap gap-2 mb-3">
-            <div className="flex items-center gap-1 p-1 rounded-lg bg-white/[0.04]">
-              <span className="px-2 text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-mono">{t.filters.pair}</span>
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm">
+              {t.filters.pair}
               <select
                 value={pairFilter}
                 onChange={e => setPairFilter(e.target.value)}
                 aria-label={t.aria.filterPair}
-                className="bg-transparent text-xs font-mono text-[var(--foreground)] px-2 py-1 rounded-md hover:bg-white/[0.06] focus:outline-none focus:bg-white/[0.06] cursor-pointer"
+                className="field !w-auto cursor-pointer"
               >
-                <option value="ALL" className="bg-[var(--background)]">{t.filters.all}</option>
+                <option value="ALL">{t.filters.all}</option>
                 {availablePairs.map(p => (
-                  <option key={p} value={p} className="bg-[var(--background)]">{p}</option>
+                  <option key={p} value={p}>{p}</option>
                 ))}
               </select>
-            </div>
-            <div className="flex items-center gap-1 p-1 rounded-lg bg-white/[0.04]">
+            </label>
+            <div className="segmented" role="group" aria-label={t.columns.direction}>
               {(['ALL', 'BUY', 'SELL'] as const).map(d => (
                 <button
                   key={d}
+                  type="button"
+                  aria-pressed={directionFilter === d}
                   onClick={() => setDirectionFilter(d)}
-                  className={`px-3 py-1 text-xs font-mono font-medium rounded-md transition-colors ${
-                    directionFilter === d
-                      ? d === 'BUY'
-                        ? 'bg-emerald-500/15 text-emerald-400'
-                        : d === 'SELL'
-                          ? 'bg-red-500/15 text-red-400'
-                          : 'bg-white/[0.08] text-[var(--foreground)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--foreground)]'
-                  }`}
                 >
                   {d === 'ALL' ? t.status.all : d === 'BUY' ? t.status.buy : t.status.sell}
                 </button>
@@ -950,18 +874,18 @@ export function TrackRecordClient() {
             {(pairFilter !== 'ALL' || directionFilter !== 'ALL') && (
               <button
                 onClick={() => { setPairFilter('ALL'); setDirectionFilter('ALL'); }}
-                className="px-3 py-1.5 text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--foreground)] transition-colors"
+                className="text-link min-h-11 text-sm"
               >
                 {t.filters.clear}
               </button>
             )}
           </div>
-          <div className="glass-card rounded-2xl overflow-hidden">
+          <div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[420px] text-xs font-mono">
+              <table className="data-table data-table-tight">
                 <thead>
-                  <tr className="border-b border-[var(--border)] text-[var(--text-secondary)]">
-                    <th className="px-4 py-2.5 text-start font-medium">
+                  <tr>
+                    <th scope="col">
                       <span className="inline-flex items-center gap-1">
                         {t.columns.barOpen}
                         <InfoHint
@@ -970,12 +894,12 @@ export function TrackRecordClient() {
                         />
                       </span>
                     </th>
-                    <th className="px-3 py-2.5 text-start font-medium">{t.columns.pair}</th>
-                    <th className="px-3 py-2.5 text-center font-medium">{t.columns.direction}</th>
-                    <th className="hidden px-3 py-2.5 text-end font-medium sm:table-cell">{t.columns.entry}</th>
-                    <th className="px-3 py-2.5 text-center font-medium">4h</th>
-                    <th className="px-3 py-2.5 text-center font-medium">24h</th>
-                    <th className="px-4 py-2.5 text-end font-medium">{t.columns.pnl}</th>
+                    <th scope="col">{t.columns.pair}</th>
+                    <th scope="col" className="!text-end">{t.columns.direction}</th>
+                    <th scope="col" className="hidden !text-end sm:table-cell">{t.columns.entry}</th>
+                    <th scope="col" className="hidden !text-end sm:table-cell">4h</th>
+                    <th scope="col" className="!text-end">24h</th>
+                    <th scope="col" className="!text-end">{t.columns.pnl}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1025,28 +949,30 @@ export function TrackRecordClient() {
                           direction: r.direction === 'BUY' ? t.status.buy : t.status.sell,
                           time: formattedTime,
                         })}
-                        className="border-b border-[var(--border)] last:border-0 hover:bg-white/[0.04] focus:bg-white/[0.04] focus:outline-none cursor-pointer transition-colors"
+                        className="cursor-pointer focus-visible:bg-[var(--surface-raised)] focus-visible:!outline-offset-[-2px]"
                       >
-                        <td className="whitespace-nowrap px-4 py-2.5 text-[var(--text-secondary)]"><bdi>{formattedTime}</bdi></td>
-                        <td className="px-3 py-2.5 font-semibold text-[var(--foreground)]"><bdi>{r.pair}</bdi></td>
-                        <td className="px-3 py-2.5 text-center">
-                          <span className={r.direction === 'BUY' ? 'text-emerald-400' : 'text-red-400'}>
+                        <td className="text-[var(--text-secondary)] sm:whitespace-nowrap"><bdi>{formattedTime}</bdi></td>
+                        <td className="font-semibold text-[var(--foreground)]"><bdi>{r.pair}</bdi></td>
+                        <td className="text-end">
+                          <span className="whitespace-nowrap">
+                            {r.direction === 'BUY' ? '▲ ' : '▼ '}
                             {r.direction === 'BUY' ? t.status.buy : t.status.sell}
                           </span>
                         </td>
-                        <td className="hidden px-3 py-2.5 text-end tabular-nums text-[var(--text-secondary)] sm:table-cell" dir="ltr">{formatPrice(r.entryPrice, locale)}</td>
-                        <td className="px-3 py-2.5 text-center">
+                        <td className="hidden text-end text-[var(--text-secondary)] sm:table-cell" dir="ltr">{formatPrice(r.entryPrice, locale)}</td>
+                        <td className="hidden text-end sm:table-cell">
                           <span className={outcome4hCell.className}>
                             {outcome4hCell.text}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-center">
+                        <td className="text-end">
                           <span className={outcome24hCell.className}>
                             {outcome24hCell.text}
                           </span>
+                          <PhoneLine4h><span className={outcome4hCell.className}>{outcome4hCell.text}</span></PhoneLine4h>
                         </td>
-                        <td className={`px-4 py-2.5 text-end tabular-nums font-semibold ${
-                          pnl == null ? 'text-zinc-600' : pnl >= 0 ? 'text-emerald-400' : 'text-red-400'
+                        <td className={`text-end font-semibold ${
+                          pnl == null ? 'text-[var(--text-secondary)]' : pnl >= 0 ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'
                         }`}>
                           {outcome24hStatus === 'expired' && outcome24h?.pnlPct === 0
                             ? t.status.expired
@@ -1054,25 +980,25 @@ export function TrackRecordClient() {
                             ? t.status.unverified
                             : pnl == null
                             ? (isPending ? t.status.pending : isExpired24h ? t.status.expired : '—')
-                            : `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}%`}
+                            : signedPct(pnl, 2)}
                         </td>
                       </tr>
                     );
                   })}
                   {loading && records.length === 0 && Array.from({ length: 5 }).map((_, i) => (
-                    <tr key={i} className="border-b border-white/[0.03]">
-                      <td className="px-4 py-3"><div className="h-3 w-24 bg-white/[0.06] rounded animate-pulse" /></td>
-                      <td className="px-3 py-3"><div className="h-3 w-14 bg-white/[0.06] rounded animate-pulse" /></td>
-                      <td className="px-3 py-3"><div className="h-3 w-8 bg-white/[0.06] rounded animate-pulse mx-auto" /></td>
-                      <td className="px-3 py-3 hidden sm:table-cell"><div className="h-3 w-16 bg-white/[0.06] rounded animate-pulse ms-auto" /></td>
-                      <td className="px-3 py-3"><div className="h-3 w-6 bg-white/[0.06] rounded animate-pulse mx-auto" /></td>
-                      <td className="px-3 py-3"><div className="h-3 w-6 bg-white/[0.06] rounded animate-pulse mx-auto" /></td>
-                      <td className="px-3 py-3"><div className="h-3 w-12 bg-white/[0.06] rounded animate-pulse ms-auto" /></td>
+                    <tr key={i}>
+                      <td><div className="h-3 w-24 bg-[var(--surface-raised)] rounded animate-pulse" /></td>
+                      <td><div className="h-3 w-14 bg-[var(--surface-raised)] rounded animate-pulse" /></td>
+                      <td><div className="h-3 w-8 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
+                      <td className="hidden sm:table-cell"><div className="h-3 w-16 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
+                      <td className="hidden sm:table-cell"><div className="h-3 w-6 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
+                      <td><div className="h-3 w-6 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
+                      <td><div className="h-3 w-12 bg-[var(--surface-raised)] rounded animate-pulse ms-auto" /></td>
                     </tr>
                   ))}
                   {!loading && records.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-[var(--text-secondary)]">
+                      <td colSpan={7} className="!py-8 text-base">
                         {pairFilter !== 'ALL' || directionFilter !== 'ALL'
                           ? t.table.noMatchingSignals
                           : t.table.noPeriodSignals}
@@ -1083,12 +1009,12 @@ export function TrackRecordClient() {
               </table>
             </div>
             {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-1 px-4 py-3 border-t border-[var(--border)] text-[11px] font-mono flex-wrap">
+              <div className="mt-3 flex flex-wrap items-center gap-1 text-sm">
                 <button
                   onClick={() => setOffset(0)}
                   disabled={currentPage === 1 || loading}
                   aria-label={t.table.firstPage}
-                  className="px-2 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-[var(--foreground)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  className="min-h-11 min-w-11 rounded hover:bg-[var(--surface-raised)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   «
                 </button>
@@ -1096,7 +1022,7 @@ export function TrackRecordClient() {
                   onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
                   disabled={currentPage === 1 || loading}
                   aria-label={t.table.previousPage}
-                  className="px-2.5 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-[var(--foreground)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  className="min-h-11 min-w-11 rounded hover:bg-[var(--surface-raised)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   ‹
                 </button>
@@ -1108,10 +1034,11 @@ export function TrackRecordClient() {
                       key={p}
                       onClick={() => setOffset((p - 1) * PAGE_SIZE)}
                       disabled={loading}
-                      className={`min-w-[28px] py-1.5 rounded-md text-center transition-colors ${
+                      aria-current={p === currentPage ? 'page' : undefined}
+                      className={`min-h-11 min-w-11 rounded ${
                         p === currentPage
-                          ? 'bg-emerald-500/20 text-emerald-400 font-semibold'
-                          : 'bg-white/[0.04] hover:bg-white/[0.08] text-[var(--foreground)]'
+                          ? 'bg-[var(--surface-raised)] font-semibold shadow-[inset_0_-2px_0_var(--brand)]'
+                          : 'hover:bg-[var(--surface-raised)]'
                       }`}
                     >
                       {p}
@@ -1122,7 +1049,7 @@ export function TrackRecordClient() {
                   onClick={() => setOffset(offset + PAGE_SIZE)}
                   disabled={currentPage === totalPages || loading}
                   aria-label={t.table.nextPage}
-                  className="px-2.5 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-[var(--foreground)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  className="min-h-11 min-w-11 rounded hover:bg-[var(--surface-raised)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   ›
                 </button>
@@ -1130,7 +1057,7 @@ export function TrackRecordClient() {
                   onClick={() => setOffset((totalPages - 1) * PAGE_SIZE)}
                   disabled={currentPage === totalPages || loading}
                   aria-label={t.table.lastPage}
-                  className="px-2 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] text-[var(--foreground)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  className="min-h-11 min-w-11 rounded hover:bg-[var(--surface-raised)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   »
                 </button>
@@ -1139,54 +1066,41 @@ export function TrackRecordClient() {
           </div>
         </section>
 
-        {/* Transparency Note */}
-        <div className="glass-card rounded-2xl p-5 border-s-2 border-emerald-500/50 mb-8">
-          <h3 className="text-sm font-semibold mb-1">{t.sections.population}</h3>
-          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            {t.populationBody}
-          </p>
-        </div>
+        {/* What is counted */}
+        <section className="mt-16 grid gap-x-12 gap-y-4 border-t border-[var(--border-strong)] pt-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <h2 className="text-xl font-semibold tracking-[-0.015em]">{t.sections.population}</h2>
+          <p className="max-w-[72ch] text-base text-[var(--text-secondary)]">{t.populationBody}</p>
+        </section>
       </main>
     </div>
   );
 }
 
-// ── Stat Card ────────────────────────────────────────────────────
+// ── Figure row ───────────────────────────────────────────────────
 
-function StatCard({
+function Figure({
   label,
   value,
-  accent = 'default',
+  tone = '',
   hint,
   tooltip,
 }: {
   label: string;
   value: string;
-  accent?: 'emerald' | 'red' | 'yellow' | 'default';
-  hint?: string;
-  /** Long-form explanation surfaced via the `?` icon next to the label. */
-  tooltip?: string;
+  tone?: string;
+  hint: string;
+  /** Long-form explanation behind the help mark next to the label. */
+  tooltip: string;
 }) {
   const { locale } = useLocale();
   const t = getTrackRecordTranslations(locale);
-  const valueColor =
-    accent === 'emerald' ? 'text-emerald-400'
-    : accent === 'red' ? 'text-red-400'
-    : accent === 'yellow' ? 'text-zinc-400'
-    : 'text-[var(--foreground)]';
-
   return (
-    <div className="glass-card rounded-xl p-4">
-      <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-medium mb-1 inline-flex items-center gap-1">
-        {label}
-        {tooltip && (
-          <InfoHint text={tooltip} label={formatMessage(t.aria.whatMeans, { label })} />
-        )}
-      </div>
-      <div className={`text-xl font-bold tabular-nums ${valueColor}`}>{value}</div>
-      {hint && (
-        <div className="text-[10px] text-zinc-600 mt-1">{hint}</div>
-      )}
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-[var(--border)] py-2.5">
+      <dt className="text-sm">
+        <span className="inline-block first-letter:uppercase">{label}</span> <InfoHint text={tooltip} label={formatMessage(t.aria.whatMeans, { label })} />
+        <span className="block text-xs text-[var(--text-secondary)]">{hint}</span>
+      </dt>
+      <dd className={`text-xl font-semibold ${tone}`}><bdi dir="ltr">{value}</bdi></dd>
     </div>
   );
 }

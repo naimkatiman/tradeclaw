@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { PageNavBar } from '@/components/PageNavBar';
 import { InfoHint } from '@/components/InfoHint';
-import { ProductHeroBackdrop } from '@/components/product-hero-backdrop';
 import { STAT_HINTS } from '@/lib/stat-hints';
 import type { AssetStats, LeaderboardData, SignalHistoryRecord } from '@/lib/signal-history';
 
@@ -427,10 +426,6 @@ export default function LeaderboardClient() {
       <div className="max-w-7xl mx-auto px-4 py-8 pb-20 md:pb-8">
         {/* Hero */}
         <div className="relative isolate mb-8 py-1">
-          <ProductHeroBackdrop
-            src="/brand/hero/tradeclaw-replay-evidence-chamber-v1.webp"
-            testId="leaderboard-hero-art"
-          />
           <div className="relative z-10 flex items-center gap-2 mb-2">
             <svg width="18" height="18" viewBox="0 0 16 16" fill="none" className="shrink-0">
               <rect x="2" y="9" width="2.5" height="5" rx="0.5" fill="#10B981"/>

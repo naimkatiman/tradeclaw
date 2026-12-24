@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Navbar } from '../components/navbar';
 import StartLoader from './StartLoader';
 
 export const metadata: Metadata = {
@@ -12,5 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default function StartPage() {
-  return <StartLoader />;
+  return (
+    <>
+      <Navbar />
+      <StartLoader />
+    </>
+  );
 }

@@ -36,9 +36,9 @@ function urlLabel(url: string): string {
 }
 
 function urlIcon(url: string): React.ReactNode {
-  if (url.includes('discord.com/api/webhooks')) return <Gamepad2 className="h-4 w-4 text-zinc-400" />;
-  if (url.includes('hooks.slack.com')) return <Hash className="h-4 w-4 text-zinc-400" />;
-  return <Link className="h-4 w-4 text-zinc-400" />;
+  if (url.includes('discord.com/api/webhooks')) return <Gamepad2 className="h-4 w-4 text-[var(--text-secondary)]" />;
+  if (url.includes('hooks.slack.com')) return <Hash className="h-4 w-4 text-[var(--text-secondary)]" />;
+  return <Link className="h-4 w-4 text-[var(--text-secondary)]" />;
 }
 
 function relativeTime(iso: string): string {
@@ -56,7 +56,7 @@ function relativeTime(iso: string): string {
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <div
-      className={`bg-[#0a0a0a] border border-[#1a1a1a] rounded-xl p-6 transition-colors ${className}`}
+      className={`bg-[var(--background)] border border-[var(--border)] rounded-xl p-6 transition-colors ${className}`}
     >
       {children}
     </div>
@@ -65,7 +65,7 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1.5">
+    <p className="text-xs font-medium text-[var(--text-secondary)] mb-1.5">
       {children}
     </p>
   );
@@ -79,13 +79,13 @@ function Badge({
   variant: 'success' | 'error' | 'warn' | 'neutral';
 }) {
   const cls = {
-    success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    error: 'bg-red-500/10 text-red-400 border-red-500/20',
-    warn: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',
-    neutral: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',
+    success: 'bg-emerald-500/10 text-[var(--color-up)] border-emerald-500/20',
+    error: 'bg-rose-500/10 text-[var(--color-down)] border-rose-500/20',
+    warn: 'bg-zinc-500/10 text-[var(--text-secondary)] border-[var(--border)]',
+    neutral: 'bg-zinc-500/10 text-[var(--text-secondary)] border-[var(--border)]',
   }[variant];
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${cls}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${cls}`}>
       {children}
     </span>
   );
@@ -99,7 +99,7 @@ function Spinner() {
 
 function DeliveryLog({ log }: { log: DeliveryEntry[] }) {
   if (log.length === 0) {
-    return <p className="text-xs text-zinc-600 italic">No deliveries yet.</p>;
+    return <p className="text-xs text-[var(--text-secondary)] italic">No deliveries yet.</p>;
   }
 
   return (
@@ -107,19 +107,19 @@ function DeliveryLog({ log }: { log: DeliveryEntry[] }) {
       {log.map((entry, i) => (
         <div key={i} className="flex items-center gap-3 text-xs font-mono">
           <span
-            className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${entry.success ? 'bg-emerald-400' : 'bg-red-400'}`}
+            className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${entry.success ? 'bg-emerald-400' : 'bg-rose-400'}`}
           />
-          <span className="text-zinc-600 w-24 flex-shrink-0">{relativeTime(entry.timestamp)}</span>
+          <span className="text-[var(--text-secondary)] w-24 flex-shrink-0">{relativeTime(entry.timestamp)}</span>
           <span
-            className={`w-14 flex-shrink-0 ${entry.success ? 'text-emerald-400' : 'text-red-400'}`}
+            className={`w-14 flex-shrink-0 ${entry.success ? 'text-[var(--color-up)]' : 'text-[var(--color-down)]'}`}
           >
             {entry.statusCode !== null ? `HTTP ${entry.statusCode}` : 'ERR'}
           </span>
           {entry.attempt > 1 && (
-            <span className="text-zinc-500">attempt {entry.attempt}</span>
+            <span className="text-[var(--text-secondary)]">attempt {entry.attempt}</span>
           )}
           {entry.error && !entry.success && (
-            <span className="text-zinc-500 truncate">{entry.error}</span>
+            <span className="text-[var(--text-secondary)] truncate">{entry.error}</span>
           )}
         </div>
       ))}
@@ -151,7 +151,7 @@ function WebhookCard({
   const lastDelivery = wh.deliveryLog[0];
 
   return (
-    <Card className="hover:border-[#2a2a2a]">
+    <Card className="hover:border-[var(--border-strong)]">
       <div className="flex items-start justify-between gap-4">
         {/* Left: name + url */}
         <div className="flex-1 min-w-0">
@@ -171,7 +171,7 @@ function WebhookCard({
               </Badge>
             )}
           </div>
-          <p className="text-xs text-zinc-500 font-mono truncate">{wh.url}</p>
+          <p className="text-xs text-[var(--text-secondary)] font-mono truncate">{wh.url}</p>
         </div>
 
         {/* Right: actions */}
@@ -179,7 +179,7 @@ function WebhookCard({
           <button
             onClick={() => onTest(wh.id)}
             disabled={isTesting || !wh.enabled}
-            className="px-3 py-1.5 text-xs bg-[#141414] border border-[#2a2a2a] text-zinc-300 rounded-lg hover:border-emerald-500/30 hover:text-emerald-400 transition-colors disabled:opacity-40 flex items-center gap-1.5"
+            className="px-3 py-1.5 text-xs bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-secondary)] rounded-lg hover:border-emerald-500/30 hover:text-[var(--color-up)] transition-colors disabled:opacity-40 flex items-center gap-1.5"
           >
             {isTesting ? <Spinner /> : null}
             {isTesting ? 'Testing…' : 'Test'}
@@ -189,7 +189,7 @@ function WebhookCard({
           <button
             onClick={() => onToggle(wh.id, !wh.enabled)}
             className={`relative w-9 h-5 rounded-full transition-colors flex-shrink-0 ${
-              wh.enabled ? 'bg-emerald-500/30 border border-emerald-500/40' : 'bg-zinc-800 border border-zinc-700'
+              wh.enabled ? 'bg-emerald-500/30 border border-emerald-500/40' : 'bg-[var(--surface-raised)] border border-[var(--border)]'
             }`}
             title={wh.enabled ? 'Disable webhook' : 'Enable webhook'}
           >
@@ -203,7 +203,7 @@ function WebhookCard({
           {/* Expand logs */}
           <button
             onClick={() => setExpanded((v) => !v)}
-            className="p-1.5 text-zinc-600 hover:text-zinc-300 transition-colors"
+            className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-secondary)] transition-colors"
             title="Show delivery log"
           >
             <svg
@@ -219,7 +219,7 @@ function WebhookCard({
           {/* Delete */}
           <button
             onClick={() => onDelete(wh.id)}
-            className="p-1.5 text-zinc-600 hover:text-red-400 transition-colors"
+            className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--color-down)] transition-colors"
             title="Delete webhook"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -236,8 +236,8 @@ function WebhookCard({
 
       {/* Delivery log (expandable) */}
       {expanded && (
-        <div className="mt-4 pt-4 border-t border-[#1a1a1a]">
-          <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">
+        <div className="mt-4 pt-4 border-t border-[var(--border)]">
+          <p className="text-xs font-medium text-[var(--text-secondary)] mb-2">
             Delivery Log (last 10)
           </p>
           <DeliveryLog log={wh.deliveryLog} />
@@ -299,9 +299,9 @@ function AddWebhookForm({ onAdded }: { onAdded: () => void }) {
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://discord.com/api/webhooks/… or https://hooks.slack.com/…"
             required
-            className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm font-mono text-zinc-300 placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
+            className="w-full bg-[var(--surface-inset)] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm font-mono text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
           />
-          <p className="text-xs text-zinc-600 mt-1">
+          <p className="text-xs text-[var(--text-secondary)] mt-1">
             Discord and Slack webhooks are auto-detected and formatted natively.
           </p>
         </div>
@@ -314,7 +314,7 @@ function AddWebhookForm({ onAdded }: { onAdded: () => void }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. My Discord Server"
-              className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-zinc-300 placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
+              className="w-full bg-[var(--surface-inset)] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
             />
           </div>
 
@@ -326,25 +326,25 @@ function AddWebhookForm({ onAdded }: { onAdded: () => void }) {
                 value={secret}
                 onChange={(e) => setSecret(e.target.value)}
                 placeholder="your-secret-key"
-                className="flex-1 bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm font-mono text-zinc-300 placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
+                className="flex-1 bg-[var(--surface-inset)] border border-[var(--border-strong)] rounded-lg px-3 py-2.5 text-sm font-mono text-[var(--text-secondary)] placeholder-zinc-700 focus:outline-none focus:border-emerald-500/50 transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowSecret((v) => !v)}
-                className="px-3 py-2 bg-[#141414] border border-[#2a2a2a] text-zinc-500 rounded-lg hover:text-zinc-300 transition-colors text-xs"
+                className="px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-secondary)] rounded-lg hover:text-[var(--text-secondary)] transition-colors text-xs"
               >
                 {showSecret ? 'Hide' : 'Show'}
               </button>
             </div>
-            <p className="text-xs text-zinc-600 mt-1">
-              If set, deliveries include <code className="text-zinc-500">X-TradeClaw-Signature</code> header.
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
+              If set, deliveries include <code className="text-[var(--text-secondary)]">X-TradeClaw-Signature</code> header.
             </p>
           </div>
         </div>
 
         {error && (
-          <div className="bg-red-500/5 border border-red-500/20 rounded-lg px-4 py-3">
-            <p className="text-sm text-red-400">{error}</p>
+          <div className="bg-rose-500/5 border border-rose-500/20 rounded-lg px-4 py-3">
+            <p className="text-sm text-[var(--color-down)]">{error}</p>
           </div>
         )}
 
@@ -352,7 +352,7 @@ function AddWebhookForm({ onAdded }: { onAdded: () => void }) {
           <button
             type="submit"
             disabled={submitting || !url.trim()}
-            className="px-5 py-2.5 bg-emerald-500 text-black text-sm font-semibold rounded-lg hover:bg-emerald-400 transition-colors disabled:opacity-40 flex items-center gap-2"
+            className="px-5 py-2.5 bg-[var(--foreground)] text-[var(--background)] text-sm font-semibold rounded-lg hover:opacity-90 transition-colors disabled:opacity-40 flex items-center gap-2"
           >
             {submitting && <Spinner />}
             {submitting ? 'Adding…' : 'Add Webhook'}
@@ -480,15 +480,15 @@ export default function WebhooksSettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white" style={{ fontFamily: 'var(--font-geist-sans, sans-serif)' }}>
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]" style={{ fontFamily: 'var(--font-geist-sans, sans-serif)' }}>
       {/* Header */}
-      <div className="border-b border-[#1a1a1a]">
+      <div className="border-b border-[var(--border)]">
         <div className="max-w-4xl mx-auto px-6 py-6">
           <div className="flex items-center gap-3 mb-1">
-            <Webhook className="h-6 w-6 text-emerald-400" />
+            <Webhook className="h-6 w-6 text-[var(--color-up)]" />
             <h1 className="text-xl font-semibold tracking-tight">Webhook Alerts</h1>
           </div>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-[var(--text-secondary)]">
             Push signal notifications to any HTTP endpoint — Discord, Slack, or custom services.
           </p>
         </div>
@@ -502,13 +502,13 @@ export default function WebhooksSettingsPage() {
         {/* Webhook list */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-medium text-zinc-400 uppercase tracking-wider">
+            <h2 className="text-sm font-medium text-[var(--text-secondary)] ">
               Configured Webhooks
             </h2>
             <button
               onClick={fetchWebhooks}
               disabled={loading}
-              className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors disabled:opacity-40"
+              className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-secondary)] transition-colors disabled:opacity-40"
             >
               {loading ? 'Loading…' : 'Refresh'}
             </button>
@@ -520,9 +520,9 @@ export default function WebhooksSettingsPage() {
             </div>
           ) : webhooks.length === 0 ? (
             <Card className="text-center py-12">
-              <div className="flex justify-center mb-3"><Webhook className="h-8 w-8 text-zinc-600" /></div>
-              <p className="text-zinc-400 text-sm">No webhooks configured yet.</p>
-              <p className="text-zinc-600 text-xs mt-1">
+              <div className="flex justify-center mb-3"><Webhook className="h-8 w-8 text-[var(--text-secondary)]" /></div>
+              <p className="text-[var(--text-secondary)] text-sm">No webhooks configured yet.</p>
+              <p className="text-[var(--text-secondary)] text-xs mt-1">
                 Add a webhook above to start receiving signal alerts.
               </p>
             </Card>
@@ -541,8 +541,8 @@ export default function WebhooksSettingsPage() {
                     <div
                       className={`mt-1 px-4 py-2.5 rounded-lg text-xs border ${
                         testResults[wh.id].ok
-                          ? 'bg-emerald-500/5 border-emerald-500/20 text-emerald-400'
-                          : 'bg-red-500/5 border-red-500/20 text-red-400'
+                          ? 'bg-emerald-500/5 border-emerald-500/20 text-[var(--color-up)]'
+                          : 'bg-rose-500/5 border-rose-500/20 text-[var(--color-down)]'
                       }`}
                     >
                       {testResults[wh.id].message}
@@ -557,11 +557,11 @@ export default function WebhooksSettingsPage() {
         {/* Payload reference */}
         <Card>
           <h2 className="font-medium mb-1 text-sm">Payload Format</h2>
-          <p className="text-xs text-zinc-500 mb-4">
+          <p className="text-xs text-[var(--text-secondary)] mb-4">
             Each signal delivery sends this JSON to your endpoint. Discord and Slack URLs are
             automatically formatted as native embeds/blocks.
           </p>
-          <pre className="text-xs text-zinc-400 bg-[#0d0d0d] border border-[#1a1a1a] rounded-lg p-4 overflow-x-auto">
+          <pre className="text-xs text-[var(--text-secondary)] bg-[var(--background)] border border-[var(--border)] rounded-lg p-4 overflow-x-auto">
             {SAMPLE_PAYLOAD}
           </pre>
         </Card>
@@ -572,12 +572,12 @@ export default function WebhooksSettingsPage() {
           <div className="space-y-4">
             <div>
               <Label>HMAC Signature</Label>
-              <p className="text-xs text-zinc-500 mb-2">
+              <p className="text-xs text-[var(--text-secondary)] mb-2">
                 When a webhook has a secret, every delivery includes a signature header so you can
                 verify the request came from TradeClaw:
               </p>
-              <div className="bg-[#0d0d0d] border border-[#1a1a1a] rounded-lg p-3">
-                <code className="text-xs text-zinc-400">
+              <div className="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+                <code className="text-xs text-[var(--text-secondary)]">
                   X-TradeClaw-Signature: sha256=&lt;HMAC-SHA256 of body using your secret&gt;
                 </code>
               </div>
@@ -585,7 +585,7 @@ export default function WebhooksSettingsPage() {
 
             <div>
               <Label>Retry Policy</Label>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-[var(--text-secondary)]">
                 3 attempts with exponential backoff — 1s, 4s, 16s between retries. Each attempt is
                 logged to the delivery log.
               </p>
@@ -608,19 +608,19 @@ export default function WebhooksSettingsPage() {
                 ].map(({ method, path, desc }) => (
                   <div key={path} className="flex items-start gap-3">
                     <span
-                      className={`flex-shrink-0 text-xs font-bold px-2 py-0.5 rounded ${
+                      className={`flex-shrink-0 text-xs font-semibold px-2 py-0.5 rounded ${
                         method === 'GET'
-                          ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                          ? 'bg-[var(--surface-raised)] text-[var(--foreground)] border border-[var(--border-strong)]'
                           : method === 'DELETE'
-                          ? 'bg-red-500/10 text-red-400 border border-red-500/20'
-                          : 'bg-zinc-500/10 text-zinc-400 border border-zinc-500/20'
+                          ? 'bg-rose-500/10 text-[var(--color-down)] border border-rose-500/20'
+                          : 'bg-zinc-500/10 text-[var(--text-secondary)] border border-[var(--border)]'
                       }`}
                     >
                       {method}
                     </span>
                     <div>
-                      <code className="text-xs text-zinc-300 font-mono">{path}</code>
-                      <p className="text-xs text-zinc-500 mt-0.5">{desc}</p>
+                      <code className="text-xs text-[var(--text-secondary)] font-mono">{path}</code>
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">{desc}</p>
                     </div>
                   </div>
                 ))}

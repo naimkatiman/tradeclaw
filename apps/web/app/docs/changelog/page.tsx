@@ -89,16 +89,16 @@ const RELEASES: Release[] = [
 ];
 
 const TYPE_LABELS: Record<ChangeEntry['type'], { label: string; color: string }> = {
-  feat: { label: 'feat', color: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' },
-  fix: { label: 'fix', color: 'bg-red-500/15 text-red-400 border-red-500/25' },
-  perf: { label: 'perf', color: 'bg-blue-500/15 text-blue-400 border-blue-500/25' },
-  refactor: { label: 'refactor', color: 'bg-zinc-500/15 text-zinc-400 border-zinc-500/25' },
+  feat: { label: 'feat', color: 'bg-[var(--surface-inset)] text-[var(--foreground)] border-[var(--border)]' },
+  fix: { label: 'fix', color: 'bg-rose-500/15 text-[var(--color-down)] border-rose-500/25' },
+  perf: { label: 'perf', color: 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]' },
+  refactor: { label: 'refactor', color: 'bg-[var(--surface-inset)] text-[var(--text-secondary)] border-[var(--border)]' },
 };
 
 const VERSION_BADGE: Record<string, string> = {
-  latest: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25',
-  stable: 'bg-blue-500/15 text-blue-400 border-blue-500/25',
-  initial: 'bg-zinc-500/15 text-zinc-400 border-zinc-500/25',
+  latest: 'bg-[var(--surface-inset)] text-[var(--foreground)] border-[var(--border)]',
+  stable: 'bg-[var(--surface-raised)] text-[var(--foreground)] border-[var(--border-strong)]',
+  initial: 'bg-[var(--surface-inset)] text-[var(--text-secondary)] border-[var(--border)]',
 };
 
 export default function ChangelogPage() {
@@ -107,9 +107,9 @@ export default function ChangelogPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-emerald-400 font-medium mb-2">Project</p>
-        <h1 className="text-4xl font-bold text-white tracking-tight mb-4">Changelog</h1>
-        <p className="text-lg text-zinc-400 leading-relaxed">
+        <p className="mb-1 text-[var(--text-secondary)]">Project</p>
+        <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Changelog</h1>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           A complete history of every TradeClaw release. All versions follow
           semantic versioning. Breaking changes are always called out explicitly.
         </p>
@@ -118,36 +118,36 @@ export default function ChangelogPage() {
       {/* Timeline */}
       <div className="relative">
         {/* Vertical line */}
-        <div className="absolute left-4 top-4 bottom-4 w-px bg-white/6 hidden sm:block" />
+        <div className="absolute left-4 top-4 bottom-4 w-px bg-[var(--surface-raised)] hidden sm:block" />
 
         <div className="space-y-12">
           {RELEASES.map((release) => (
             <section key={release.version} className="relative sm:pl-12">
               {/* Timeline dot */}
-              <div className="hidden sm:flex absolute left-0 top-1.5 w-8 h-8 rounded-full bg-zinc-900 border border-white/10 items-center justify-center">
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/60" />
+              <div className="hidden sm:flex absolute left-0 top-1.5 w-8 h-8 rounded-full bg-[var(--bg-card)] border border-[var(--border)] items-center justify-center">
+                <div className="w-2.5 h-2.5 rounded-full bg-[var(--brand)]" />
               </div>
 
               {/* Version header */}
               <div className="flex flex-wrap items-center gap-3 mb-3">
-                <h2 className="text-2xl font-bold font-mono text-white">{release.version}</h2>
-                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${VERSION_BADGE[release.label]}`}>
+                <h2 className="text-2xl font-semibold font-mono text-[var(--foreground)]">{release.version}</h2>
+                <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border ${VERSION_BADGE[release.label]}`}>
                   {release.label}
                 </span>
-                <span className="text-sm text-zinc-500">{release.date}</span>
+                <span className="text-sm text-[var(--text-secondary)]">{release.date}</span>
               </div>
 
               {/* Summary */}
-              <p className="text-zinc-400 mb-5 leading-relaxed">{release.summary}</p>
+              <p className="text-[var(--text-secondary)] mb-5 leading-relaxed">{release.summary}</p>
 
               {/* Change list */}
               <div className="space-y-2">
                 {release.changes.map((change, i) => (
                   <div key={i} className="flex items-start gap-3">
-                    <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border shrink-0 mt-0.5 ${TYPE_LABELS[change.type].color}`}>
+                    <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border shrink-0 mt-0.5 ${TYPE_LABELS[change.type].color}`}>
                       {TYPE_LABELS[change.type].label}
                     </span>
-                    <p className="text-sm text-zinc-400 leading-relaxed">{change.text}</p>
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{change.text}</p>
                   </div>
                 ))}
               </div>
@@ -157,12 +157,12 @@ export default function ChangelogPage() {
       </div>
 
       {/* Footer note */}
-      <div className="mt-12 p-5 rounded-xl border border-white/5 bg-white/[0.02]">
-        <p className="text-sm font-medium text-zinc-300 mb-1">Upcoming</p>
-        <p className="text-sm text-zinc-500 leading-relaxed">
+      <div className="mt-12 p-5 rounded-xl border border-[var(--border)]">
+        <p className="text-sm font-medium text-[var(--text-secondary)] mb-1">Upcoming</p>
+        <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
           Signal notifications via email, multi-instance support with shared signal store,
           and an official hosted version at Alpha Screener. Follow the{' '}
-          <code className="text-emerald-400 bg-white/5 px-1.5 py-0.5 rounded text-xs">STATE.yaml</code>{' '}
+          <code className="text-[var(--foreground)] bg-[var(--surface-raised)] px-1.5 py-0.5 rounded text-xs">STATE.yaml</code>{' '}
           file in the repository root for the live task backlog.
         </p>
       </div>

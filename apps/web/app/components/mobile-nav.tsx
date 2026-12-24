@@ -106,7 +106,9 @@ export function MobileNav() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const isMenuActive = ALL_MENU_ITEMS.some(item => itemIsActive(pathname, item.href));
+  // One tab is current: "More" only when none of the main tabs is.
+  const isMenuActive = !MAIN_NAV.some(item => itemIsActive(pathname, item.href))
+    && ALL_MENU_ITEMS.some(item => itemIsActive(pathname, item.href));
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -156,7 +158,8 @@ export function MobileNav() {
       <nav
         aria-label={t.aria.primaryNavigation}
         aria-hidden={!ready}
-        className={`premium-dark-chrome fixed inset-x-0 bottom-0 z-50 border-t border-[var(--border-strong)] bg-[#050608]/[0.95] text-white backdrop-blur-xl md:hidden ${ready ? '' : 'invisible'}`}
+        data-product-bottom-nav
+        className={`premium-dark-chrome fixed inset-x-0 bottom-0 z-50 border-t border-[var(--border-strong)] md:hidden ${ready ? '' : 'invisible'}`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="grid h-14 grid-cols-4">
@@ -169,13 +172,13 @@ export function MobileNav() {
                 href={item.href}
                 aria-label={label}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 transition-colors ${active ? 'text-[var(--brand)]' : 'text-white/[0.52] hover:text-white'}`}
+                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 transition-colors ${active ? 'text-[var(--brand)]' : 'text-[var(--text-secondary)] hover:text-[var(--foreground)]'}`}
               >
-                <span className={`absolute left-1/2 top-0 h-0.5 -translate-x-1/2 bg-[var(--brand)] transition-all ${active ? 'w-7 opacity-100' : 'w-0 opacity-0'}`} />
-                <span className={`flex h-7 w-9 items-center justify-center rounded-sm border ${active ? 'border-[var(--brand)]/20 bg-[var(--brand-soft)]' : 'border-transparent'}`}>
+                <span className={`absolute left-1/2 top-0 h-0.5 -translate-x-1/2 bg-[var(--brand)] ${active ? 'w-7 opacity-100' : 'w-0 opacity-0'}`} />
+                <span className="flex h-6 w-9 items-center justify-center">
                   {item.icon}
                 </span>
-                <span className="text-[10px] font-medium tracking-wide">{label}</span>
+                <span className="text-xs font-medium">{label}</span>
               </Link>
             );
           })}
@@ -188,41 +191,41 @@ export function MobileNav() {
             aria-expanded={menuOpen}
             aria-haspopup="dialog"
             aria-controls="more-navigation-sheet"
-            className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 transition-colors ${isMenuActive ? 'text-[var(--brand)]' : 'text-white/[0.52] hover:text-white'}`}
+            className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 transition-colors ${isMenuActive ? 'text-[var(--brand)]' : 'text-[var(--text-secondary)] hover:text-[var(--foreground)]'}`}
           >
-            <span className={`absolute left-1/2 top-0 h-0.5 -translate-x-1/2 bg-[var(--brand)] transition-all ${isMenuActive ? 'w-7 opacity-100' : 'w-0 opacity-0'}`} />
-            <span className={`flex h-7 w-9 items-center justify-center rounded-sm border ${isMenuActive ? 'border-[var(--brand)]/20 bg-[var(--brand-soft)]' : 'border-transparent'}`}>
+            <span className={`absolute left-1/2 top-0 h-0.5 -translate-x-1/2 bg-[var(--brand)] ${isMenuActive ? 'w-7 opacity-100' : 'w-0 opacity-0'}`} />
+            <span className="flex h-6 w-9 items-center justify-center">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><circle cx="5" cy="12" r="1.25" /><circle cx="12" cy="12" r="1.25" /><circle cx="19" cy="12" r="1.25" /></svg>
             </span>
-            <span className="text-[10px] font-medium tracking-wide">{t.more}</span>
+            <span className="text-xs font-medium">{t.more}</span>
           </button>
         </div>
       </nav>
 
       {menuOpen && (
         <>
-          <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm md:hidden" onClick={closeMenu} aria-hidden="true" />
+          <div className="fixed inset-0 z-[60] bg-black/80 md:hidden" onClick={closeMenu} aria-hidden="true" />
           <div
             ref={sheetRef}
             id="more-navigation-sheet"
             role="dialog"
             aria-modal="true"
             aria-label={t.aria.moreNavigation}
-            className="premium-dark-chrome fixed inset-x-0 bottom-0 z-[70] max-h-[88vh] overflow-y-auto rounded-t-xl border-t border-[var(--border-strong)] bg-[#090b0e] text-white shadow-[0_-24px_70px_rgba(0,0,0,0.55)] md:hidden"
+            className="premium-dark-chrome fixed inset-x-0 bottom-0 z-[70] max-h-[88vh] overflow-y-auto rounded-t-xl border-t border-[var(--border-strong)] md:hidden"
             style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}
           >
-            <button type="button" onClick={closeMenu} aria-label={t.aria.closeMenu} className="flex w-full justify-center pb-2 pt-3">
-              <span className="h-1 w-10 rounded-full bg-white/[0.20]" />
+            <button type="button" onClick={closeMenu} aria-label={t.aria.closeMenu} className="flex h-11 w-full items-center justify-center">
+              <span className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
             </button>
-            <div className="flex items-center justify-between border-b border-white/[0.10] px-5 py-3">
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
               <div>
                 <span className="block text-sm font-semibold">{t.more}</span>
-                <span className="mt-0.5 block text-[10px] uppercase tracking-[0.14em] text-white/[0.50]">{t.links.evidence} · {t.links.lab} · {t.links.build}</span>
+                <span className="mt-0.5 block text-xs text-[var(--text-secondary)]">{t.links.evidence} · {t.links.lab} · {t.links.build}</span>
               </div>
               <div className="flex items-center gap-1">
                 <ProductLocaleSwitcher />
-                <ThemeToggle className="text-white/[0.55] hover:bg-white/[0.06] hover:text-white" />
-                <button type="button" autoFocus onClick={closeMenu} aria-label={t.aria.closeMenu} className="flex h-8 w-8 items-center justify-center rounded-sm border border-white/[0.10] bg-white/[0.035] text-white/[0.60] hover:text-white">
+                <ThemeToggle />
+                <button type="button" autoFocus onClick={closeMenu} aria-label={t.aria.closeMenu} className="chrome-control flex w-11 items-center justify-center">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                 </button>
               </div>
@@ -231,7 +234,7 @@ export function MobileNav() {
             <div className="space-y-5 p-4">
               {MENU_SECTIONS.map(section => (
                 <section key={section.labelKey}>
-                  <h2 className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/[0.50]">{t.links[section.labelKey]}</h2>
+                  <h2 className="mb-1 px-1 text-sm font-semibold">{t.links[section.labelKey]}</h2>
                   <div className="grid grid-cols-2 gap-2">
                     {section.items.map(item => {
                       const active = itemIsActive(pathname, item.href);
@@ -245,10 +248,10 @@ export function MobileNav() {
                           rel={external ? 'noopener noreferrer' : undefined}
                           onClick={() => setMenuOpen(false)}
                           aria-current={active ? 'page' : undefined}
-                          className={`flex min-h-[52px] items-center gap-3 rounded-sm border px-3 py-3 transition-colors ${active ? 'border-[var(--brand)]/30 bg-[var(--brand-soft)] text-[var(--brand)]' : 'border-white/[0.07] bg-white/[0.025] text-white/[0.62] hover:border-white/[0.15] hover:bg-white/[0.05] hover:text-white'}`}
+                          className={`flex min-h-[52px] items-center gap-3 rounded-sm border px-3 py-3 transition-colors ${active ? 'border-[var(--brand)]/30 bg-[var(--brand-soft)] text-[var(--brand)]' : 'border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border)] hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]'}`}
                         >
                           <span className="shrink-0">{item.icon}</span>
-                          <span className="truncate text-sm font-medium">{label}</span>
+                          <span className="min-w-0 leading-tight text-sm font-medium">{label}</span>
                         </Link>
                       );
                     })}

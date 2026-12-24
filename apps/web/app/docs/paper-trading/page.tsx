@@ -14,9 +14,9 @@ export default function PaperTradingPage() {
   return (
     <article>
       <div className="mb-10">
-        <p className="text-sm text-emerald-400 font-medium mb-2">Core Features</p>
-        <h1 className="text-4xl font-bold text-white tracking-tight mb-4">Paper Trading</h1>
-        <p className="text-lg text-zinc-400 leading-relaxed">
+        <p className="mb-1 text-[var(--text-secondary)]">Core Features</p>
+        <h1 className="text-4xl font-semibold text-[var(--foreground)] tracking-tight mb-4">Paper Trading</h1>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           Use a $10,000 virtual ledger to record simulated positions. Opens and closes require
           positive observed prices; missing prices stay unavailable instead of being estimated.
           Paper results are not broker fills, live execution, or customer portfolio returns.
@@ -25,20 +25,20 @@ export default function PaperTradingPage() {
 
       {/* How it works */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">How It Works</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">How It Works</h2>
         <div className="space-y-3">
           {[
             { step: '1', title: 'Open simulated positions', desc: 'The signed-in UI supplies the latest available provider price; the API requires an explicit observed entryPrice.' },
             { step: '2', title: 'Mark from provider prices', desc: 'Open P&L and SL/TP checks run only for symbols with an available provider price. Missing symbols are not estimated.' },
             { step: '3', title: 'Review the paper ledger', desc: 'Metrics are calculated from closed simulated trades and their supplied entry/exit observations.' },
           ].map(item => (
-            <div key={item.step} className="flex items-start gap-4 p-4 rounded-xl border border-white/6 bg-white/[0.02]">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center shrink-0">
-                <span className="text-sm font-bold text-emerald-400">{item.step}</span>
+            <div key={item.step} className="flex items-start gap-4 p-4 rounded-xl border border-[var(--border)]">
+              <div className="w-8 h-8 rounded-lg bg-[var(--surface-inset)] border border-[var(--border)] flex items-center justify-center shrink-0">
+                <span className="text-sm font-semibold text-[var(--foreground)]">{item.step}</span>
               </div>
               <div>
-                <p className="text-sm font-medium text-zinc-200">{item.title}</p>
-                <p className="text-xs text-zinc-500 mt-1">{item.desc}</p>
+                <p className="text-sm font-medium text-[var(--foreground)]">{item.title}</p>
+                <p className="text-xs text-[var(--text-secondary)] mt-1">{item.desc}</p>
               </div>
             </div>
           ))}
@@ -47,9 +47,9 @@ export default function PaperTradingPage() {
 
       {/* Opening a Position */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Opening a Position</h2>
-        <p className="text-zinc-400 leading-relaxed mb-4">
-          Use the order form on the <code className="text-emerald-400 text-sm">/paper-trading</code> page,
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Opening a Position</h2>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mb-4">
+          Use the order form on the <code className="text-[var(--foreground)] text-sm">/paper-trading</code> page,
           or call the API directly:
         </p>
         <CodeBlock language="bash" code={`curl -X POST http://localhost:3000/api/paper-trading/open \\
@@ -79,8 +79,8 @@ export default function PaperTradingPage() {
 
       {/* Auto-Follow */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Follow One Signal Candidate</h2>
-        <p className="text-zinc-400 leading-relaxed mb-4">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Follow One Signal Candidate</h2>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mb-4">
           The follow endpoint records one explicitly supplied signal candidate in the virtual ledger.
           It requires the candidate&apos;s observed entry and rule-derived TP/SL fields; it does not
           subscribe the server to every future signal.
@@ -96,8 +96,8 @@ export default function PaperTradingPage() {
     "takeProfit": 2350.00,
     "positionSizePct": 0.05
   }'`} />
-        <div className="mt-4 p-4 rounded-xl border border-blue-500/20 bg-blue-500/5">
-          <p className="text-sm text-blue-200">
+        <div className="mt-4 p-4 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-raised)]">
+          <p className="text-sm text-[var(--foreground)]">
             <strong>Note:</strong> The page can follow candidates currently loaded in its signal panel.
             That browser action is not a durable server-side subscription.
           </p>
@@ -106,22 +106,22 @@ export default function PaperTradingPage() {
 
       {/* Closing Positions */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Closing Positions</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Closing Positions</h2>
         <div className="space-y-4">
           <div>
-            <h3 className="text-lg font-semibold text-zinc-200 mb-2">Close a single position</h3>
+            <h3 className="text-lg font-semibold text-[var(--foreground)] mb-2">Close a single position</h3>
             <CodeBlock language="bash" code={`curl -X POST http://localhost:3000/api/paper-trading/close \\
   -H "Content-Type: application/json" \\
   -d '{ "positionId": "pt_abc123", "exitPrice": 2328.10 }'`} />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-zinc-200 mb-2">Close all positions</h3>
+            <h3 className="text-lg font-semibold text-[var(--foreground)] mb-2">Close all positions</h3>
             <CodeBlock language="bash" code={`curl -X POST http://localhost:3000/api/paper-trading/close-all \
   -H "Content-Type: application/json" \
   -d '{ "prices": { "XAUUSD": 2328.10, "BTCUSD": 70000 } }'`} />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-zinc-200 mb-2">Reset portfolio</h3>
+            <h3 className="text-lg font-semibold text-[var(--foreground)] mb-2">Reset portfolio</h3>
             <CodeBlock language="bash" code={`# Resets balance to $10,000 and clears all history
 curl -X POST http://localhost:3000/api/paper-trading/reset`} />
           </div>
@@ -130,8 +130,8 @@ curl -X POST http://localhost:3000/api/paper-trading/reset`} />
 
       {/* Performance Metrics */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Performance Metrics</h2>
-        <p className="text-zinc-400 leading-relaxed mb-4">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Performance Metrics</h2>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)] mb-4">
           The stats endpoint returns metrics calculated from the signed-in user&apos;s closed paper trades:
         </p>
         <CodeBlock language="bash" code={`curl http://localhost:3000/api/paper-trading/stats`} />
@@ -146,9 +146,9 @@ curl -X POST http://localhost:3000/api/paper-trading/reset`} />
             { label: 'Avg Loss', desc: 'Average loss on losing trades' },
             { label: 'Open Positions', desc: 'Currently active trades' },
           ].map(m => (
-            <div key={m.label} className="p-3 rounded-lg border border-white/6 bg-white/[0.02]">
-              <p className="text-xs font-medium text-emerald-400">{m.label}</p>
-              <p className="text-[11px] text-zinc-500 mt-0.5">{m.desc}</p>
+            <div key={m.label} className="p-3 rounded-lg border border-[var(--border)]">
+              <p className="text-xs font-medium text-[var(--foreground)]">{m.label}</p>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">{m.desc}</p>
             </div>
           ))}
         </div>
@@ -156,8 +156,8 @@ curl -X POST http://localhost:3000/api/paper-trading/reset`} />
 
       {/* Data Storage */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">Data Storage</h2>
-        <p className="text-zinc-400 leading-relaxed">
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">Data Storage</h2>
+        <p className="max-w-[70ch] text-base text-[var(--text-secondary)]">
           Paper trading data is stored in PostgreSQL tables scoped to the signed-in user. The ledger
           includes the virtual balance, open simulated positions, observed entry/exit prices, and closed
           trade history. API requests require a valid TradeClaw session.
@@ -166,7 +166,7 @@ curl -X POST http://localhost:3000/api/paper-trading/reset`} />
 
       {/* API Reference */}
       <section className="mb-12">
-        <h2 className="text-2xl font-semibold text-white mb-4">API Reference</h2>
+        <h2 className="text-2xl font-semibold text-[var(--foreground)] mb-4">API Reference</h2>
         <div className="space-y-2">
           {[
             { method: 'GET', path: '/api/paper-trading', desc: 'Get portfolio state (balance, positions, history)' },
@@ -177,12 +177,12 @@ curl -X POST http://localhost:3000/api/paper-trading/reset`} />
             { method: 'POST', path: '/api/paper-trading/follow-signal', desc: 'Record one supplied signal candidate' },
             { method: 'GET', path: '/api/paper-trading/stats', desc: 'Get performance statistics' },
           ].map(ep => (
-            <div key={ep.path} className="flex items-center gap-3 p-3 rounded-lg border border-white/6 bg-white/[0.02]">
-              <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${
-                ep.method === 'GET' ? 'bg-blue-500/15 text-blue-400' : 'bg-emerald-500/15 text-emerald-400'
+            <div key={ep.path} className="flex items-center gap-3 p-3 rounded-lg border border-[var(--border)]">
+              <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded ${
+                ep.method === 'GET' ? 'bg-[var(--surface-raised)] text-[var(--foreground)]' : 'bg-[var(--surface-inset)] text-[var(--foreground)]'
               }`}>{ep.method}</span>
-              <code className="text-sm text-zinc-300 font-mono">{ep.path}</code>
-              <span className="text-xs text-zinc-500 ml-auto hidden sm:block">{ep.desc}</span>
+              <code className="text-sm text-[var(--text-secondary)] font-mono">{ep.path}</code>
+              <span className="text-xs text-[var(--text-secondary)] ml-auto hidden sm:block">{ep.desc}</span>
             </div>
           ))}
         </div>
