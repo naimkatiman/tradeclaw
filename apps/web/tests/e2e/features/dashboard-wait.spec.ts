@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 
+// Once the site's service worker takes over, WebKit sends its requests past
+// page.route, and the faked answers below would never be used.
+test.use({ serviceWorkers: 'block' });
+
 const CANDIDATE = {
   id: 'SIG-E2E-WAIT',
   symbol: 'BTCUSD',
