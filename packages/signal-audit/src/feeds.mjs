@@ -4,6 +4,8 @@
  *   --candles DIR  your own candles (best: your broker's prices). One file
  *                  per symbol, e.g. XAUUSD.csv, from MT4/MT5 or TradingView.
  *   Binance        crypto, public spot klines, 1-minute history for years.
+ *   OKX, Bybit     crypto pairs Binance doesn't list (or didn't yet, at the
+ *                  time of the call), from their public spot candles.
  *   Yahoo Finance  FX, metals, indices, stocks. Unofficial chart endpoint:
  *                  1m only for the last ~30 days, 5m/15m for ~60 days,
  *                  1h for ~2 years, daily beyond. Coarser bars make more
@@ -101,6 +103,69 @@ export async function binanceWindow(pair, start, end, io) {
   const fineEnd = Math.min(end, start + 6 * HOUR);
   const fine = await binanceKlines(pair, '1m', start, fineEnd, io);
   const coarse = end > fineEnd ? await binanceKlines(pair, '15m', fineEnd, end, io) : [];
+  return mergeResolutions(fine, coarse);
+}
+
+// ─── OKX and Bybit ───────────────────────────────────────────────────────
+// Public spot candles, no key: for coins Binance doesn't list, or listed later than the call.
+
+const OKX = 'https://www.okx.com/api/v5/market/history-candles';
+const BYBIT = 'https://api.bybit.com/v5/market/kline';
+
+/** Rows come newest first as [ts, o, h, l, c, ...] strings, in pages walked backwards from `end`. */
+async function pagedBackwards(fetchPage, start, end, stepMs, pageSize) {
+  /** @type {Candle[]} */
+  const out = [];
+  let before = end + stepMs;
+  for (let page = 0; page < 200; page++) {
+    const rows = await fetchPage(before);
+    if (!Array.isArray(rows) || rows.length === 0) break;
+    let oldest = Infinity;
+    for (const k of rows) {
+      const t = Number(k[0]);
+      oldest = Math.min(oldest, t);
+      if (t >= start && t <= end) out.push({ t, d: stepMs, o: +k[1], h: +k[2], l: +k[3], c: +k[4] });
+    }
+    if (oldest <= start || rows.length < pageSize || !(oldest < before)) break;
+    before = oldest;
+  }
+  out.sort((a, b) => a.t - b.t);
+  return out.filter((k, i) => i === 0 || k.t !== out[i - 1].t);
+}
+
+async function okxCandles(instId, bar, start, end, io) {
+  const stepMs = bar === '1m' ? MIN : 15 * MIN;
+  return pagedBackwards(async (before) => {
+    const url = `${OKX}?instId=${instId}&bar=${bar}&after=${before}&limit=100`;
+    const json = await getJson(url, { ...io, cacheable: end < Date.now() - stepMs });
+    if (json?.code !== '0') throw new FeedError(`OKX ${instId}: ${json?.msg || 'no data'}`);
+    return json.data;
+  }, start, end, stepMs, 100);
+}
+
+async function bybitCandles(pair, interval, start, end, io) {
+  const stepMs = interval === '1' ? MIN : 15 * MIN;
+  return pagedBackwards(async (before) => {
+    const url = `${BYBIT}?category=spot&symbol=${pair}&interval=${interval}&start=${start}&end=${before - 1}&limit=1000`;
+    const json = await getJson(url, { ...io, cacheable: end < Date.now() - stepMs });
+    if (json?.retCode !== 0) throw new FeedError(`Bybit ${pair}: ${json?.retMsg || 'no data'}`);
+    return json.result?.list;
+  }, start, end, stepMs, 1000);
+}
+
+/** OKX spot, e.g. base "TON": 1-minute bars for the first 6h after a call, 15-minute after. */
+export async function okxWindow(base, start, end, io) {
+  const fineEnd = Math.min(end, start + 6 * HOUR);
+  const fine = await okxCandles(`${base}-USDT`, '1m', start, fineEnd, io);
+  const coarse = end > fineEnd ? await okxCandles(`${base}-USDT`, '15m', fineEnd, end, io) : [];
+  return mergeResolutions(fine, coarse);
+}
+
+/** Bybit spot, e.g. base "TON": the same windows as okxWindow. */
+export async function bybitWindow(base, start, end, io) {
+  const fineEnd = Math.min(end, start + 6 * HOUR);
+  const fine = await bybitCandles(`${base}USDT`, '1', start, fineEnd, io);
+  const coarse = end > fineEnd ? await bybitCandles(`${base}USDT`, '15', fineEnd, end, io) : [];
   return mergeResolutions(fine, coarse);
 }
 

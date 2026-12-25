@@ -40,7 +40,7 @@ node packages/signal-audit/bin/audit.mjs t.me/channelname   # a public channel, 
 
 Each run writes `tradeclaw-audit/report.html` (open it in a browser), `audit.json` (every call, every number) and `badge.svg`.
 
-No API keys. No dependencies. Prices come from Binance (crypto) and Yahoo Finance (forex, gold, indices, stocks). Your file never leaves your machine; only a symbol and a time window go out, to download candles. Candles are cached in `~/.cache/tradeclaw-audit`, so a second run is instant.
+No API keys. No dependencies. Prices come from Binance (crypto, with OKX and Bybit for coins Binance doesn't list) and Yahoo Finance (forex, gold, indices, stocks). Your file never leaves your machine; only a symbol and a time window go out, to download candles. Candles are cached in `~/.cache/tradeclaw-audit`, so a second run is instant.
 
 ### Or just give it the channel's link
 

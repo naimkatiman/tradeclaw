@@ -59,7 +59,7 @@ Options
   --demo             run on a synthetic channel with generated prices (no network)
   -h, --help
 
-Prices come from Binance (crypto) and Yahoo Finance (FX, gold, indices, stocks),
+Prices come from Binance (crypto; OKX and Bybit for coins Binance lacks) and Yahoo Finance (FX, gold, indices, stocks),
 free and without keys. Nothing you load leaves your machine except the symbol
 and time window needed to download candles.`;
 

@@ -100,7 +100,48 @@ test('a coin that shares its ticker on Yahoo is never priced from there', async 
   };
   const start = Date.now() - 9 * 86_400_000;
   await assert.rejects(networkCandles(resolveSymbol('ARBUSDT'), start, start + 86_400_000, { fetchImpl, cacheDir: null }), /HTTP 400/);
-  assert.deepEqual(hosts, ['data-api.binance.vision']);
+  // OKX and Bybit are asked too (both refuse it here); Yahoo never is.
+  assert.deepEqual([...new Set(hosts)], ['data-api.binance.vision', 'www.okx.com', 'api.bybit.com']);
+});
+
+test('a coin Binance does not list is priced from OKX, newest-first pages in order', async () => {
+  const start = Date.UTC(2024, 0, 10, 8, 0);
+  const asked = [];
+  const fetchImpl = async (url) => {
+    const u = new URL(url);
+    asked.push(u.host);
+    if (u.host === 'data-api.binance.vision') return new Response('[]', { status: 200 });
+    if (u.host === 'www.okx.com') {
+      assert.equal(u.searchParams.get('instId'), 'TON-USDT');
+      const bar = u.searchParams.get('bar');
+      const step = bar === '1m' ? 60_000 : 900_000;
+      const after = Number(u.searchParams.get('after'));
+      const rows = [];
+      for (let t = after - step; rows.length < 100 && t >= start - 10 * step; t -= step) rows.push([String(t), '2.0', '2.1', '1.9', '2.05', '1', '1', '1', '1']);
+      return Response.json({ code: '0', msg: '', data: rows });
+    }
+    throw new Error(`unexpected ${u.host}`);
+  };
+  const w = await networkCandles(resolveSymbol('TONUSDT'), start, start + 2 * 86_400_000, { fetchImpl, cacheDir: null });
+  assert.equal(w.feed, 'OKX TON-USDT');
+  assert.ok(w.candles.length > 360);
+  assert.equal(w.candles[0].t, start);
+  assert.ok(w.candles.every((k, i) => i === 0 || k.t > w.candles[i - 1].t));
+  assert.ok(!asked.includes('api.bybit.com'));
+});
+
+test('a refusal from OKX or Bybit never reads as the main price source refusing', async () => {
+  const fetchImpl = async (url) => {
+    const host = new URL(url).host;
+    if (host === 'data-api.binance.vision') return new Response('[]', { status: 200 });
+    return new Response('Forbidden', { status: 403 });
+  };
+  const start = Date.now() - 9 * 86_400_000;
+  await assert.rejects(networkCandles(resolveSymbol('SOMENEWCOINUSDT'), start, start + 86_400_000, { fetchImpl, cacheDir: null }), (err) => {
+    assert.ok(!/^HTTP/.test(err.message), err.message);
+    assert.match(err.message, /no free feed/);
+    return true;
+  });
 });
 
 test('one deadline covers every source and retry when a feed hangs', async () => {
