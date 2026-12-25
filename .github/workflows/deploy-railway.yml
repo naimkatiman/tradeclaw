@@ -1,0 +1,63 @@
+name: Deploy to Railway
+
+# Ships main to the live site (Railway project tradeclaw, environment
+# production, service "web") once CI has passed on it. Railway's own GitHub
+# auto-deploy stays off; this replaces running `railway up --detach` by hand.
+#
+# Needs one repository secret, RAILWAY_TOKEN: a Railway *project* token for the
+# production environment (Railway > project > Settings > Tokens). Without it
+# the job says so and exits cleanly, so nothing turns red.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer main waits for the running one rather than
+# cancelling it halfway through a Railway build.
+concurrency:
+  group: deploy-railway-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy web
+    # Only a CI run that passed on a push to main, never a PR's or a fork's.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: ghcr.io/railwayapp/cli:latest
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - name: Check the Railway token is set
+        id: token
+        run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "::notice::RAILWAY_TOKEN is not set, so nothing was deployed. Add a Railway project token for production as a repository secret to turn on deploys."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.present == 'true'
+        with:
+          # The commit CI passed on, not whatever main is by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Deploy
+        if: steps.token.outputs.present == 'true'
+        # --ci streams the build log and fails this job if Railway's build fails.
+        # The health check in railway.toml keeps the old deploy serving if the new
+        # one doesn't come up.
+        run: railway up --service web --ci
