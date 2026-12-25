@@ -633,7 +633,7 @@ export default function AuditClient() {
         </div>
         <p className="mt-4 max-w-[70ch] text-[var(--text-secondary)]">
           Your file is read in this browser and never uploaded. Only each call&apos;s market and time window are sent to
-          tradeclaw.win, to fetch prices from Binance (crypto) and Yahoo Finance (forex, gold, indices, stocks).
+          tradeclaw.win, to fetch prices from Binance, OKX or Bybit (crypto) and Yahoo Finance (forex, gold, indices, stocks).
         </p>
         <details className="mt-2 border-t border-[var(--lab-line)] text-sm text-[var(--text-secondary)]">
           <summary className="min-h-11 cursor-pointer py-3 font-medium text-[var(--foreground)]">How to export a Telegram channel, and options</summary>
