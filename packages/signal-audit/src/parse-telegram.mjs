@@ -75,12 +75,13 @@ export function parseSignalText(rawText) {
   // Cut the text into labelled sections.
   const labels = [...text.matchAll(RE_LABEL)].map((m) => ({
     kind: m.groups.sl ? 'sl' : m.groups.entry ? 'entry' : 'tp',
+    label: m[0],
     start: m.index,
     end: m.index + m[0].length,
   }));
   const sections = labels.map((l, k) => {
     const seg = text.slice(l.end, labels[k + 1]?.start ?? text.length);
-    return { kind: l.kind, seg, nums: numbersIn(seg), pips: /^\s*[:=\-–]?\s*\d[\d.,]*\s*pips?\b/i.test(seg) };
+    return { kind: l.kind, label: l.label, seg, nums: numbersIn(seg), pips: /^\s*[:=\-–]?\s*\d[\d.,]*\s*pips?\b/i.test(seg) };
   });
 
   let sl = null;
@@ -123,6 +124,15 @@ export function parseSignalText(rawText) {
     entry = entryNums[0];
   }
   if (entry == null && entryRange == null && sl == null && tps.length === 0) return null;
+  // With no stop and no target, the side, the market and the entry must sit together as
+  // one short call ("Gold buy now 2340", "XAUUSD BUY 2345", "2340 gold buy"), with nothing
+  // but punctuation, a line break or a call word after the price. Otherwise it is chatter
+  // that happens to hold a side word, a ticker and a number ("you can now buy TON in 50
+  // countries"), and counting it would add a fake call with no stop to the score.
+  // A post that names its entry outright ("Entry Zone: 63800 - 64200", "Masuk 2340") is a
+  // call however it is laid out, as in Cornix-style posts with the targets sent later.
+  const namedEntry = entrySec && STRONG_ENTRY.test(entrySec.label.trim());
+  if (sl == null && tps.length === 0 && !slInPips && !tpInPips && !namedEntry && !isTerseCall(text, entry ?? entryRange?.[0])) return null;
 
   const pending = side[2] ? side[2].toLowerCase() : null;
   return {
@@ -136,6 +146,50 @@ export function parseSignalText(rawText) {
     slInPips,
     tpInPips,
   };
+}
+
+/** Entry labels that only a call uses, unlike NOW, AT, PRICE or @, which chatter uses too. */
+const STRONG_ENTRY = /^(?:ENTRY|ENTER|BUY\s+ZONE|SELL\s+ZONE|MASUK)\b/i;
+/** Most words a bare call phrase can have ("EURUSD SELL LIMIT AT PRICE 1.0850 now"). */
+const CALL_WORDS = 6;
+const RE_SIDE_WORD = /^(?:BUY|SELL|LONG|SHORT|BELI|JUAL)$/i;
+const RE_NEGATION = /\b(?:not|don'?t|never|jangan|avoid|stop\s+buying|stop\s+selling)\b/i;
+
+/**
+ * Does the text hold a bare call: one short phrase (or up to three in a row) with
+ * the side, a market and the price, that isn't a question or a "don't"?
+ * @param {string} text normalised text
+ * @param {number | null | undefined} price the entry read
+ */
+function isTerseCall(text, price) {
+  if (price == null) return false;
+  // Phrases end at a line break, ; ! ?, a full stop or comma followed by a space, or just
+  // before a stop or target word ("XAUUSD buy now 2345 TP and SL coming").
+  const phrases = [];
+  const re = /\r?\n|[;!?]+|[.,](?=\s)|(?=\b(?:SL|TP\d?|STOP|STOPLOSS|TARGETS?)\b)/gi;
+  let from = 0;
+  for (const m of text.matchAll(re)) {
+    phrases.push({ text: text.slice(from, m.index), question: m[0].includes('?') });
+    from = m.index + m[0].length;
+  }
+  phrases.push({ text: text.slice(from), question: false });
+  const fits = (p) => {
+    if (p.question || RE_NEGATION.test(p.text)) return false;
+    const words = p.text.split(/[\s,]+/).map((w) => w.replace(/^[^\p{L}\p{N}#$@]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
+    const counted = words.filter((w) => !w.startsWith('#') && /\p{L}/u.test(w));
+    if (counted.length > CALL_WORDS) return false;
+    return words.some((w) => RE_SIDE_WORD.test(w))
+      && words.some((w) => !RE_SIDE_WORD.test(w) && looksLikeMarket(w.replace(/^[#$]/, '')))
+      && numbersIn(p.text).includes(price);
+  };
+  // A call can be spread over up to three short lines ("#XAUUSD / SELL / 2361").
+  for (let i = 0; i < phrases.length; i++) {
+    for (let k = 1; k <= 3 && i + k <= phrases.length; k++) {
+      const run = phrases.slice(i, i + k);
+      if (fits({ text: run.map((p) => p.text).join(' '), question: run.some((p) => p.question) })) return true;
+    }
+  }
+  return false;
 }
 
 function plausiblePair(a, b) {
