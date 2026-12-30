@@ -98,6 +98,19 @@ test('parseSignalText reads short calls with no stop or target, and skips longer
     ['Beli XAUUSD sekarang 2340, SL dan TP akan dihantar sebentar lagi. Pastikan anda guna lot kecil sahaja.', 2340],
     ['🚀 GOLD SELL 2361-2364 🚀\nWait for the next post for targets, they come in a few minutes.', 2361],
     ['Beli emas sekarang 2340', 2340],
+    ['BUY XAUUSD 2345\r\nGood luck', 2345],
+    ['Gold signal today\nXAUUSD SELL 2361', 2361],
+    ['GOLD UPDATE 📢\n\nXAUUSD BUY NOW 2345', 2345],
+    ['BUY GOLD. 2345', 2345],
+    ['GBPJPY+ BUY 191.20', 191.2],
+    ['GOLD,BUY,2345', 2345],
+    ['#XAUUSD\nSELL\n2361', 2361],
+    ['XAUUSD buy now 2345 💰 TP and SL coming', 2345],
+    ['XAUUSD BUY 2345 good luck', 2345],
+    ['GER40 short 18500 risky', 18500],
+    ['EURUSD SELL LIMIT AT PRICE 1.0850', 1.085],
+    ['BUY XAUUSD at current price 2345', 2345],
+    ['GBPJPY SELL 188.50 now, stop and target in VIP group only. Join VIP for full signals.', 188.5],
     ['#BTC/USDT\nLONG\nLeverage: Cross 20x\nEntry Zone: 63800 - 64200\nStop and targets will be posted shortly', 63800],
   ]) {
     const got = parseSignalText(t);
@@ -111,6 +124,9 @@ test('parseSignalText reads short calls with no stop or target, and skips longer
     'You can now buy TON in 50 countries with Telegram Wallet, no fees for the first month and no extra steps needed.',
     'you can now buy TON in 50 countries',
     'BTC is trading at 64200 right now. We are long term bullish and expect a lot more upside into the new year.',
+    'Should I buy gold at 2400?',
+    'Do not buy BTC at 64200!',
+    'Buy BTC at 64200? Not yet.',
   ]) assert.equal(parseSignalText(t), null, t);
   // A long post still counts when it gives a stop or a target.
   const long = parseSignalText('Many of you asked about gold today, so here is our plan for the session. XAUUSD BUY 2345, SL 2338, TP 2360. Keep risk small, as always, and do not chase the move.');

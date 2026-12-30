@@ -132,7 +132,7 @@ export function parseSignalText(rawText) {
   // A post that names its entry outright ("Entry Zone: 63800 - 64200", "Masuk 2340") is a
   // call however it is laid out, as in Cornix-style posts with the targets sent later.
   const namedEntry = entrySec && STRONG_ENTRY.test(entrySec.label.trim());
-  if (sl == null && tps.length === 0 && !slInPips && !tpInPips && !namedEntry && !isTerseCall(text, market, entry ?? entryRange?.[0])) return null;
+  if (sl == null && tps.length === 0 && !slInPips && !tpInPips && !namedEntry && !isTerseCall(text, entry ?? entryRange?.[0])) return null;
 
   const pending = side[2] ? side[2].toLowerCase() : null;
   return {
@@ -148,44 +148,45 @@ export function parseSignalText(rawText) {
   };
 }
 
-/** Words that may follow the price of a bare call ("2340 now", "2340 sekarang", "2345 small lot"). */
-const CALL_TAIL = /^(?:NOW|SEKARANG|LIMIT|STOP|MARKET|CMP|ONLY|AREA|ZONE|LEVEL|SMALL|LOT|LOTS|RISK|PLS|PLEASE|SL|TP\d?|ENTRY|BUY|SELL|LONG|SHORT|BELI|JUAL)$/i;
 /** Entry labels that only a call uses, unlike NOW, AT, PRICE or @, which chatter uses too. */
 const STRONG_ENTRY = /^(?:ENTRY|ENTER|BUY\s+ZONE|SELL\s+ZONE|MASUK)\b/i;
-/** Most words from the first to the last of side, market and price in a bare call. */
-const CALL_SPAN = 4;
+/** Most words a bare call phrase can have ("EURUSD SELL LIMIT AT PRICE 1.0850 now"). */
+const CALL_WORDS = 6;
+const RE_SIDE_WORD = /^(?:BUY|SELL|LONG|SHORT|BELI|JUAL)$/i;
+const RE_NEGATION = /\b(?:not|don'?t|never|jangan|avoid|stop\s+buying|stop\s+selling)\b/i;
 
 /**
- * Does the text hold a bare call: the side, the market and the price within a few words
- * of each other, with the price ending the phrase?
+ * Does the text hold a bare call: one short phrase (or up to three in a row) with
+ * the side, a market and the price, that isn't a question or a "don't"?
  * @param {string} text normalised text
- * @param {string} market the market word found
  * @param {number | null | undefined} price the entry read
  */
-function isTerseCall(text, market, price) {
+function isTerseCall(text, price) {
   if (price == null) return false;
-  const tokens = [...text.matchAll(/\S+/g)].map((m) => ({
-    raw: m[0],
-    word: m[0].replace(/^[^\p{L}\p{N}#$@]+|[^\p{L}\p{N}]+$/gu, ''),
-    newlineAfter: /^[ \t]*\n/.test(text.slice(m.index + m[0].length)),
-  }));
-  const sides = [];
-  const markets = [];
-  const prices = [];
-  tokens.forEach((t, i) => {
-    if (/^(?:BUY|SELL|LONG|SHORT|BELI|JUAL)$/i.test(t.word)) sides.push(i);
-    if (t.word.toUpperCase() === market.toUpperCase()) markets.push(i);
-    if (numbersIn(t.raw).includes(price)) prices.push(i);
-  });
-  for (const p of prices) {
-    const t = tokens[p];
-    const next = tokens[p + 1];
-    const ends = !next || t.newlineAfter || /[,;.!?)\]]$/.test(t.raw.replace(/\d$/, '')) || !/^\p{L}/u.test(next.raw) || CALL_TAIL.test(next.word) || next.word.toUpperCase() === market.toUpperCase();
-    if (!ends) continue;
-    for (const sIdx of sides) {
-      for (const mIdx of markets) {
-        if (Math.max(p, sIdx, mIdx) - Math.min(p, sIdx, mIdx) <= CALL_SPAN) return true;
-      }
+  // Phrases end at a line break, ; ! ?, a full stop or comma followed by a space, or just
+  // before a stop or target word ("XAUUSD buy now 2345 TP and SL coming").
+  const phrases = [];
+  const re = /\r?\n|[;!?]+|[.,](?=\s)|(?=\b(?:SL|TP\d?|STOP|STOPLOSS|TARGETS?)\b)/gi;
+  let from = 0;
+  for (const m of text.matchAll(re)) {
+    phrases.push({ text: text.slice(from, m.index), question: m[0].includes('?') });
+    from = m.index + m[0].length;
+  }
+  phrases.push({ text: text.slice(from), question: false });
+  const fits = (p) => {
+    if (p.question || RE_NEGATION.test(p.text)) return false;
+    const words = p.text.split(/[\s,]+/).map((w) => w.replace(/^[^\p{L}\p{N}#$@]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
+    const counted = words.filter((w) => !w.startsWith('#') && /\p{L}/u.test(w));
+    if (counted.length > CALL_WORDS) return false;
+    return words.some((w) => RE_SIDE_WORD.test(w))
+      && words.some((w) => !RE_SIDE_WORD.test(w) && looksLikeMarket(w.replace(/^[#$]/, '')))
+      && numbersIn(p.text).includes(price);
+  };
+  // A call can be spread over up to three short lines ("#XAUUSD / SELL / 2361").
+  for (let i = 0; i < phrases.length; i++) {
+    for (let k = 1; k <= 3 && i + k <= phrases.length; k++) {
+      const run = phrases.slice(i, i + k);
+      if (fits({ text: run.map((p) => p.text).join(' '), question: run.some((p) => p.question) })) return true;
     }
   }
   return false;
