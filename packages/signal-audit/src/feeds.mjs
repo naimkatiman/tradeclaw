@@ -173,11 +173,23 @@ export async function bybitWindow(base, start, end, io) {
 
 const YAHOO = 'https://query1.finance.yahoo.com/v8/finance/chart';
 
-function yahooIntervalFor(ageMs) {
-  if (ageMs < 28 * DAY) return { fine: '1m', fineMs: MIN, coarse: '15m', coarseMs: 15 * MIN };
-  if (ageMs < 58 * DAY) return { fine: '5m', fineMs: 5 * MIN, coarse: '15m', coarseMs: 15 * MIN };
-  if (ageMs < 720 * DAY) return { fine: '1h', fineMs: HOUR, coarse: null, coarseMs: 0 };
-  return { fine: '1d', fineMs: DAY, coarse: null, coarseMs: 0 };
+/** Yahoo bar sizes, finest first, with the oldest data Yahoo serves for each. */
+const YAHOO_BARS = [
+  { interval: '1m', ms: MIN, maxAge: 28 * DAY },
+  { interval: '5m', ms: 5 * MIN, maxAge: 58 * DAY },
+  { interval: '15m', ms: 15 * MIN, maxAge: 58 * DAY },
+  { interval: '1h', ms: HOUR, maxAge: 720 * DAY },
+  { interval: '1d', ms: DAY, maxAge: Infinity },
+];
+/** A first bar later than this after the window opens leaves the call unscored, so try a coarser size. */
+const FIRST_BAR_WITHIN = 6 * HOUR;
+
+/** Forex, metals and index futures close from Friday 21:00 to Sunday 22:00 UTC, roughly. */
+function weekendClose(t) {
+  const d = new Date(t);
+  const day = d.getUTCDay();
+  const h = d.getUTCHours();
+  return day === 6 || (day === 5 && h >= 21) || (day === 0 && h < 22);
 }
 
 async function yahooChart(symbol, interval, stepMs, start, end, io) {
@@ -200,15 +212,31 @@ async function yahooChart(symbol, interval, stepMs, start, end, io) {
   return out;
 }
 
+/**
+ * Bars for one call's window: the finest size Yahoo has for the first day, 15-minute bars
+ * after that. Yahoo often has no fine bars for older days even inside its stated limits, and
+ * a window whose first day is missing scores as "no data", so each size is tried in turn
+ * until one covers the start of the window.
+ */
 export async function yahooWindow(symbol, start, end, io, now = Date.now()) {
-  const plan = yahooIntervalFor(now - start);
-  const fineEnd = plan.coarse ? Math.min(end, start + DAY) : end;
-  // Yahoo caps 1m requests at 7 days per call; the fine window is 1 day.
-  const fine = await yahooChart(symbol, plan.fine, plan.fineMs, start, fineEnd, io);
-  const coarse = plan.coarse && end > fineEnd
-    ? await yahooChart(symbol, plan.coarse, plan.coarseMs, fineEnd, end, io)
-    : [];
-  return { candles: mergeResolutions(fine, coarse), resolution: plan.fine };
+  const age = now - start;
+  const sizes = YAHOO_BARS.filter((b) => age < b.maxAge);
+  const coarse = YAHOO_BARS.find((b) => b.interval === '15m');
+  let best = null;
+  for (const size of sizes) {
+    // Sizes finer than 15 minutes cover the first day only, as Yahoo caps how much they return.
+    const fineEnd = size.ms < coarse.ms ? Math.min(end, start + DAY) : end;
+    const fine = await yahooChart(symbol, size.interval, size.ms, start, fineEnd, io);
+    if (!fine.length) continue;
+    const rest = fineEnd < end && age < coarse.maxAge
+      ? await yahooChart(symbol, coarse.interval, coarse.ms, fineEnd, end, io)
+      : [];
+    const window = { candles: mergeResolutions(fine, rest), resolution: size.interval };
+    if (fine[0].t <= start + FIRST_BAR_WITHIN || weekendClose(start)) return window;
+    // Late first bar: keep it in case no size does better (a market closed over a weekend).
+    best ??= window;
+  }
+  return best ?? { candles: [], resolution: sizes[0]?.interval ?? '1d' };
 }
 
 // ─── Your own candles ────────────────────────────────────────────────────

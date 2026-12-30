@@ -64,17 +64,58 @@ test('binance feed pages through klines and switches to 15m after 6h', async () 
 
 test('yahoo feed picks bar size by age and drops empty bars', async () => {
   const urls = [];
+  // Bars every step from period1, the second one empty.
   const fetchImpl = async (url) => {
     urls.push(url);
-    return new Response(JSON.stringify({ chart: { result: [{ timestamp: [1, 2, 3], indicators: { quote: [{ open: [1, null, 3], high: [1, 2, 3], low: [1, 2, 3], close: [1, 2, 3] }] } }] } }), { status: 200 });
+    const u = new URL(url);
+    const p1 = Number(u.searchParams.get('period1'));
+    const step = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '1d': 86400 }[u.searchParams.get('interval')];
+    const timestamp = [p1, p1 + step, p1 + 2 * step];
+    return new Response(JSON.stringify({ chart: { result: [{ timestamp, indicators: { quote: [{ open: [1, null, 3], high: [1, 2, 3], low: [1, 2, 3], close: [1, 2, 3] }] } }] } }), { status: 200 });
   };
   const now = Date.UTC(2026, 5, 1);
   const recent = await yahooWindow('EURUSD=X', now - 3 * 86_400_000, now - 86_400_000, { fetchImpl, cacheDir: null }, now);
   assert.equal(recent.resolution, '1m');
-  assert.equal(recent.candles.length, 2);
+  assert.equal(recent.candles.length, 4); // 2 one-minute bars, then 2 fifteen-minute bars
   const old = await yahooWindow('GC=F', now - 200 * 86_400_000, now - 190 * 86_400_000, { fetchImpl, cacheDir: null }, now);
   assert.equal(old.resolution, '1h');
   assert.ok(urls.some((u) => u.includes('GC%3DF') && u.includes('interval=1h')));
+});
+
+test('yahoo feed falls back to a coarser bar when the fine one has nothing for the first day', async () => {
+  // Seen live on gold: no 5-minute bars for a call 51 days old, so only the 15-minute bars from
+  // the next day came back and the call scored as "no data".
+  const asked = [];
+  const fetchImpl = async (url) => {
+    const u = new URL(url);
+    const interval = u.searchParams.get('interval');
+    const p1 = Number(u.searchParams.get('period1'));
+    asked.push(interval);
+    const timestamp = interval === '15m' ? [p1, p1 + 900, p1 + 1800] : [];
+    const n = timestamp.length;
+    return Response.json({ chart: { result: [{ timestamp, indicators: { quote: [{ open: Array(n).fill(2), high: Array(n).fill(2), low: Array(n).fill(2), close: Array(n).fill(2) }] } }] } });
+  };
+  const now = Date.UTC(2026, 11, 30);
+  const start = Date.UTC(2026, 10, 9, 3, 6); // a Monday, 51 days before
+  const w = await yahooWindow('GC=F', start, start + 12 * 86_400_000, { fetchImpl, cacheDir: null }, now);
+  assert.equal(w.resolution, '15m');
+  assert.equal(w.candles[0].t, start - (start % 1000));
+  assert.deepEqual(asked, ['5m', '15m']);
+});
+
+test('yahoo feed takes a late first bar at once when the market is shut for the weekend', async () => {
+  const asked = [];
+  const monday = Date.UTC(2026, 10, 9, 0, 0);
+  const fetchImpl = async (url) => {
+    asked.push(new URL(url).searchParams.get('interval'));
+    const timestamp = [monday / 1000, monday / 1000 + 60];
+    return Response.json({ chart: { result: [{ timestamp, indicators: { quote: [{ open: [2, 2], high: [2, 2], low: [2, 2], close: [2, 2] }] } }] } });
+  };
+  const saturday = Date.UTC(2026, 10, 7, 10, 0);
+  const w = await yahooWindow('GC=F', saturday, saturday + 9 * 86_400_000, { fetchImpl, cacheDir: null }, saturday + 2 * 86_400_000);
+  assert.equal(w.resolution, '1m');
+  assert.equal(asked[0], '1m');
+  assert.ok(!asked.includes('5m'));
 });
 
 test('a hold that ends on a weekend is closed, not left open', async () => {
