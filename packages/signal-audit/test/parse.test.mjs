@@ -85,6 +85,23 @@ test('parseSignalText ignores chatter and result claims', () => {
   }
 });
 
+test('parseSignalText reads short calls with no stop or target, and skips longer chatter', () => {
+  for (const [t, entry] of [['Gold buy now 2340', 2340], ['XAUUSD BUY NOW @ 2345', 2345], ['BTC long 64200', 64200], ['#EURUSD SELL 1.0850 now', 1.085], ['Entry: 2340 gold buy now, small lot please', 2340]]) {
+    const got = parseSignalText(t);
+    assert.ok(got, t);
+    assert.equal(got.entry, entry, t);
+  }
+  for (const t of [
+    'Over 50 million people can now buy TON directly in Telegram Wallet, with no fees for the first month and no extra steps.',
+    'We are long term bullish on BTC here. If it closes the week above 64200 we could see a lot more upside into the new year.',
+    'Quick update: many of you asked whether to buy GOLD after the 2400 break. Our plan stays the same, wait for the retest and keep risk small.',
+  ]) assert.equal(parseSignalText(t), null, t);
+  // A long post still counts when it gives a stop or a target.
+  const long = parseSignalText('Many of you asked about gold today, so here is our plan for the session. XAUUSD BUY 2345, SL 2338, TP 2360. Keep risk small, as always, and do not chase the move.');
+  assert.ok(long);
+  assert.equal(long.sl, 2338);
+});
+
 test('parseSignalText flags stops given in pips', () => {
   const got = parseSignalText('XAUUSD BUY 2345 SL 30 pips TP 2360');
   assert.equal(got.sl, null);

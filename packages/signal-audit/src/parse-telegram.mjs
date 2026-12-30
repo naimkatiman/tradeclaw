@@ -123,6 +123,14 @@ export function parseSignalText(rawText) {
     entry = entryNums[0];
   }
   if (entry == null && entryRange == null && sl == null && tps.length === 0) return null;
+  // With no stop and no target, only a short post reads as a call ("Gold buy now 2340").
+  // A longer one is chatter that happens to hold a side word, a ticker and a number
+  // ("you can now buy TON in 50 countries"), and counting it would add a fake call
+  // with no stop to the score.
+  if (sl == null && tps.length === 0 && !slInPips && !tpInPips) {
+    const words = text.split(/\s+/).filter((w) => /\p{L}{2,}/u.test(w)).length;
+    if (words > (entrySec ? CHATTER_WORDS_LABELLED : CHATTER_WORDS)) return null;
+  }
 
   const pending = side[2] ? side[2].toLowerCase() : null;
   return {
@@ -137,6 +145,11 @@ export function parseSignalText(rawText) {
     tpInPips,
   };
 }
+
+/** Most words a post with no stop and no target can have and still be read as a call. */
+const CHATTER_WORDS = 12;
+/** The same, when the post labels its entry ("Entry: 2340"). */
+const CHATTER_WORDS_LABELLED = 30;
 
 function plausiblePair(a, b) {
   return Math.abs(a - b) / Math.max(a, b) < 0.05;
