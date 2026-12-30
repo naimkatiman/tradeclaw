@@ -181,17 +181,6 @@ const YAHOO_BARS = [
   { interval: '1h', ms: HOUR, maxAge: 720 * DAY },
   { interval: '1d', ms: DAY, maxAge: Infinity },
 ];
-/** A first bar later than this after the window opens leaves the call unscored, so try a coarser size. */
-const FIRST_BAR_WITHIN = 6 * HOUR;
-
-/** Forex, metals and index futures close from Friday 21:00 to Sunday 22:00 UTC, roughly. */
-function weekendClose(t) {
-  const d = new Date(t);
-  const day = d.getUTCDay();
-  const h = d.getUTCHours();
-  return day === 6 || (day === 5 && h >= 21) || (day === 0 && h < 22);
-}
-
 async function yahooChart(symbol, interval, stepMs, start, end, io) {
   const url = `${YAHOO}/${encodeURIComponent(symbol)}?interval=${interval}&period1=${Math.floor(start / 1000)}&period2=${Math.ceil(end / 1000)}&includePrePost=false`;
   const json = await getJson(url, { ...io, cacheable: end < Date.now() - stepMs });
@@ -214,29 +203,43 @@ async function yahooChart(symbol, interval, stepMs, start, end, io) {
 
 /**
  * Bars for one call's window: the finest size Yahoo has for the first day, 15-minute bars
- * after that. Yahoo often has no fine bars for older days even inside its stated limits, and
- * a window whose first day is missing scores as "no data", so each size is tried in turn
- * until one covers the start of the window.
+ * after that. Yahoo often returns no fine bars at all for older days, even inside its stated
+ * limits, and a window whose first day is missing scores as "no data". So when a size comes
+ * back empty, the next coarser one is tried. A size that answers with bars is kept even if
+ * they start late, since a coarser size covers the same trading hours (a market closed
+ * overnight or for the weekend).
  */
 export async function yahooWindow(symbol, start, end, io, now = Date.now()) {
   const age = now - start;
   const sizes = YAHOO_BARS.filter((b) => age < b.maxAge);
   const coarse = YAHOO_BARS.find((b) => b.interval === '15m');
-  let best = null;
+  let missing = null;
   for (const size of sizes) {
     // Sizes finer than 15 minutes cover the first day only, as Yahoo caps how much they return.
     const fineEnd = size.ms < coarse.ms ? Math.min(end, start + DAY) : end;
-    const fine = await yahooChart(symbol, size.interval, size.ms, start, fineEnd, io);
+    let fine;
+    try {
+      fine = await yahooChart(symbol, size.interval, size.ms, start, fineEnd, io);
+    } catch (err) {
+      // "No data" for this size: try the next. Anything else (a refusal, no connection) stops here.
+      if (!isNoData(err)) throw err;
+      missing = err;
+      continue;
+    }
     if (!fine.length) continue;
     const rest = fineEnd < end && age < coarse.maxAge
       ? await yahooChart(symbol, coarse.interval, coarse.ms, fineEnd, end, io)
       : [];
-    const window = { candles: mergeResolutions(fine, rest), resolution: size.interval };
-    if (fine[0].t <= start + FIRST_BAR_WITHIN || weekendClose(start)) return window;
-    // Late first bar: keep it in case no size does better (a market closed over a weekend).
-    best ??= window;
+    return { candles: mergeResolutions(fine, rest), resolution: size.interval };
   }
-  return best ?? { candles: [], resolution: sizes[0]?.interval ?? '1d' };
+  if (missing) throw missing;
+  return { candles: [], resolution: sizes[0]?.interval ?? '1d' };
+}
+
+/** Yahoo's way of saying it has nothing for that size: a chart error, or HTTP 400, 404 or 422. */
+function isNoData(err) {
+  if (!(err instanceof FeedError)) return false;
+  return /^Yahoo /.test(err.message) || /^HTTP (?:400|404|422) /.test(err.message);
 }
 
 // ─── Your own candles ────────────────────────────────────────────────────

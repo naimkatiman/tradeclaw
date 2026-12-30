@@ -103,19 +103,34 @@ test('yahoo feed falls back to a coarser bar when the fine one has nothing for t
   assert.deepEqual(asked, ['5m', '15m']);
 });
 
-test('yahoo feed takes a late first bar at once when the market is shut for the weekend', async () => {
+test('yahoo feed keeps bars that start late, and skips a size Yahoo has no data for', async () => {
+  // A call posted while the market is shut: the 1-minute bars start at the reopen, and a
+  // coarser size would start there too, so no more sizes are tried.
   const asked = [];
   const monday = Date.UTC(2026, 10, 9, 0, 0);
-  const fetchImpl = async (url) => {
+  const late = async (url) => {
     asked.push(new URL(url).searchParams.get('interval'));
     const timestamp = [monday / 1000, monday / 1000 + 60];
     return Response.json({ chart: { result: [{ timestamp, indicators: { quote: [{ open: [2, 2], high: [2, 2], low: [2, 2], close: [2, 2] }] } }] } });
   };
   const saturday = Date.UTC(2026, 10, 7, 10, 0);
-  const w = await yahooWindow('GC=F', saturday, saturday + 9 * 86_400_000, { fetchImpl, cacheDir: null }, saturday + 2 * 86_400_000);
+  const w = await yahooWindow('GC=F', saturday, saturday + 9 * 86_400_000, { fetchImpl: late, cacheDir: null }, saturday + 2 * 86_400_000);
   assert.equal(w.resolution, '1m');
-  assert.equal(asked[0], '1m');
-  assert.ok(!asked.includes('5m'));
+  assert.deepEqual(asked, ['1m', '15m']);
+
+  // "No data found" for 1m is not the end: 5m is tried. A refusal stops at once.
+  const p1Bars = (url) => {
+    const p1 = Number(new URL(url).searchParams.get('period1'));
+    return Response.json({ chart: { result: [{ timestamp: [p1], indicators: { quote: [{ open: [2], high: [2], low: [2], close: [2] }] } }] } });
+  };
+  const noData = async (url) => (new URL(url).searchParams.get('interval') === '1m'
+    ? Response.json({ chart: { result: null, error: { code: 'Not Found', description: 'No data found' } } })
+    : p1Bars(url));
+  const now = Date.UTC(2026, 11, 30);
+  const start = Date.UTC(2026, 11, 15, 3, 0);
+  assert.equal((await yahooWindow('GC=F', start, start + 12 * 86_400_000, { fetchImpl: noData, cacheDir: null }, now)).resolution, '5m');
+  const refused = async () => new Response('Forbidden', { status: 403 });
+  await assert.rejects(yahooWindow('GC=F', start, start + 12 * 86_400_000, { fetchImpl: refused, cacheDir: null }, now), /HTTP 403/);
 });
 
 test('a hold that ends on a weekend is closed, not left open', async () => {
