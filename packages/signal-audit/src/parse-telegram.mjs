@@ -75,12 +75,13 @@ export function parseSignalText(rawText) {
   // Cut the text into labelled sections.
   const labels = [...text.matchAll(RE_LABEL)].map((m) => ({
     kind: m.groups.sl ? 'sl' : m.groups.entry ? 'entry' : 'tp',
+    label: m[0],
     start: m.index,
     end: m.index + m[0].length,
   }));
   const sections = labels.map((l, k) => {
     const seg = text.slice(l.end, labels[k + 1]?.start ?? text.length);
-    return { kind: l.kind, seg, nums: numbersIn(seg), pips: /^\s*[:=\-–]?\s*\d[\d.,]*\s*pips?\b/i.test(seg) };
+    return { kind: l.kind, label: l.label, seg, nums: numbersIn(seg), pips: /^\s*[:=\-–]?\s*\d[\d.,]*\s*pips?\b/i.test(seg) };
   });
 
   let sl = null;
@@ -123,14 +124,15 @@ export function parseSignalText(rawText) {
     entry = entryNums[0];
   }
   if (entry == null && entryRange == null && sl == null && tps.length === 0) return null;
-  // With no stop and no target, only a short post reads as a call ("Gold buy now 2340").
-  // A longer one is chatter that happens to hold a side word, a ticker and a number
-  // ("you can now buy TON in 50 countries"), and counting it would add a fake call
-  // with no stop to the score.
-  if (sl == null && tps.length === 0 && !slInPips && !tpInPips) {
-    const words = text.split(/\s+/).filter((w) => /\p{L}{2,}/u.test(w)).length;
-    if (words > (entrySec ? CHATTER_WORDS_LABELLED : CHATTER_WORDS)) return null;
-  }
+  // With no stop and no target, the side, the market and the entry must sit together as
+  // one short call ("Gold buy now 2340", "XAUUSD BUY 2345", "2340 gold buy"), with nothing
+  // but punctuation, a line break or a call word after the price. Otherwise it is chatter
+  // that happens to hold a side word, a ticker and a number ("you can now buy TON in 50
+  // countries"), and counting it would add a fake call with no stop to the score.
+  // A post that names its entry outright ("Entry Zone: 63800 - 64200", "Masuk 2340") is a
+  // call however it is laid out, as in Cornix-style posts with the targets sent later.
+  const namedEntry = entrySec && STRONG_ENTRY.test(entrySec.label.trim());
+  if (sl == null && tps.length === 0 && !slInPips && !tpInPips && !namedEntry && !isTerseCall(text, market, entry ?? entryRange?.[0])) return null;
 
   const pending = side[2] ? side[2].toLowerCase() : null;
   return {
@@ -146,10 +148,48 @@ export function parseSignalText(rawText) {
   };
 }
 
-/** Most words a post with no stop and no target can have and still be read as a call. */
-const CHATTER_WORDS = 12;
-/** The same, when the post labels its entry ("Entry: 2340"). */
-const CHATTER_WORDS_LABELLED = 30;
+/** Words that may follow the price of a bare call ("2340 now", "2340 sekarang", "2345 small lot"). */
+const CALL_TAIL = /^(?:NOW|SEKARANG|LIMIT|STOP|MARKET|CMP|ONLY|AREA|ZONE|LEVEL|SMALL|LOT|LOTS|RISK|PLS|PLEASE|SL|TP\d?|ENTRY|BUY|SELL|LONG|SHORT|BELI|JUAL)$/i;
+/** Entry labels that only a call uses, unlike NOW, AT, PRICE or @, which chatter uses too. */
+const STRONG_ENTRY = /^(?:ENTRY|ENTER|BUY\s+ZONE|SELL\s+ZONE|MASUK)\b/i;
+/** Most words from the first to the last of side, market and price in a bare call. */
+const CALL_SPAN = 4;
+
+/**
+ * Does the text hold a bare call: the side, the market and the price within a few words
+ * of each other, with the price ending the phrase?
+ * @param {string} text normalised text
+ * @param {string} market the market word found
+ * @param {number | null | undefined} price the entry read
+ */
+function isTerseCall(text, market, price) {
+  if (price == null) return false;
+  const tokens = [...text.matchAll(/\S+/g)].map((m) => ({
+    raw: m[0],
+    word: m[0].replace(/^[^\p{L}\p{N}#$@]+|[^\p{L}\p{N}]+$/gu, ''),
+    newlineAfter: /^[ \t]*\n/.test(text.slice(m.index + m[0].length)),
+  }));
+  const sides = [];
+  const markets = [];
+  const prices = [];
+  tokens.forEach((t, i) => {
+    if (/^(?:BUY|SELL|LONG|SHORT|BELI|JUAL)$/i.test(t.word)) sides.push(i);
+    if (t.word.toUpperCase() === market.toUpperCase()) markets.push(i);
+    if (numbersIn(t.raw).includes(price)) prices.push(i);
+  });
+  for (const p of prices) {
+    const t = tokens[p];
+    const next = tokens[p + 1];
+    const ends = !next || t.newlineAfter || /[,;.!?)\]]$/.test(t.raw.replace(/\d$/, '')) || !/^\p{L}/u.test(next.raw) || CALL_TAIL.test(next.word) || next.word.toUpperCase() === market.toUpperCase();
+    if (!ends) continue;
+    for (const sIdx of sides) {
+      for (const mIdx of markets) {
+        if (Math.max(p, sIdx, mIdx) - Math.min(p, sIdx, mIdx) <= CALL_SPAN) return true;
+      }
+    }
+  }
+  return false;
+}
 
 function plausiblePair(a, b) {
   return Math.abs(a - b) / Math.max(a, b) < 0.05;

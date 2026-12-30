@@ -20,6 +20,7 @@
 
 const ALIASES = new Map([
   ['GOLD', 'XAUUSD'],
+  ['EMAS', 'XAUUSD'], // Malay for gold
   ['XAU', 'XAUUSD'],
   ['SILVER', 'XAGUSD'],
   ['XAG', 'XAGUSD'],

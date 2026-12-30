@@ -86,15 +86,31 @@ test('parseSignalText ignores chatter and result claims', () => {
 });
 
 test('parseSignalText reads short calls with no stop or target, and skips longer chatter', () => {
-  for (const [t, entry] of [['Gold buy now 2340', 2340], ['XAUUSD BUY NOW @ 2345', 2345], ['BTC long 64200', 64200], ['#EURUSD SELL 1.0850 now', 1.085], ['Entry: 2340 gold buy now, small lot please', 2340]]) {
+  for (const [t, entry] of [
+    ['Gold buy now 2340', 2340],
+    ['XAUUSD BUY NOW @ 2345', 2345],
+    ['BTC long 64200', 64200],
+    ['#EURUSD SELL 1.0850 now', 1.085],
+    ['Entry: 2340 gold buy now, small lot please', 2340],
+    ['XAUUSD BUY 2345\n\nNot financial advice. Trade at your own risk and never risk more than you can afford to lose.', 2345],
+    ['BTC long 64200 #crypto #bitcoin #btc #trading #signals #binance #futures #altcoins #bullrun #hodl #moon #gains', 64200],
+    ['SELL EURUSD 1.0850\nSL to follow\nTP to follow\n#forex #eurusd', 1.085],
+    ['Beli XAUUSD sekarang 2340, SL dan TP akan dihantar sebentar lagi. Pastikan anda guna lot kecil sahaja.', 2340],
+    ['🚀 GOLD SELL 2361-2364 🚀\nWait for the next post for targets, they come in a few minutes.', 2361],
+    ['Beli emas sekarang 2340', 2340],
+    ['#BTC/USDT\nLONG\nLeverage: Cross 20x\nEntry Zone: 63800 - 64200\nStop and targets will be posted shortly', 63800],
+  ]) {
     const got = parseSignalText(t);
     assert.ok(got, t);
-    assert.equal(got.entry, entry, t);
+    assert.equal(got.entry ?? got.entryRange?.[0], entry, t);
   }
   for (const t of [
     'Over 50 million people can now buy TON directly in Telegram Wallet, with no fees for the first month and no extra steps.',
     'We are long term bullish on BTC here. If it closes the week above 64200 we could see a lot more upside into the new year.',
     'Quick update: many of you asked whether to buy GOLD after the 2400 break. Our plan stays the same, wait for the retest and keep risk small.',
+    'You can now buy TON in 50 countries with Telegram Wallet, no fees for the first month and no extra steps needed.',
+    'you can now buy TON in 50 countries',
+    'BTC is trading at 64200 right now. We are long term bullish and expect a lot more upside into the new year.',
   ]) assert.equal(parseSignalText(t), null, t);
   // A long post still counts when it gives a stop or a target.
   const long = parseSignalText('Many of you asked about gold today, so here is our plan for the session. XAUUSD BUY 2345, SL 2338, TP 2360. Keep risk small, as always, and do not chase the move.');
