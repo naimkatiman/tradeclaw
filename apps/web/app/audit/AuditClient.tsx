@@ -26,6 +26,21 @@ type Parsed = { calls: Parameters<typeof runAuditCore>[0]; skipped: { ref: strin
 type FetchCandles = NonNullable<Parameters<typeof runAuditCore>[1]>['fetchCandles'];
 
 const MAX_CALLS = 500;
+
+const CALL_NEEDS =
+  'A call needs a side (BUY/SELL), a market (XAUUSD, BTC, EURUSD...) and an entry, stop or target, written together.';
+
+/** Why nothing could be scored, with how much was read, so a non-signal channel reads as one. */
+function noCallsMessage(channel: Record<string, unknown>): string {
+  const posts = typeof channel.messages === 'number' ? channel.messages : 0;
+  const near = typeof channel.unparsed === 'number' ? channel.unparsed : 0;
+  if (!posts) return `No trading calls found. ${CALL_NEEDS}`;
+  const nearLine = near
+    ? ` ${near === 1 ? '1 post mentions' : `${near} posts mention`} BUY or SELL and a number, but not as a call.`
+    : '';
+  const lead = posts === 1 ? "The one post read here isn't a trading call" : `None of the ${posts} posts read here is a trading call`;
+  return `${lead}, so there is nothing to score.${nearLine} ${CALL_NEEDS}`;
+}
 /** About 20 posts a page: the newest ~600 posts of a channel. */
 const MAX_CHANNEL_PAGES = 30;
 
@@ -238,10 +253,7 @@ export default function AuditClient() {
       setAudit(null);
       if (!p.calls.length) {
         setStage('error');
-        setError(
-          p.skipped[0]?.reason ??
-            'No trading calls found. A call needs a side (BUY/SELL), a market (XAUUSD, BTC, EURUSD...) and an entry, stop or target.',
-        );
+        setError(p.skipped[0]?.reason ?? noCallsMessage(p.channel));
         return;
       }
       const calls = [...p.calls].sort((a, b) => b.time - a.time).slice(0, MAX_CALLS);
