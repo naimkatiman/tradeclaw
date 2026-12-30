@@ -155,7 +155,7 @@ test('"no prices" says what each source answered, and a refusal by Binance still
   await assert.rejects(networkCandles(resolveSymbol('TONUSDT'), start, start + 86_400_000, { fetchImpl: quiet, cacheDir: null }),
     /no free feed for TONUSDT \(Binance: none for that time; OKX: refused \(HTTP 451\); Bybit: none for that time\)/);
   const blocked = async (url) => (new URL(url).host === 'data-api.binance.vision' ? new Response('nope', { status: 403 }) : Response.json({ code: '0', data: [] }));
-  await assert.rejects(networkCandles(resolveSymbol('TONUSDT'), start, start + 86_400_000, { fetchImpl: blocked, cacheDir: null }), /^Error: HTTP 403|HTTP 403/);
+  await assert.rejects(networkCandles(resolveSymbol('TONUSDT'), start, start + 86_400_000, { fetchImpl: blocked, cacheDir: null }), /^Error: HTTP 403 from data-api\.binance\.vision/);
 });
 
 test('one deadline covers every source and retry when a feed hangs', async () => {

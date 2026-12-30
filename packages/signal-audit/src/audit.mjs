@@ -89,6 +89,8 @@ function shortReason(err) {
   const http = msg.match(/HTTP (\d{3})/);
   if (http) return ['400', '404', '422'].includes(http[1]) ? 'no such market' : `refused (HTTP ${http[1]})`;
   if (err instanceof TypeError || /fetch failed|ECONN|ENOTFOUND|EAI_AGAIN/i.test(msg)) return 'no connection';
-  if (/OKX|Bybit/.test(msg)) return msg.replace(/^(?:OKX|Bybit) [A-Z0-9-]+: /, '').slice(0, 40);
+  if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) return 'no answer in time';
+  // Drop a leading "OKX TON:", "Yahoo GC=F 1m:" so the source isn't named twice.
+  if (/^(?:OKX|Bybit|Yahoo) /.test(msg)) return msg.replace(/^(?:OKX|Bybit|Yahoo) [^:]*: /, '').slice(0, 40);
   return msg.slice(0, 40);
 }
