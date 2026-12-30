@@ -193,4 +193,12 @@ test('a call posted again within two hours with the same levels counts once', as
   assert.ok(a.repeats.every((r) => r.of === 'a'));
   assert.equal(fetched.length, 3);
   assert.match(renderText(a), /3 calls \(3 repeated posts of a call counted once\)/);
+  // What was said about a repeat stays with the call: a "TP hit" reply to the last copy, an edit.
+  const first = mk('x', t0);
+  const again = { ...mk('y', t0 + 30 * 60_000), claim: 'win', source: { kind: 'telegram', ref: 'y', edited: true } };
+  const b = await runAudit([first, again], { fetchCandles, cacheDir: null, randomEntries: false });
+  assert.equal(b.rows.length, 1);
+  assert.equal(b.rows[0].call.claim, 'win');
+  assert.equal(b.rows[0].call.source.edited, true);
+  assert.equal(first.claim ?? null, null);
 });

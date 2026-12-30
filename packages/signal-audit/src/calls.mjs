@@ -94,14 +94,32 @@ export function countRepeatsOnce(calls) {
   const unique = [];
   const repeats = [];
   for (const c of sorted) {
-    const key = JSON.stringify([c.market.symbol, c.side, c.orderType, c.entry, c.entryRange, c.sl, c.tps]);
-    const first = firstByKey.get(key);
-    if (first && c.time - first.time <= REPEAT_WINDOW_MS) {
-      repeats.push({ id: c.id, of: first.id });
+    const tps = [...c.tps].sort((x, y) => x - y);
+    const key = JSON.stringify([c.market.symbol, c.side, c.orderType, c.entry, c.entryRange, c.sl, tps]);
+    const at = firstByKey.get(key);
+    if (at != null && c.time - unique[at].time <= REPEAT_WINDOW_MS) {
+      repeats.push({ id: c.id, of: unique[at].id });
+      unique[at] = mergeRepeat(unique[at], c);
       continue;
     }
-    firstByKey.set(key, c);
+    firstByKey.set(key, unique.length);
     unique.push(c);
   }
   return { unique, repeats };
+}
+
+/**
+ * The first post of a call, carrying what was said about its repeats: channels often reply
+ * "TP hit" to the latest copy, and an edited or since-deleted copy must still show as one.
+ * Returns a copy; the calls passed in are not changed.
+ */
+function mergeRepeat(first, again) {
+  const claims = [first.claim, again.claim].filter((x) => x != null);
+  const claim = claims.length === 0 ? (first.claim ?? null) : claims.every((x) => x === claims[0]) ? claims[0] : 'mixed';
+  return {
+    ...first,
+    claim,
+    source: { ...first.source, edited: Boolean(first.source?.edited || again.source?.edited) },
+    warnings: [...new Set([...first.warnings, ...again.warnings])],
+  };
 }
