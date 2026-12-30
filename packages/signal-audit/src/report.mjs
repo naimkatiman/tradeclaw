@@ -76,6 +76,12 @@ export function verdict(audit) {
   return `${result} ${edgeSentence(f.evidence)}${vsRandom}`;
 }
 
+/** " (12 repeated posts counted once)", or nothing. */
+export function repeatsNote(audit) {
+  const n = audit.repeats?.length ?? 0;
+  return n ? ` (${n} repeated post${n === 1 ? '' : 's'} of a call counted once)` : '';
+}
+
 /**
  * @param {any} audit
  * @param {RenderMeta} [meta]
@@ -85,7 +91,7 @@ export function renderText(audit, { title = 'Signal audit', channel = {}, skippe
   const L = [];
   L.push(`TradeClaw signal audit: ${title}`);
   const period = audit.period ? `${day(audit.period.from)} to ${day(audit.period.to)}` : '';
-  L.push(`${s.calls} calls${channel.messages ? ` found in ${channel.messages} messages` : ''}${period ? `, ${period}` : ''}${skipped.length ? ` (${skipped.length} skipped)` : ''}`);
+  L.push(`${s.calls} calls${repeatsNote(audit)}${channel.messages ? ` found in ${channel.messages} messages` : ''}${period ? `, ${period}` : ''}${skipped.length ? ` (${skipped.length} skipped)` : ''}`);
   L.push('');
   const row = (label, a, b) => `  ${label.padEnd(26)}${String(a).padStart(12)}${String(b).padStart(16)}`;
   L.push(row('', 'As posted', 'As a follower'));
@@ -201,7 +207,7 @@ ul{padding-left:20px}code{font-size:12px}.scroll{overflow-x:auto}
 </style></head><body><main>
 <p class="mut small">TradeClaw signal audit · ${esc(day(Date.parse(audit.generatedAt)))}</p>
 <h1>${esc(title)}</h1>
-<p class="mut">${s.calls} calls${channel.messages ? ` in ${channel.messages} messages` : ''}${audit.period ? `, ${day(audit.period.from)} to ${day(audit.period.to)}` : ''}${skipped.length ? `, ${skipped.length} messages or rows skipped` : ''}</p>
+<p class="mut">${s.calls} calls${esc(repeatsNote(audit))}${channel.messages ? ` in ${channel.messages} messages` : ''}${audit.period ? `, ${day(audit.period.from)} to ${day(audit.period.to)}` : ''}${skipped.length ? `, ${skipped.length} messages or rows skipped` : ''}</p>
 ${demo ? '<p class="demo">Synthetic demo: invented calls on generated prices. It shows what a report looks like, not any real channel.</p>' : ''}
 <p class="verdict">${esc(verdict(audit))}</p>
 <table class="big"><tr><th></th><th>As posted</th><th>As a follower</th></tr>

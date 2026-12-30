@@ -176,3 +176,21 @@ test('one deadline covers every source and retry when a feed hangs', async () =>
   assert.equal(asked, 1);
   assert.ok(Date.now() - started < 3000);
 });
+
+test('a call posted again within two hours with the same levels counts once', async () => {
+  const H = 3_600_000;
+  const t0 = Date.UTC(2026, 10, 9, 3, 11);
+  const mk = (id, time, entry = 4118.11) => buildCall({ id, time, rawSymbol: 'XAUUSD', side: 'BUY', entry, sl: entry - 10, tps: [entry + 20], source: { kind: 'csv', ref: id } }).call;
+  // Seen live: the same gold call posted at 03:11, 03:17, 03:23 and 04:24.
+  const calls = [mk('a', t0), mk('b', t0 + 6 * 60_000), mk('c', t0 + 12 * 60_000), mk('d', t0 + 73 * 60_000), mk('later', t0 + 3 * H), mk('other', t0 + 10 * 60_000, 4120)];
+  const candles = [];
+  for (let t = t0 - 10 * 60_000; t < t0 + 13 * 86_400_000; t += 15 * 60_000) candles.push({ t, d: 15 * 60_000, o: 4118, h: 4119, l: 4117, c: 4118 });
+  const fetched = [];
+  const fetchCandles = async (_m, s, e) => { fetched.push(s); return { candles: candles.filter((k) => k.t >= s && k.t <= e), feed: 'x', resolution: '15m', proxy: false }; };
+  const a = await runAudit(calls, { fetchCandles, cacheDir: null, randomEntries: false });
+  assert.equal(a.scorecard.calls, 3);
+  assert.deepEqual(a.repeats.map((r) => r.id), ['b', 'c', 'd']);
+  assert.ok(a.repeats.every((r) => r.of === 'a'));
+  assert.equal(fetched.length, 3);
+  assert.match(renderText(a), /3 calls \(3 repeated posts of a call counted once\)/);
+});

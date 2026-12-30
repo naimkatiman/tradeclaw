@@ -76,3 +76,32 @@ export function normaliseSide(side) {
   if (['SELL', 'SHORT', 'S', 'JUAL', 'PUT'].includes(t)) return 'SELL';
   return null;
 }
+
+/** A post with the same market, side and levels this soon after a call repeats it. */
+export const REPEAT_WINDOW_MS = 2 * 3_600_000;
+
+/**
+ * Channels often post the same call several times ("again", "entry still valid", a re-post
+ * with a chart). Scoring each copy would count one trade as several, so a call with the same
+ * market, side, order type and levels as one posted at most two hours before it is a repeat,
+ * counted once, from its first post.
+ * @param {Call[]} calls
+ * @returns {{ unique: Call[], repeats: { id: string, of: string }[] }}
+ */
+export function countRepeatsOnce(calls) {
+  const sorted = [...calls].sort((a, b) => a.time - b.time);
+  const firstByKey = new Map();
+  const unique = [];
+  const repeats = [];
+  for (const c of sorted) {
+    const key = JSON.stringify([c.market.symbol, c.side, c.orderType, c.entry, c.entryRange, c.sl, c.tps]);
+    const first = firstByKey.get(key);
+    if (first && c.time - first.time <= REPEAT_WINDOW_MS) {
+      repeats.push({ id: c.id, of: first.id });
+      continue;
+    }
+    firstByKey.set(key, c);
+    unique.push(c);
+  }
+  return { unique, repeats };
+}

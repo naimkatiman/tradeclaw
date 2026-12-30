@@ -457,6 +457,9 @@ export default function AuditClient() {
           )}
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
             {title} · {s.calls} calls
+            {audit.repeats?.length
+              ? ` (${audit.repeats.length} repeated post${audit.repeats.length === 1 ? '' : 's'} of a call counted once)`
+              : ''}
             {parsed?.calls && parsed.calls.length > MAX_CALLS ? ` (newest ${MAX_CALLS} of ${parsed.calls.length})` : ''}
           </p>
           {source && (
