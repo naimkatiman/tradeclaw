@@ -173,13 +173,14 @@ export async function bybitWindow(base, start, end, io) {
 
 const YAHOO = 'https://query1.finance.yahoo.com/v8/finance/chart';
 
-function yahooIntervalFor(ageMs) {
-  if (ageMs < 28 * DAY) return { fine: '1m', fineMs: MIN, coarse: '15m', coarseMs: 15 * MIN };
-  if (ageMs < 58 * DAY) return { fine: '5m', fineMs: 5 * MIN, coarse: '15m', coarseMs: 15 * MIN };
-  if (ageMs < 720 * DAY) return { fine: '1h', fineMs: HOUR, coarse: null, coarseMs: 0 };
-  return { fine: '1d', fineMs: DAY, coarse: null, coarseMs: 0 };
-}
-
+/** Yahoo bar sizes, finest first, with the oldest data Yahoo serves for each. */
+const YAHOO_BARS = [
+  { interval: '1m', ms: MIN, maxAge: 28 * DAY },
+  { interval: '5m', ms: 5 * MIN, maxAge: 58 * DAY },
+  { interval: '15m', ms: 15 * MIN, maxAge: 58 * DAY },
+  { interval: '1h', ms: HOUR, maxAge: 720 * DAY },
+  { interval: '1d', ms: DAY, maxAge: Infinity },
+];
 async function yahooChart(symbol, interval, stepMs, start, end, io) {
   const url = `${YAHOO}/${encodeURIComponent(symbol)}?interval=${interval}&period1=${Math.floor(start / 1000)}&period2=${Math.ceil(end / 1000)}&includePrePost=false`;
   const json = await getJson(url, { ...io, cacheable: end < Date.now() - stepMs });
@@ -200,15 +201,45 @@ async function yahooChart(symbol, interval, stepMs, start, end, io) {
   return out;
 }
 
+/**
+ * Bars for one call's window: the finest size Yahoo has for the first day, 15-minute bars
+ * after that. Yahoo often returns no fine bars at all for older days, even inside its stated
+ * limits, and a window whose first day is missing scores as "no data". So when a size comes
+ * back empty, the next coarser one is tried. A size that answers with bars is kept even if
+ * they start late, since a coarser size covers the same trading hours (a market closed
+ * overnight or for the weekend).
+ */
 export async function yahooWindow(symbol, start, end, io, now = Date.now()) {
-  const plan = yahooIntervalFor(now - start);
-  const fineEnd = plan.coarse ? Math.min(end, start + DAY) : end;
-  // Yahoo caps 1m requests at 7 days per call; the fine window is 1 day.
-  const fine = await yahooChart(symbol, plan.fine, plan.fineMs, start, fineEnd, io);
-  const coarse = plan.coarse && end > fineEnd
-    ? await yahooChart(symbol, plan.coarse, plan.coarseMs, fineEnd, end, io)
-    : [];
-  return { candles: mergeResolutions(fine, coarse), resolution: plan.fine };
+  const age = now - start;
+  const sizes = YAHOO_BARS.filter((b) => age < b.maxAge);
+  const coarse = YAHOO_BARS.find((b) => b.interval === '15m');
+  let missing = null;
+  for (const size of sizes) {
+    // Sizes finer than 15 minutes cover the first day only, as Yahoo caps how much they return.
+    const fineEnd = size.ms < coarse.ms ? Math.min(end, start + DAY) : end;
+    let fine;
+    try {
+      fine = await yahooChart(symbol, size.interval, size.ms, start, fineEnd, io);
+    } catch (err) {
+      // "No data" for this size: try the next. Anything else (a refusal, no connection) stops here.
+      if (!isNoData(err)) throw err;
+      missing = err;
+      continue;
+    }
+    if (!fine.length) continue;
+    const rest = fineEnd < end && age < coarse.maxAge
+      ? await yahooChart(symbol, coarse.interval, coarse.ms, fineEnd, end, io)
+      : [];
+    return { candles: mergeResolutions(fine, rest), resolution: size.interval };
+  }
+  if (missing) throw missing;
+  return { candles: [], resolution: sizes[0]?.interval ?? '1d' };
+}
+
+/** Yahoo's way of saying it has nothing for that size: a chart error, or HTTP 400, 404 or 422. */
+function isNoData(err) {
+  if (!(err instanceof FeedError)) return false;
+  return /^Yahoo /.test(err.message) || /^HTTP (?:400|404|422) /.test(err.message);
 }
 
 // ─── Your own candles ────────────────────────────────────────────────────
