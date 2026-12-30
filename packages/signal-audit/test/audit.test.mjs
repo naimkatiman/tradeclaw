@@ -99,7 +99,7 @@ test('a coin that shares its ticker on Yahoo is never priced from there', async 
     return new Response('{"code":-1121,"msg":"Invalid symbol."}', { status: 400 });
   };
   const start = Date.now() - 9 * 86_400_000;
-  await assert.rejects(networkCandles(resolveSymbol('ARBUSDT'), start, start + 86_400_000, { fetchImpl, cacheDir: null }), /HTTP 400/);
+  await assert.rejects(networkCandles(resolveSymbol('ARBUSDT'), start, start + 86_400_000, { fetchImpl, cacheDir: null }), /no free feed for ARBUSDT \(Binance: no such market; OKX: no such market; Bybit: no such market\)/);
   // OKX and Bybit are asked too (both refuse it here); Yahoo never is.
   assert.deepEqual([...new Set(hosts)], ['data-api.binance.vision', 'www.okx.com', 'api.bybit.com']);
 });
@@ -142,6 +142,20 @@ test('a refusal from OKX or Bybit never reads as the main price source refusing'
     assert.match(err.message, /no free feed/);
     return true;
   });
+});
+
+test('"no prices" says what each source answered, and a refusal by Binance still reads as one', async () => {
+  const start = Date.now() - 9 * 86_400_000;
+  const quiet = async (url) => {
+    const host = new URL(url).host;
+    if (host === 'data-api.binance.vision') return new Response('[]', { status: 200 });
+    if (host === 'www.okx.com') return new Response('Unavailable For Legal Reasons', { status: 451 });
+    return Response.json({ retCode: 0, result: { list: [] } });
+  };
+  await assert.rejects(networkCandles(resolveSymbol('TONUSDT'), start, start + 86_400_000, { fetchImpl: quiet, cacheDir: null }),
+    /no free feed for TONUSDT \(Binance: none for that time; OKX: refused \(HTTP 451\); Bybit: none for that time\)/);
+  const blocked = async (url) => (new URL(url).host === 'data-api.binance.vision' ? new Response('nope', { status: 403 }) : Response.json({ code: '0', data: [] }));
+  await assert.rejects(networkCandles(resolveSymbol('TONUSDT'), start, start + 86_400_000, { fetchImpl: blocked, cacheDir: null }), /^Error: HTTP 403 from data-api\.binance\.vision/);
 });
 
 test('one deadline covers every source and retry when a feed hangs', async () => {
