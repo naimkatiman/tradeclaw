@@ -42,20 +42,27 @@ export async function networkCandles(market, start, end, io, candleDir) {
   if (base) tries.push('okx', 'bybit');
   if (market.yahoo) tries.push('yahoo');
   if (market.assetClass !== 'crypto' && market.binance) tries.push('binance');
-  let lastErr = new Error(`no free feed for ${market.symbol}`);
+  const NAMES = { binance: 'Binance', okx: 'OKX', bybit: 'Bybit', yahoo: 'Yahoo' };
+  /** What each source answered, so "no prices" can say why. */
+  const answers = [];
+  let lastErr = null;
   for (const t of tries) {
     try {
       if (t === 'binance') {
         const candles = await binanceWindow(market.binance, start, end, io);
         if (candles.length) return { candles, feed: `Binance ${market.binance}`, resolution: '1m→15m', proxy: market.assetClass !== 'crypto' };
+        answers.push(`${NAMES[t]}: none for that time`);
       } else if (t === 'okx' || t === 'bybit') {
         const candles = await (t === 'okx' ? okxWindow : bybitWindow)(base, start, end, io);
         if (candles.length) return { candles, feed: t === 'okx' ? `OKX ${base}-USDT` : `Bybit ${base}USDT`, resolution: '1m→15m', proxy: false };
+        answers.push(`${NAMES[t]}: none for that time`);
       } else {
         const { candles, resolution } = await yahooWindow(market.yahoo, start, end, io);
         if (candles.length) return { candles, feed: `Yahoo ${market.yahoo}`, resolution, proxy: market.yahooIsProxy };
+        answers.push(`${NAMES[t]}: none for that time`);
       }
     } catch (err) {
+      answers.push(`${NAMES[t]}: ${shortReason(err)}`);
       if (io.signal?.aborted) {
         lastErr = err;
         break;
@@ -65,5 +72,23 @@ export async function networkCandles(market, start, end, io, candleDir) {
       if (t !== 'okx' && t !== 'bybit') lastErr = err;
     }
   }
-  throw lastErr;
+  // A main source refusing us keeps its own message, because the web page tells "refusing"
+  // (stop the audit) from "no data" (score the rest) by it.
+  if (lastErr && (io.signal?.aborted || isRefusal(lastErr))) throw lastErr;
+  throw new Error(`no free feed for ${market.symbol}${answers.length ? ` (${answers.join('; ')})` : ''}`);
+}
+
+/** Same rule as the web route: no connection, or an HTTP error other than 400, 404 or 422. */
+function isRefusal(err) {
+  return err instanceof TypeError || /^HTTP (?!400|404|422)\d{3}\b/.test(err instanceof Error ? err.message : '');
+}
+
+/** A source's error in a few words: "HTTP 403", "no such market", "no connection". */
+function shortReason(err) {
+  const msg = err instanceof Error ? err.message : String(err);
+  const http = msg.match(/HTTP (\d{3})/);
+  if (http) return ['400', '404', '422'].includes(http[1]) ? 'no such market' : `refused (HTTP ${http[1]})`;
+  if (err instanceof TypeError || /fetch failed|ECONN|ENOTFOUND|EAI_AGAIN/i.test(msg)) return 'no connection';
+  if (/OKX|Bybit/.test(msg)) return msg.replace(/^(?:OKX|Bybit) [A-Z0-9-]+: /, '').slice(0, 40);
+  return msg.slice(0, 40);
 }
