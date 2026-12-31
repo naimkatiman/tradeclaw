@@ -100,7 +100,8 @@ export async function randomEntries(rows, windows, opts = {}, options = {}) {
     .filter(Boolean);
   if (shapes.length < 2) return base;
 
-  const perRound = shapes.reduce((s, x) => s + Math.min(x.steps, 4000), 0);
+  // Every candle a replay may walk counts, so the budget really bounds the time.
+  const perRound = shapes.reduce((s, x) => s + x.steps, 0);
   const rounds = Math.max(MIN_ROUNDS, Math.min(options.rounds ?? ROUNDS, Math.floor((options.work ?? WORK) / perRound)));
   const random = seeded(n * 2654435761 + Math.round(rows[idx[0]].call.time / 1000) + Math.round(yours * 1e6));
   const resolveOpts = { fillDelayMs: 0, maxHoldMs, pendingExpiryMs: 0, costPct: opts.costPct, costByClass: opts.costByClass, manage: opts.manage };
@@ -179,7 +180,7 @@ export function randomSentence(e, { proven = true } = {}) {
   if (e.status === 'beats') {
     return proven
       ? `${pair} ${did} of ${sets} random sets did as well, so the timing of the calls adds something.`
-      : `${pair} ${did} of ${sets} random sets did as well, so the timing looks better than random, but there are too few calls to rule out luck.`;
+      : `${pair} ${did} of ${sets} random sets did as well, so the timing looks better than random, but the luck test above does not rule out luck yet.`;
   }
   if (e.status === 'borderline') return `${pair} ${did} of ${sets} random sets did as well, close to the 5% line, so it is unclear whether the timing adds anything.`;
   if (e.status === 'losing') return `${pair} ${e.random > 0 ? 'These calls lost money after costs.' : 'Neither made money after costs.'}`;

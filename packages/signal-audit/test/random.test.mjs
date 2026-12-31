@@ -89,8 +89,22 @@ test('the same calls give the same answer', async () => {
 test('a share too close to 5% to call is borderline, and the sentences never contradict the luck test', () => {
   const e = { status: 'beats', random: -0.03, yours: 0.14, share: 0.02, rounds: 1000 };
   assert.match(randomSentence(e), /adds something\.$/);
-  assert.match(randomSentence(e, { proven: false }), /looks better than random, but there are too few calls to rule out luck\.$/);
+  assert.match(randomSentence(e, { proven: false }), /looks better than random, but the luck test above does not rule out luck yet\.$/);
   assert.match(randomSentence({ ...e, status: 'borderline', share: 0.05 }), /5% of 1,000 random sets did as well, close to the 5% line, so it is unclear whether the timing adds anything\.$/);
+});
+
+test('the HTML report says the same as the verdict when the luck test has not passed', async () => {
+  const { demoCandles, demoTelegramExport, parseTelegramExport, renderHtml } = await import('../src/index.mjs');
+  const candles = demoCandles();
+  const p = parseTelegramExport(demoTelegramExport(candles));
+  const a = await runAuditCore(p.calls, { fetchCandles: async (_m, x, z) => ({ candles: candles.filter((k) => k.t >= x && k.t <= z), feed: 'synthetic', resolution: '1m', proxy: false }) });
+  const f = a.scorecard.follower;
+  f.avgNetR = 0.2;
+  f.evidence = { ...f.evidence, status: 'unproven' };
+  f.random = { ...f.random, status: 'beats', share: 0.01, yours: 0.2 };
+  const html = renderHtml(a, { title: 'x' });
+  assert.ok(!html.includes('adds something'), 'no "adds something" beside an unproven luck test');
+  assert.ok(html.includes('does not rule out luck yet'));
 });
 
 test('too few calls say so', () => {
