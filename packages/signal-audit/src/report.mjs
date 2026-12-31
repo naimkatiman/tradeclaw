@@ -37,6 +37,19 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 export const EDITS_UNMARKED = "This was Telegram's HTML export, which does not mark edited posts, so edits are not checked. Export the chat as JSON to see which calls were edited after posting.";
 
 /**
+ * The follower's average if every missing post had been a losing call: the worst
+ * case for deleted posts, which leave no result to count.
+ * @param {any} audit
+ * @param {number} missing
+ */
+export function ifMissingWereLosses(audit, missing) {
+  const f = audit.scorecard.follower;
+  if (!missing || !f.withR || f.avgNetR == null) return null;
+  const lossR = -1 - (f.avgCostR ?? 0);
+  return (f.avgNetR * f.withR + lossR * missing) / (f.withR + missing);
+}
+
+/**
  * Red flags, most damaging first.
  * @param {any} audit
  * @param {ChannelInfo} [channel]
@@ -52,7 +65,12 @@ export function redFlags(audit, channel = {}) {
   if (s.edited) flags.push(`${s.edited} call${s.edited === 1 ? ' was' : 's were'} edited after posting (Telegram keeps only the edited text)`);
   if (channel.missingIds) {
     const where = channel.source === 'web' ? "the channel's public page" : 'the export';
-    flags.push(`${channel.missingIds} message id${channel.missingIds === 1 ? ' is' : 's are'} missing from ${where}, which usually means deleted posts`);
+    // Missing ids are any posts, not only calls, so assume calls among them at the channel's own rate.
+    const rate = channel.messages ? Math.min(1, s.calls / channel.messages) : 0;
+    const asCalls = Math.round(channel.missingIds * rate);
+    const worst = channel.filtered ? null : ifMissingWereLosses(audit, asCalls);
+    const ifLost = worst != null && asCalls ? `; if ${asCalls === 1 ? 'one was a call' : `${asCalls} were calls`}, as often as in the rest of the channel, and ${asCalls === 1 ? 'it' : 'all'} lost, a follower's average would be ${r2(worst)} per call` : '';
+    flags.push(`${channel.missingIds} message id${channel.missingIds === 1 ? ' is' : 's are'} missing from ${where}, which usually means deleted posts${ifLost}`);
   }
   if (channel.claimedWins != null && (channel.claimedWins || channel.claimedLosses)) {
     flags.push(`the channel posted ${channel.claimedWins} "target hit" update${channel.claimedWins === 1 ? '' : 's'} and ${channel.claimedLosses} "stop hit" update${channel.claimedLosses === 1 ? '' : 's'}, against ${s.posted.losses} measured losses`);

@@ -45,3 +45,6 @@ packages/strategy-audit-agent/tmp/
 /tmp/
 /apps/web/playwright-report/
 /apps/web/test-results/
+
+# Default output folder of the signal audit (node packages/signal-audit/bin/audit.mjs)
+tradeclaw-audit/

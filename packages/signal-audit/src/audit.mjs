@@ -74,6 +74,14 @@ export async function networkCandles(market, start, end, io, candleDir) {
   }
   // A main source refusing us keeps its own message, because the web page tells "refusing"
   // (stop the audit) from "no data" (score the rest) by it.
+  // No connection at all reads as "fetch failed" from Node, which tells a reader nothing.
+  // Keep it a TypeError, which is how the web route knows the sources are unreachable.
+  if (lastErr instanceof TypeError && !io.signal?.aborted && answers.every((a) => /no connection/.test(a))) {
+    let inner = lastErr;
+    for (let i = 0; i < 4 && inner && !inner.code; i++) inner = inner.cause;
+    const code = inner?.code ? ` (${inner.code})` : lastErr.message && lastErr.message !== 'fetch failed' ? ` (${lastErr.message.slice(0, 80)})` : '';
+    throw new TypeError(`could not connect to ${tries.map((t) => NAMES[t]).join(' or ')}${code}`, { cause: lastErr });
+  }
   if (lastErr && (io.signal?.aborted || isRefusal(lastErr))) throw lastErr;
   throw new Error(`no free feed for ${market.symbol}${answers.length ? ` (${answers.join('; ')})` : ''}`);
 }
