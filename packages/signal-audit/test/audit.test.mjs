@@ -258,3 +258,31 @@ test('a call posted again within two hours with the same levels counts once', as
   assert.equal(b.rows[0].call.source.edited, true);
   assert.equal(first.claim ?? null, null);
 });
+
+test('the win rate counts the same calls as the averages: calls with a stop', async () => {
+  const { scorecard, verdict, noStopNote, renderText } = await import('../src/index.mjs');
+  const call = (i, sl) => ({ id: `c${i}`, time: i * 3_600_000, market: { symbol: 'XAUUSD' }, side: 'BUY', sl, tps: [1], source: { kind: 'csv', edited: false } });
+  const leg = (status, netR) => ({ status, netR, grossR: netR, costR: netR == null ? null : 0.05, entryTime: 1, exitTime: 2 });
+  const rows = [];
+  // 10 calls with a stop: 6 wins, 4 losses.
+  for (let i = 0; i < 10; i++) {
+    const l = i < 6 ? leg('win', 1) : leg('loss', -1);
+    rows.push({ call: call(i, 0.5), result: { posted: l, follower: l, lateR: 0 } });
+  }
+  // 10 calls with no stop: all "win", because nothing can stop them out.
+  for (let i = 10; i < 20; i++) {
+    const l = leg('win', null);
+    rows.push({ call: call(i, null), result: { posted: l, follower: l, lateR: null } });
+  }
+  const s = scorecard(rows);
+  assert.equal(s.follower.withR, 10);
+  assert.equal(s.follower.winRate, 0.6, 'the headline rate is over the 10 scored calls');
+  assert.equal(s.follower.winRateAll, 0.8, 'counting no-stop calls flatters it');
+  assert.equal(s.follower.wins, 16, 'raw counts still include every call');
+  assert.ok(noStopNote(s));
+  const audit = { scorecard: s, options: { riskPerTradePct: 1 }, feedErrors: [], period: null };
+  assert.match(verdict(audit), /over 10 scored calls \(win rate 60%\)/);
+  const text = renderText(audit);
+  assert.match(text, /Win rate \(target first\)\s+60%\s+60%/);
+  assert.match(text, /incl\. calls with no stop\s+80%\s+80%/);
+});
