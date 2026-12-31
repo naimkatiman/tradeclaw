@@ -13,6 +13,7 @@ import { parseArgs } from 'node:util';
 import {
   channelFromInput,
   demoCandles,
+  briefAudit,
   describeLevels,
   isTelegramHtmlExport,
   parseTelegramHtmlExport,
@@ -59,11 +60,16 @@ Options
   --since 2026-01-01 / --until 2026-06-30   only calls in this window
   --no-cache         do not read or write the candle cache (~/.cache/tradeclaw-audit)
   --json             print the audit JSON to stdout instead of the summary
+  --brief            print only the short answer as JSON (under 4 KB), for AI assistants and scripts
   --show-unparsed    list messages that look like calls but were not read as one
   --watch            keep every call as first seen in <out>/watch.json; later runs list
                      calls deleted or changed since, and score them as first posted
   --demo             run on a synthetic channel with generated prices (no network)
   -h, --help
+
+Exit codes
+  0  audited (whatever the result)   1  bad input or no calls   2  prices could not be fetched for any call
+  With --json or --brief, a failure also prints {"ok": false, "exit_code": ..., "error": ...} to stdout.
 
 Prices come from Binance (crypto; OKX and Bybit for coins Binance lacks) and Yahoo Finance (FX, gold, indices, stocks),
 free and without keys. Nothing you load leaves your machine except the symbol
@@ -128,6 +134,15 @@ async function htmlInput(dir, pages, label, tz, tzGiven) {
   return { kind: 'telegram', data, label, notes };
 }
 
+/** A failure with its exit code: 1 bad input or no calls, 2 prices unreachable. */
+class AuditError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+const wantsJson = process.argv.slice(2).some((a) => /^--(?:json|brief)(?:=|$)/.test(a));
+
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -144,12 +159,16 @@ async function main() {
       until: { type: 'string' },
       'no-cache': { type: 'boolean', default: false },
       json: { type: 'boolean', default: false },
+      brief: { type: 'boolean', default: false },
       'show-unparsed': { type: 'boolean', default: false },
       watch: { type: 'boolean', default: false },
       demo: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
+  if (!values.help && !values.demo && positionals.length === 0 && (values.json || values.brief)) {
+    throw new AuditError(1, `No input. Give ${INPUTS}, or --demo.`);
+  }
   if (values.help || (!values.demo && positionals.length === 0)) {
     console.log(HELP);
     return values.help ? 0 : 1;
@@ -182,6 +201,7 @@ async function main() {
     });
     if (process.stderr.isTTY) process.stderr.write('\r'.padEnd(60) + '\r');
     parsed = parseTelegramExport(data);
+    parsed.channel.complete = Boolean(data.complete);
     title = parsed.channel.name || name;
     watchable = { key: `t.me/${name.toLowerCase()}`, ids: data.messages.map((m) => m.id), coveredFrom: data.complete ? 0 : undefined };
     if (!data.complete) console.error(`Read the newest ${parsed.channel.messages} posts of t.me/${name}; older posts are not in this audit.`);
@@ -236,12 +256,13 @@ async function main() {
   const until = values.until ? Date.parse(values.until) + 86_400_000 : null;
   if (since) calls = calls.filter((c) => c.time >= since);
   if (until) calls = calls.filter((c) => c.time < until);
+  // Missing message ids cover the whole export, so they say nothing about a window of it.
+  if (since || until || values.watch) parsed.channel = { ...parsed.channel, filtered: true };
 
   if (!calls.length) {
-    console.error('No trading calls found.');
-    for (const s of parsed.skipped.slice(0, 5)) console.error(`  ${s.ref}: ${s.reason}`);
-    console.error('A call needs a side (BUY/SELL), a market (XAUUSD, BTC, EURUSD...) and at least an entry, stop or target.');
-    return 1;
+    const why = parsed.skipped.slice(0, 5).map((s) => `${s.ref}: ${s.reason}`);
+    const posts = parsed.channel?.messages;
+    throw new AuditError(1, `No trading calls found${posts ? ` in ${posts} posts` : ''}.${why.length ? ` ${why.join('; ')}.` : ''} A call needs a side (BUY/SELL), a market (XAUUSD, BTC, EURUSD...) and at least an entry, stop or target.`);
   }
 
   const num = (v, name) => {
@@ -251,7 +272,8 @@ async function main() {
     return n;
   };
   if (!['tp1', 'ladder'].includes(values.manage)) throw new Error('--manage must be tp1 or ladder');
-  const isTty = process.stderr.isTTY && !values.json;
+  const machine = values.json || values.brief;
+  const isTty = process.stderr.isTTY && !machine;
   const audit = await runAudit(calls, {
     fillDelayMs: values.delay !== undefined ? num(values.delay, 'delay') * 1000 : undefined,
     maxHoldMs: values.hold !== undefined ? num(values.hold, 'hold') * 86_400_000 : undefined,
@@ -268,8 +290,22 @@ async function main() {
   });
   if (isTty) process.stderr.write('\r'.padEnd(60) + '\r');
 
+  // Never a score from no prices: say which source failed instead.
+  if (audit.feedErrors.length && audit.rows.every((r) => r.feed.name === 'none')) {
+    const e = audit.feedErrors[0];
+    const advice = /could not connect|no connection|refused|HTTP \d/.test(e.error)
+      ? 'Check the internet connection, give your own candles with --candles DIR, or use tradeclaw.win/audit.'
+      : 'Give your own candles with --candles DIR (one SYMBOL.csv per market), or use tradeclaw.win/audit.';
+    throw new AuditError(2, `Prices could not be fetched for any of the ${audit.rows.length} calls (e.g. ${e.symbol}: ${e.error}). ${advice}`);
+  }
+
+  if (values.brief) {
+    const meta = { title, channel: parsed.channel, skipped: parsed.skipped, demo: values.demo, input: values.demo ? 'demo' : positionals[0] };
+    console.log(JSON.stringify({ ok: true, ...briefAudit(audit, meta) }, null, 1));
+    return 0;
+  }
   if (values.json) {
-    console.log(JSON.stringify({ title, channel: parsed.channel, skipped: parsed.skipped, ...audit }, null, 2));
+    console.log(JSON.stringify({ ok: true, title, channel: parsed.channel, skipped: parsed.skipped, ...audit }, null, 2));
     return 0;
   }
 
@@ -287,6 +323,9 @@ async function main() {
 
 // exitCode, not exit(): exit() cuts off output still being written to a pipe (--json | jq).
 main().then((code) => { process.exitCode = code ?? 0; }).catch((err) => {
-  console.error(`tradeclaw-audit: ${err instanceof Error ? err.message : err}`);
-  process.exitCode = 1;
+  const message = err instanceof Error ? err.message : String(err);
+  const code = err instanceof AuditError ? err.code : 1;
+  console.error(`tradeclaw-audit: ${message}`);
+  if (wantsJson) console.log(JSON.stringify({ ok: false, exit_code: code, error: message }));
+  process.exitCode = code;
 });
