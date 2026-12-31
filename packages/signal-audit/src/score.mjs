@@ -41,6 +41,10 @@ export function scorecard(rows, opts = {}) {
     const withR = scored.filter((x) => x.leg.netR != null).sort((a, b) => (a.leg.entryTime ?? 0) - (b.leg.entryTime ?? 0));
     const wins = scored.filter((x) => x.leg.status === 'win').length;
     const losses = scored.filter((x) => x.leg.status === 'loss').length;
+    // The headline win rate counts the same calls as the averages: those with a stop.
+    // A call with no stop can only "lose" by timing out, so counting it flatters a channel.
+    const winsR = withR.filter((x) => x.leg.status === 'win').length;
+    const lossesR = withR.filter((x) => x.leg.status === 'loss').length;
     const sum = (f) => withR.reduce((s, x) => s + f(x.leg), 0);
     const grossR = sum((l) => l.grossR);
     const costR = sum((l) => l.costR);
@@ -70,7 +74,11 @@ export function scorecard(rows, opts = {}) {
       wins,
       losses,
       timeouts: scored.length - wins - losses,
-      winRate: wins + losses > 0 ? wins / (wins + losses) : null,
+      winRate: winsR + lossesR > 0 ? winsR / (winsR + lossesR) : null,
+      winsWithR: winsR,
+      lossesWithR: lossesR,
+      /** Every call with a result, with or without a stop. Not the headline: see winRate. */
+      winRateAll: wins + losses > 0 ? wins / (wins + losses) : null,
       ambiguous: scored.filter((x) => x.leg.ambiguous).length,
       avgGrossR: withR.length ? grossR / withR.length : null,
       avgCostR: withR.length ? costR / withR.length : null,

@@ -73,6 +73,16 @@ export function redFlags(audit, channel = {}) {
   return flags;
 }
 
+/**
+ * Do calls with no stop change the win rate? They are left out of the headline,
+ * because a call with no stop never "hits" one, so it shows only when they move it.
+ * @param {any} s scorecard
+ */
+export function noStopNote(s) {
+  const moved = (l) => l.winRateAll != null && l.winRate != null && Math.round(l.winRateAll * 100) !== Math.round(l.winRate * 100);
+  return moved(s.posted) || moved(s.follower);
+}
+
 /** @param {any} audit */
 export function verdict(audit) {
   const f = audit.scorecard.follower;
@@ -109,6 +119,7 @@ export function renderText(audit, { title = 'Signal audit', channel = {}, skippe
   const row = (label, a, b) => `  ${label.padEnd(26)}${String(a).padStart(12)}${String(b).padStart(16)}`;
   L.push(row('', 'As posted', 'As a follower'));
   L.push(row('Win rate (target first)', pct(s.posted.winRate), pct(s.follower.winRate)));
+  if (noStopNote(s)) L.push(row('  incl. calls with no stop', pct(s.posted.winRateAll), pct(s.follower.winRateAll)));
   L.push(row('Avg result, before costs', r2(s.posted.avgGrossR), r2(s.follower.avgGrossR)));
   L.push(row('Avg result, after costs', r2(s.posted.avgNetR), r2(s.follower.avgNetR)));
   L.push(row(`${audit.options.riskPerTradePct}%-risk account`, sgnPct(s.posted.equityEnd - 1), sgnPct(s.follower.equityEnd - 1)));
@@ -228,7 +239,7 @@ ul{padding-left:20px}code{font-size:12px}.scroll{overflow-x:auto}
 ${demo ? '<p class="demo">Synthetic demo: invented calls on generated prices. It shows what a report looks like, not any real channel.</p>' : ''}
 <p class="verdict">${esc(verdict(audit))}</p>
 <table class="big"><tr><th></th><th>As posted</th><th>As a follower</th></tr>
-<tr><td>Win rate (target before stop)</td><td>${pct(s.posted.winRate)}</td><td>${pct(s.follower.winRate)}</td></tr>
+<tr><td>Win rate (target before stop)</td><td>${pct(s.posted.winRate)}</td><td>${pct(s.follower.winRate)}</td></tr>${noStopNote(s) ? `<tr><td>Win rate counting calls with no stop</td><td>${pct(s.posted.winRateAll)}</td><td>${pct(s.follower.winRateAll)}</td></tr>` : ''}
 <tr><td>Average result before costs</td><td>${r2(s.posted.avgGrossR)}</td><td>${r2(s.follower.avgGrossR)}</td></tr>
 <tr><td>Average cost</td><td>${r2(s.posted.avgCostR == null ? null : -s.posted.avgCostR)}</td><td>${r2(s.follower.avgCostR == null ? null : -s.follower.avgCostR)}</td></tr>
 <tr><td><b>Average result after costs</b></td><td><b>${r2(s.posted.avgNetR)}</b></td><td><b>${r2(s.follower.avgNetR)}</b></td></tr>
