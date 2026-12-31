@@ -41,8 +41,8 @@ export function scorecard(rows, opts = {}) {
     const withR = scored.filter((x) => x.leg.netR != null).sort((a, b) => (a.leg.entryTime ?? 0) - (b.leg.entryTime ?? 0));
     const wins = scored.filter((x) => x.leg.status === 'win').length;
     const losses = scored.filter((x) => x.leg.status === 'loss').length;
-    // The headline win rate counts the same calls as the averages: those with a stop.
-    // A call with no stop can only "lose" by timing out, so counting it flatters a channel.
+    // The headline win rate is wins / (wins + losses) among the scored calls (those with a stop).
+    // A call with no stop can never hit one, so it can only add wins and would flatter a channel.
     const winsR = withR.filter((x) => x.leg.status === 'win').length;
     const lossesR = withR.filter((x) => x.leg.status === 'loss').length;
     const sum = (f) => withR.reduce((s, x) => s + f(x.leg), 0);
@@ -107,9 +107,13 @@ export function scorecard(rows, opts = {}) {
     const leg = r.result.follower;
     if (SCORED.has(leg.status)) {
       b.scored++;
-      if (leg.status === 'win') b.wins++;
-      if (leg.status === 'loss') b.losses++;
-      if (leg.netR != null) { b.netR += leg.netR; b.withR++; }
+      // Wins and losses over the scored calls, like the headline win rate.
+      if (leg.netR != null) {
+        if (leg.status === 'win') b.wins++;
+        if (leg.status === 'loss') b.losses++;
+        b.netR += leg.netR;
+        b.withR++;
+      }
     }
   }
 
