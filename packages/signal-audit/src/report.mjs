@@ -25,10 +25,11 @@ const r2 = (x) => {
 };
 const day = (t) => (t == null ? '–' : new Date(t).toISOString().slice(0, 10));
 const when = (t) => (t == null ? '–' : new Date(t).toISOString().slice(0, 16).replace('T', ' '));
+const DAY = 86_400_000;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /**
- * @typedef {{ name?: string | null, messages?: number, missingIds?: number, claimedWins?: number, claimedLosses?: number, noLossClaims?: number, unparsed?: number, [k: string]: unknown }} ChannelInfo
+ * @typedef {{ name?: string | null, messages?: number, missingIds?: number, claimedWins?: number, claimedLosses?: number, noLossClaims?: { ref: string, time: number }[], unparsed?: number, [k: string]: unknown }} ChannelInfo
  * @typedef {{ title?: string, channel?: ChannelInfo, skipped?: Array<{ ref: string, reason: string }>, demo?: boolean, files?: string[] }} RenderMeta
  */
 
@@ -53,9 +54,14 @@ export function redFlags(audit, channel = {}) {
   if (channel.claimedWins != null && (channel.claimedWins || channel.claimedLosses)) {
     flags.push(`the channel posted ${channel.claimedWins} "target hit" update${channel.claimedWins === 1 ? '' : 's'} and ${channel.claimedLosses} "stop hit" update${channel.claimedLosses === 1 ? '' : 's'}, against ${s.posted.losses} measured losses`);
   }
-  if (channel.noLossClaims && s.posted.losses) {
-    const n = channel.noLossClaims;
-    flags.push(`${n} post${n === 1 ? ' claims' : 's claim'} a record with no losses ("Total loss: 0", "100% win rate"), against ${s.posted.losses} measured loss${s.posted.losses === 1 ? '' : 'es'}`);
+  // A recap covers the week or so before it, so claims posted from a week before the first
+  // call to a week after the last one are about the calls audited.
+  const near = Array.isArray(channel.noLossClaims) && audit.period
+    ? channel.noLossClaims.filter((c) => c.time >= audit.period.from - 7 * DAY && c.time <= audit.period.to + 7 * DAY)
+    : [];
+  if (near.length && s.posted.losses) {
+    const refs = near.slice(0, 3).map((c) => c.ref).join(', ');
+    flags.push(`${near.length} post${near.length === 1 ? '' : 's'} (${refs}${near.length > 3 ? ', ...' : ''}) list zero losses ("Total loss: 0"), while the calls in the same weeks, as posted, include ${s.posted.losses} loss${s.posted.losses === 1 ? '' : 'es'}`);
   }
   const gap = (s.posted.avgNetR ?? 0) - (s.follower.avgNetR ?? 0);
   if (s.posted.withR && s.follower.withR && gap > 0.1) flags.push(`as posted the calls look ${r2(gap)} per call better than a follower could get`);

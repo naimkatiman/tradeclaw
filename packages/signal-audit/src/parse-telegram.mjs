@@ -15,10 +15,17 @@ import { looksLikeMarket } from './symbols.mjs';
 const RE_SIDE = /\b(BUY|SELL|LONG|SHORT|BELI|JUAL)\b(?:\s+(LIMIT|STOP))?/i;
 const RE_CLAIM_WIN = /\b(?:TP\s*\d?|TARGET\s*\d?|TAKE[\s-]*PROFIT)\s*(?:\d\s*)?(?:hit|reached|smashed|done|secured|achieved)\b|\bprofit\s+(?:secured|booked)\b|\ball\s+(?:targets?|tps?)\s+(?:hit|done|reached|complete[d]?|smashed)\b|\b(?:pips?|points?)\s+(?:profit\s+)?(?:done|secured|booked)\b/i;
 /**
- * A post that claims a record without losses: "Total loss: -0 PIPS", "0 losses this week",
- * "100% win rate". Counted, so the report can hold the claim against the measured losses.
+ * A results line that puts the losses at zero: "Total loss: -0 PIPS", "Loss: 0 | Win: 15",
+ * "0 losses this week". Only ledger-style lines count, never a question or a line about
+ * streaks, because a wrong match would put words in a channel's mouth.
  */
-const RE_NO_LOSS = /\btotal\s+loss(?:es)?\s*[:=]?\s*[-−]?\s*0+(?:[.,]0+)?(?![\d.,])|\b(?:zero|0)\s+loss(?:es)?\b|\bno\s+loss(?:es)?\b(?!\s+of\b)|\b100\s*%\s*(?:win(?:\s*rate)?|accura(?:cy|te)|success)\b|\bnever\s+(?:lost|lose)\b/i;
+const RE_NO_LOSS_LINE = /\b(?:total\s+)?loss(?:es)?\s*[:=]\s*[-−]?\s*0+(?:[.,]0+)?\s*(?:pips?|points?|pts|%|r|usd|\$)?(?![\d.,])|\b0\s+loss(?:es)?\b(?!\s+streak)/i;
+
+/** Does any line of the post claim zero losses? */
+function claimsNoLoss(text) {
+  return text.split(/\r?\n/).some((line) => !line.includes('?') && RE_NO_LOSS_LINE.test(line));
+}
+
 const RE_CLAIM_LOSS = /\b(?:SL|STOP[\s-]*LOSS)\s*(?:hit|reached|triggered)\b|\bstopped\s+out\b/i;
 
 /**
@@ -221,7 +228,8 @@ export function parseTelegramExport(json) {
   const callByMessageId = new Map();
   let claimedWins = 0;
   let claimedLosses = 0;
-  let noLossClaims = 0;
+  /** Posts with a results line that puts the losses at zero. */
+  const noLossClaims = [];
   const claimsByCall = new Map();
   /** Messages that name a side and a price but could not be read as a call. */
   const unparsed = [];
@@ -237,7 +245,7 @@ export function parseTelegramExport(json) {
     const time = m.date_unixtime ? Number(m.date_unixtime) * 1000 : parseTime(m.date);
     const ref = `message ${m.id}`;
 
-    if (RE_NO_LOSS.test(text)) noLossClaims++;
+    if (claimsNoLoss(text)) noLossClaims.push({ ref, time });
     const win = RE_CLAIM_WIN.test(text);
     const loss = RE_CLAIM_LOSS.test(text);
     if (win || loss) {

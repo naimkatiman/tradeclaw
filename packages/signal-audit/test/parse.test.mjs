@@ -216,21 +216,34 @@ test('parseSignalText: ladder-of-targets gold format seen on public channels', (
   }
 });
 
-test('posts that claim a record with no losses are counted', () => {
-  const texts = [
+test('posts that list zero losses are counted, and nothing that merely mentions losses', () => {
+  const claims = [
     'GOLD FREE CHANNEL PERFORMANCE:\nXAUUSD BUY: +33 pips\nTotal Gain: +223 PIPS\nTotal loss: -0 PIPS',
+    'Loss: 0 | Win: 15',
     '0 losses this week, again!',
-    'Our VIP has a 100% win rate in December',
-    'No loss this month 🔥',
-    // Not claims:
+  ];
+  const not = [
     'Total loss: -45 PIPS',
-    'No loss of focus, back tomorrow',
+    'How to never lose again? Join our webinar',
+    'Nobody has a 100% win rate. Be careful of scammers',
+    'Move SL to entry, no loss trade now (break even)',
+    'There is no loss in learning',
+    'I never lose hope in this market',
+    'Zero loss tolerance policy for our risk team',
+    '0 loss streak broken today, 1 SL hit',
+    'Total loss: 0? Not possible, every trader loses',
+    'SL: 0 TP: 0 (levels coming)',
     'XAUUSD BUY 3602.49 SL 3592.49 TP 3622.49',
   ];
+  const texts = [...claims, ...not];
   const messages = texts.map((text, i) => ({ id: i + 1, type: 'message', date_unixtime: String(1798000000 + i * 3600), text }));
   const { channel } = parseTelegramExport({ name: 't', messages });
-  assert.equal(channel.noLossClaims, 4);
-  const audit = { scorecard: { calls: 0, late: {}, posted: { losses: 5 }, follower: {} } };
-  assert.ok(redFlags(audit, channel).some((f) => f.startsWith('4 posts claim a record with no losses') && f.endsWith('against 5 measured losses')));
-  assert.ok(!redFlags({ scorecard: { calls: 0, late: {}, posted: { losses: 0 }, follower: {} } }, channel).some((f) => /no losses/.test(f)));
+  assert.deepEqual(channel.noLossClaims.map((c) => c.ref), ['message 1', 'message 2', 'message 3']);
+  const t0 = 1798000000 * 1000;
+  const audit = { period: { from: t0, to: t0 + 86_400_000 }, scorecard: { calls: 0, late: {}, posted: { losses: 5 }, follower: {} } };
+  assert.ok(redFlags(audit, channel).some((f) => f.startsWith('3 posts (message 1, message 2, message 3) list zero losses') && f.endsWith('include 5 losses')));
+  // No measured losses, or claims from another time: no flag.
+  assert.ok(!redFlags({ ...audit, scorecard: { ...audit.scorecard, posted: { losses: 0 } } }, channel).some((f) => /zero losses/.test(f)));
+  const later = { ...audit, period: { from: t0 + 60 * 86_400_000, to: t0 + 61 * 86_400_000 } };
+  assert.ok(!redFlags(later, channel).some((f) => /zero losses/.test(f)));
 });
