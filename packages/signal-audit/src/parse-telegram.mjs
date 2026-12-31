@@ -289,7 +289,8 @@ export function parseTelegramExport(json) {
     skipped,
     channel: {
       name: typeof data.name === 'string' ? data.name : null,
-      source: data.source === 'web' ? 'web' : 'export',
+      source: data.source === 'web' || data.source === 'html-export' ? data.source : 'export',
+      editsMarked: data.editsMarked !== false,
       messages: messages.filter((m) => !m.placeholder).length,
       firstId: ids[0] ?? null,
       lastId: ids[ids.length - 1] ?? null,

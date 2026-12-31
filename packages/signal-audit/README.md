@@ -33,7 +33,8 @@ Node 18.17 or newer. From a clone of this repo:
 
 ```bash
 node packages/signal-audit/bin/audit.mjs --demo
-node packages/signal-audit/bin/audit.mjs result.json        # Telegram export
+node packages/signal-audit/bin/audit.mjs result.json        # Telegram export (JSON)
+node packages/signal-audit/bin/audit.mjs ChatExport/        # Telegram export (HTML, every page)
 node packages/signal-audit/bin/audit.mjs calls.csv          # your own list
 node packages/signal-audit/bin/audit.mjs t.me/channelname   # a public channel, no export
 ```
@@ -60,7 +61,10 @@ The first run keeps every call as it is now in `tradeclaw-audit/watch.json`. Eac
 
 ### Get a Telegram export
 
-Telegram Desktop → open the channel → ⋮ → **Export chat history** → untick photos and videos → **Format: Machine-readable JSON** → Export. Point the audit at the `result.json` it saves.
+Telegram Desktop → open the channel → ⋮ → **Export chat history** → untick photos and videos → Export. Point the audit at what it saves:
+
+- **Machine-readable JSON** (`result.json`): the best choice, because it marks edited posts.
+- **HTML**, Telegram's default (`messages.html`, then `messages2.html` and on, 1000 posts each): give the folder or any one page, and every page is read. HTML does not mark edits, so the report says edits were not checked. Older exports leave the time zone out of post times; pass `--tz +08:00` (the exporting computer's zone) for those.
 
 The parser reads the formats channels actually use:
 

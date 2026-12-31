@@ -33,6 +33,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * @typedef {{ title?: string, channel?: ChannelInfo, skipped?: Array<{ ref: string, reason: string }>, demo?: boolean, files?: string[] }} RenderMeta
  */
 
+/** An HTML export cannot show edits, so say so rather than let "no edits" pass for a clean record. */
+export const EDITS_UNMARKED = "This was Telegram's HTML export, which does not mark edited posts, so edits are not checked. Export the chat as JSON to see which calls were edited after posting.";
+
 /**
  * Red flags, most damaging first.
  * @param {any} audit
@@ -119,6 +122,10 @@ export function renderText(audit, { title = 'Signal audit', channel = {}, skippe
   }
   L.push('');
   L.push(verdict(audit));
+  if (channel.editsMarked === false) {
+    L.push('');
+    L.push(EDITS_UNMARKED);
+  }
   if (channel.unparsed) {
     L.push('');
     L.push(`${channel.unparsed} message(s) mention BUY/SELL and a number but were not read as calls. See them with --show-unparsed.`);
@@ -231,7 +238,7 @@ ${demo ? '<p class="demo">Synthetic demo: invented calls on generated prices. It
 <p class="mut small">${audit.options.manage === 'ladder' ? 'Managed as a ladder: split across all targets, stop to entry after the first. ' : ''}"As posted" fills every call at its stated entry at the moment it was posted: the result the channel implies. "As a follower" fills at the market price ${audit.options.fillDelaySec}s after the post, the price you could actually get. R is the result divided by the distance from entry to stop.</p>
 ${curveSvg([{ points: s.posted.curve, cls: 'p' }, { points: s.follower.curve, cls: 'f' }])}
 <p class="mut small">Dashed: as posted. Solid: as a follower. Calls are taken in order, one at a time; overlapping trades and leverage are not modelled.</p>
-${flags.length ? `<h2>Red flags</h2><ul>${flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+${flags.length ? `<h2>Red flags</h2><ul>${flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${channel.editsMarked === false ? `<p class="small mut">${esc(EDITS_UNMARKED)}</p>` : ''}
 <h2>By market</h2><table><tr><th>Market</th><th>Calls</th><th>Wins / losses (follower)</th><th>Avg after costs</th></tr>${sym}</table>
 <h2>Every call</h2><div class="scroll"><table><tr><th>Posted (UTC)</th><th>Market</th><th>Side</th><th>Entry</th><th>Stop</th><th>Targets</th><th>As posted</th><th>As follower</th><th>Notes</th></tr>
 ${rows}</table></div>

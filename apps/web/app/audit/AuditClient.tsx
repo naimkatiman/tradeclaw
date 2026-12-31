@@ -6,16 +6,20 @@ import {
   channelFromInput,
   demoCandles,
   describeLevels,
+  EDITS_UNMARKED,
+  isTelegramHtmlExport,
   newLedger,
   demoTelegramExport,
   parseCallsCsv,
   parseTelegramExport,
+  parseTelegramHtmlExport,
   readLedger,
   readPublicChannel,
   redFlags,
   renderBadge,
   renderHtml,
   runAuditCore,
+  sortExportPages,
   updateLedger,
   verdict,
 } from 'tradeclaw-signal-audit/browser';
@@ -277,16 +281,45 @@ export default function AuditClient() {
   );
 
   const onFile = useCallback(
-    async (file: File) => {
+    async (files: File[]) => {
       clearReport();
       setStage('parsing');
       try {
-        if (file.size > 60 * 1024 * 1024) throw new Error('File is over 60 MB. Export without photos and videos.');
-        const text = await file.text();
+        const total = files.reduce((n, f) => n + f.size, 0);
+        if (total > 60 * 1024 * 1024) throw new Error('That is over 60 MB. Export without photos and videos.');
+        const offset = Math.round(Number(tz) * 60) || 0;
+        // Telegram Desktop exports HTML unless told otherwise, in pages of 1000 posts
+        // (messages.html, messages2.html, ...), so every page chosen is read together.
+        // An "HTML and JSON" export holds both; the JSON marks edits, so it wins.
+        const jsonFile = files.find((f) => /^result\.json$/i.test(f.name)) ?? files.find((f) => /\.json$/i.test(f.name));
+        const pages = jsonFile ? [] : files.filter((f) => /\.html?$/i.test(f.name));
+        const file = pages.length ? null : (jsonFile ?? files[0]);
+        const text = file ? await file.text() : '';
         let p: Parsed;
         let read: ReadForWatch | null = null;
-        if (/\.json$/i.test(file.name) || text.trimStart().startsWith('{')) {
-          const json = JSON.parse(text);
+        if (pages.length) {
+          const byName = new Map(pages.map((f) => [f.name, f]));
+          const texts = await Promise.all(sortExportPages([...byName.keys()]).map((n) => byName.get(n)!.text()));
+          if (!texts.some((t) => isTelegramHtmlExport(t))) {
+            throw new Error('That HTML file is not a Telegram Desktop export. Choose the messages.html files it saves, or its result.json.');
+          }
+          const data = parseTelegramHtmlExport(texts, { tzOffsetMinutes: offset });
+          if (data.missingPages) {
+            const all = data.pages + data.missingPages;
+            throw new Error(`This export has ${all} pages and ${data.pages} ${data.pages === 1 ? 'was' : 'were'} chosen. Choose every messages.html file (messages2.html and on) at once, or the missing pages would read as deleted posts.`);
+          }
+          p = parseTelegramExport(data) as Parsed;
+          const channelName = typeof p.channel?.name === 'string' ? p.channel.name : '';
+          if (channelName) {
+            read = { key: `export:${channelName}`, name: channelName, calls: p.calls, ids: data.messages.map((m) => m.id), coveredFrom: 0 };
+          }
+        } else if (file && (/\.json$/i.test(file.name) || text.trimStart().startsWith('{'))) {
+          let json;
+          try {
+            json = JSON.parse(text);
+          } catch {
+            throw new Error(`${file.name} is not complete JSON. If the export stopped part way, export it again.`);
+          }
           p = parseTelegramExport(json) as Parsed;
           const channelName = typeof p.channel?.name === 'string' ? p.channel.name : '';
           if (channelName && Array.isArray(json.messages)) {
@@ -295,10 +328,9 @@ export default function AuditClient() {
             read = { key: `export:${channelName}`, name: channelName, calls: p.calls, ids, coveredFrom: 0 };
           }
         } else {
-          const offset = Math.round(Number(tz) * 60) || 0;
           p = { ...parseCallsCsv(text, { tzOffsetMinutes: offset }), channel: {} } as Parsed;
         }
-        const name = typeof p.channel?.name === 'string' && p.channel.name ? p.channel.name : file.name;
+        const name = typeof p.channel?.name === 'string' && p.channel.name ? p.channel.name : (file ?? files[0]).name;
         setWaiting(false);
         const watched = read ? applyWatch(read, p) : { p, watch: null };
         setReadForWatch(read);
@@ -545,6 +577,7 @@ export default function AuditClient() {
               </ul>
             </>
           )}
+          {meta.channel.editsMarked === false && <p className="mt-4 max-w-[75ch] text-sm text-[var(--text-secondary)]">{EDITS_UNMARKED}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
             <button type="button" onClick={() => download('report.html', html, 'text/html')} className="premium-button-primary">
               Download full report
@@ -581,8 +614,8 @@ export default function AuditClient() {
         onDrop={(e) => {
           e.preventDefault();
           setDrag(false);
-          const f = e.dataTransfer.files?.[0];
-          if (f) void onFile(f);
+          const fs = Array.from(e.dataTransfer.files ?? []);
+          if (fs.length) void onFile(fs);
         }}
         className={`lab-plate p-5 transition-colors sm:p-8 ${drag ? '!border-[var(--brand)]' : ''}`}
       >
@@ -623,7 +656,7 @@ export default function AuditClient() {
             onClick={() => fileRef.current?.click()}
             className="premium-button-secondary"
           >
-            Choose result.json or a CSV
+            Choose an export or a CSV
           </button>
           <button
             type="button"
@@ -637,11 +670,12 @@ export default function AuditClient() {
           <input
             ref={fileRef}
             type="file"
-            accept=".json,.csv,.txt,application/json,text/csv"
+            accept=".json,.html,.htm,.csv,.txt,application/json,text/html,text/csv"
+            multiple
             className="hidden"
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void onFile(f);
+              const fs = Array.from(e.target.files ?? []);
+              if (fs.length) void onFile(fs);
               e.target.value = '';
             }}
           />
@@ -655,8 +689,8 @@ export default function AuditClient() {
           <ol className="mt-1 list-decimal space-y-1 ps-5">
             <li>Open the channel in Telegram Desktop (the phone app can&apos;t export).</li>
             <li>Menu (⋮) → Export chat history.</li>
-            <li>Untick photos and videos, set Format to Machine-readable JSON, and export.</li>
-            <li>Choose the result.json it saves.</li>
+            <li>Untick photos and videos and export. Machine-readable JSON also shows which calls were edited.</li>
+            <li>Choose the result.json it saves, or every messages.html file (messages2.html and on) for an HTML export.</li>
           </ol>
           <p className="mt-3">
             A CSV needs columns time, symbol, side, and any of entry, sl, tp, tp2. Times without an offset are read in the
