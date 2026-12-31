@@ -246,6 +246,7 @@ test('posts that list zero losses are counted, and nothing that merely mentions 
   assert.ok(!redFlags({ ...audit, scorecard: { ...audit.scorecard, posted: { losses: 0 } } }, channel).some((f) => /zero losses/.test(f)));
   const later = { ...audit, period: { from: t0 + 60 * 86_400_000, to: t0 + 61 * 86_400_000 } };
   assert.ok(!redFlags(later, channel).some((f) => /zero losses/.test(f)));
+});
 
 test('formats from a real public gold channel: calls, result updates and weekly recaps', () => {
   // Posts as seen on a public channel page on 30 Dec 2026, links and promo text trimmed.
