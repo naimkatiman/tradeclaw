@@ -117,6 +117,22 @@ export function scorecard(rows, opts = {}) {
     }
   }
 
+  // Calls with no stop are left out of every average, so show what they risked instead:
+  // the furthest one went against a follower, against the stop distance the channel
+  // usually sets.
+  const noStopRows = rows.filter((r) => r.call.sl == null && SCORED.has(r.result.follower.status) && Number.isFinite(r.result.follower.maxAdversePct));
+  const stopPcts = rows.map((r) => r.result.follower.riskPct).filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
+  const worstNoStop = noStopRows.reduce((w, r) => (w == null || r.result.follower.maxAdversePct < w.result.follower.maxAdversePct ? r : w), null);
+  const noStop = noStopRows.length
+    ? {
+        calls: noStopRows.length,
+        worstPct: -worstNoStop.result.follower.maxAdversePct,
+        worstSymbol: worstNoStop.call.market.symbol,
+        worstTime: worstNoStop.call.time,
+        medianStopPct: stopPcts.length ? stopPcts[Math.floor(stopPcts.length / 2)] : null,
+      }
+    : null;
+
   const claimed = rows.filter((r) => r.call.claim);
   const claimCheck = claimed.length
     ? {
@@ -135,6 +151,7 @@ export function scorecard(rows, opts = {}) {
     withStopPct: calls ? withStop / calls : 0,
     withTargetPct: calls ? withTarget / calls : 0,
     edited,
+    noStop,
     posted: summarise('posted'),
     follower: summarise('follower'),
     late: { measured: lates.length, medianR: median, over025R: lateOver, over025Pct: lates.length ? lateOver / lates.length : null },

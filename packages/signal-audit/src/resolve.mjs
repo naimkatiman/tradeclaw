@@ -160,6 +160,7 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar, closeOnly = fals
   let stop = sl;
   let pnlFrac = 0; // sum of weight * signed move / entry
   let worst = 0;
+  let worstPct = 0; // worst move against the trade, as a share of the entry, stop or no stop
   let exitTime = null;
   let closedBy = null;
   let status = 'timeout';
@@ -187,6 +188,7 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar, closeOnly = fals
     let targetsHere = 0;
     while (next + targetsHere < tps.length && (favourable - tps[next + targetsHere]) * dir >= 0) targetsHere++;
     if (sl != null) worst = Math.min(worst, ((adverse - entryPrice) * dir) / Math.abs(entryPrice - sl));
+    worstPct = Math.min(worstPct, ((adverse - entryPrice) * dir) / entryPrice);
 
     if (hitStop) {
       // Stop and a target inside one bar: order unknown, stop assumed first.
@@ -243,6 +245,7 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar, closeOnly = fals
     netR: grossR != null && costR != null ? grossR - costR : null,
     ambiguous,
     maxAdverseR: sl != null ? Math.max(worst, -1) : null,
+    maxAdversePct: worstPct * 100,
     targetsHit: next,
   };
 }
