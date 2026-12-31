@@ -40,6 +40,7 @@ import { roundTripCostPct } from './costs.mjs';
  * @property {number | null} netR
  * @property {boolean} ambiguous
  * @property {number | null} maxAdverseR  worst excursion before exit, in R
+ * @property {number | null} [maxAdversePct]  worst move against the trade before exit, % of entry
  */
 
 const DAY = 86_400_000;
@@ -97,7 +98,7 @@ export function resolveCall(call, candles, opts = {}) {
 }
 
 function noData() {
-  return { status: 'no-data', entryPrice: null, entryTime: null, exitPrice: null, exitTime: null, pnlPct: null, riskPct: null, grossR: null, costR: null, netR: null, ambiguous: false, maxAdverseR: null };
+  return { status: 'no-data', entryPrice: null, entryTime: null, exitPrice: null, exitTime: null, pnlPct: null, riskPct: null, grossR: null, costR: null, netR: null, ambiguous: false, maxAdverseR: null, maxAdversePct: null };
 }
 
 /** Wait for price to trade through a pending entry, then walk from there. */
@@ -117,7 +118,8 @@ function fillPending(ctx, fromIdx, fromTime) {
       const px = fillsOnDrop ? Math.min(entry, k.o) : Math.max(entry, k.o);
       // A limit filled inside the candle: price came from the target's side, so the high (or low)
       // may be from before the fill.
-      return walk(ctx, i, px, Math.max(k.t, fromTime), true, call.orderType === 'limit' && px !== k.o);
+      // A stop order filled inside the candle: the low (or high) may be from before the fill.
+      return walk(ctx, i, px, Math.max(k.t, fromTime), true, call.orderType === 'limit' && px !== k.o, call.orderType === 'stop' && px !== k.o);
     }
   }
   return { ...noData(), status: 'not-filled', closedBy: checked };
@@ -128,6 +130,8 @@ function fillPending(ctx, fromIdx, fromTime) {
  * `includeEntryBar`: whether the entry bar's own range can hit SL/TP.
  * `closeOnly`: in the entry bar, count a target only if the bar also closes
  * beyond it. The close is the one price that surely came after the fill.
+ * `closeOnlyAdverse`: in the entry bar, judge the stop and the worst move by
+ * the close only, for a stop order that filled inside the bar.
  *
  * Management:
  *   - "tp1" (default): the whole position exits at the stop or the first
@@ -137,7 +141,7 @@ function fillPending(ctx, fromIdx, fromTime) {
  *     This is how ladder calls ("TP 4193 / 4196 / 4199 ...") are meant to
  *     be traded.
  */
-function walk(ctx, idx, entryPrice, entryTime, includeEntryBar, closeOnly = false) {
+function walk(ctx, idx, entryPrice, entryTime, includeEntryBar, closeOnly = false, closeOnlyAdverse = false) {
   const { call, candles, maxHoldMs, costPct, manage } = ctx;
   const dir = call.side === 'BUY' ? 1 : -1;
   const sl = call.sl;
@@ -182,19 +186,23 @@ function walk(ctx, idx, entryPrice, entryTime, includeEntryBar, closeOnly = fals
       // after the post inside it, so it is skipped for the posted fill.
       continue;
     }
-    const adverse = dir === 1 ? k.l : k.h;
+    const adverse = closeOnlyAdverse && i === idx ? k.c : dir === 1 ? k.l : k.h;
     const favourable = closeOnly && i === idx ? k.c : dir === 1 ? k.h : k.l;
     const hitStop = stop != null && (adverse - stop) * dir <= 0;
     let targetsHere = 0;
     while (next + targetsHere < tps.length && (favourable - tps[next + targetsHere]) * dir >= 0) targetsHere++;
-    if (sl != null) worst = Math.min(worst, ((adverse - entryPrice) * dir) / Math.abs(entryPrice - sl));
-    worstPct = Math.min(worstPct, ((adverse - entryPrice) * dir) / entryPrice);
+    // Gap through the stop: filled at the open, which is worse.
+    const stopPx = hitStop ? ((k.o - stop) * dir < 0 ? k.o : stop) : null;
+    // The worst move counts only up to the exit: a stop moved to entry closes the trade there,
+    // whatever the rest of that bar did.
+    const worstPx = hitStop ? stopPx : adverse;
+    if (sl != null) worst = Math.min(worst, ((worstPx - entryPrice) * dir) / Math.abs(entryPrice - sl));
+    worstPct = Math.min(worstPct, ((worstPx - entryPrice) * dir) / entryPrice);
 
     if (hitStop) {
       // Stop and a target inside one bar: order unknown, stop assumed first.
       if (targetsHere) ambiguous = true;
-      // Gap through the stop: filled at the open, which is worse.
-      close(open, (k.o - stop) * dir < 0 ? k.o : stop);
+      close(open, stopPx);
       status = next > 0 ? 'win' : 'loss';
       exitTime = k.t;
       closedBy = k.t + k.d;

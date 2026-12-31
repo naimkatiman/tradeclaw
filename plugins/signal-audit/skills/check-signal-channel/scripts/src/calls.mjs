@@ -116,9 +116,11 @@ export function countRepeatsOnce(calls) {
 function mergeRepeat(first, again) {
   const claims = [first.claim, again.claim].filter((x) => x != null);
   const claim = claims.length === 0 ? (first.claim ?? null) : claims.every((x) => x === claims[0]) ? claims[0] : 'mixed';
+  const times = [first.claimTime, again.claimTime].filter((x) => x != null);
   return {
     ...first,
     claim,
+    claimTime: times.length ? Math.max(...times) : null,
     source: { ...first.source, edited: Boolean(first.source?.edited || again.source?.edited) },
     warnings: [...new Set([...first.warnings, ...again.warnings])],
   };

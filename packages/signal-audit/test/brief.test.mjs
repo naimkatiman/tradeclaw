@@ -42,9 +42,9 @@ test('--brief gives the short answer as JSON, under 4 KB, marked synthetic for t
   assert.equal(b.follower.risk_per_call_pct, 1);
   assert.ok(b.warnings.some((w) => /27 of 153 calls had no stop loss/.test(w)));
   // What the stopless calls risked, and what the channel's own result replies left out.
-  assert.ok(b.red_flags.some((f) => /^18% of calls had no stop loss; the furthest one went 6\.8% against a follower \(XAUUSD, 2026-03-13\), 18\.9 times the channel's usual stop distance$/.test(f)));
-  assert.ok(b.red_flags.includes('7 "target hit" replies were posted on calls that, as posted, hit the stop first'));
-  assert.ok(b.red_flags.includes('28 losing calls (as posted) got no result reply, while 81 calls did'));
+  assert.ok(b.red_flags.some((f) => /^18% of calls had no stop loss; the furthest one went 6\.8% against a follower while open \(XAUUSD, 2026-03-13\), 25\.1 times the channel's usual stop distance$/.test(f)));
+  assert.ok(b.red_flags.includes('7 calls got a "target hit" reply after, as posted, they had already hit the stop'));
+  assert.ok(b.red_flags.includes('28 of 45 losing calls (as posted) got no result reply or note, against 43 of 106 winning calls'));
   assert.deepEqual(b.costs, { round_trip_pct_by_asset: { metals: 0.01 } });
   assert.ok(!('rows' in b) && !('curve' in b.follower));
 });

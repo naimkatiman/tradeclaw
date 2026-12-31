@@ -61,8 +61,8 @@ export function redFlags(audit, channel = {}) {
   if (s.calls && s.withStopPct < 0.95) {
     const n = s.noStop;
     const times = n?.medianStopPct ? n.worstPct / n.medianStopPct : null;
-    const worst = n && n.worstPct > 0
-      ? `; the furthest one went ${n.worstPct.toFixed(n.worstPct < 1 ? 2 : 1)}% against a follower (${n.worstSymbol}, ${day(n.worstTime)})${times != null && times >= 1.5 ? `, ${times.toFixed(1)} times the channel's usual stop distance` : ''}`
+    const worst = n && n.worstPct >= 0.01
+      ? `; the furthest one went ${n.worstPct.toFixed(n.worstPct < 1 ? 2 : 1)}% against a follower while open (${n.worstSymbol}, ${day(n.worstTime)})${times != null && times >= 1.5 ? `, ${times.toFixed(1)} times the channel's usual stop distance` : ''}`
       : '';
     flags.push(`${pct(1 - s.withStopPct)} of calls had no stop loss${worst}`);
   }
@@ -96,10 +96,16 @@ export function redFlags(audit, channel = {}) {
   // calls, because one that posts results without replying would make every loss look unmentioned.
   const cc = s.claimCheck;
   if (cc && cc.claimedWinButLost) {
-    flags.push(`${cc.claimedWinButLost} "target hit" repl${cc.claimedWinButLost === 1 ? 'y was' : 'ies were'} posted on calls that, as posted, hit the stop first`);
+    const n = cc.claimedWinButLost;
+    flags.push(`${n} call${n === 1 ? '' : 's'} got a "target hit" reply after, as posted, ${n === 1 ? 'it' : 'they'} had already hit the stop`);
   }
-  if (cc && cc.calls >= 5 && s.unacknowledgedLosses) {
-    flags.push(`${s.unacknowledgedLosses} losing call${s.unacknowledgedLosses === 1 ? '' : 's'} (as posted) got no result reply, while ${cc.calls} call${cc.calls === 1 ? '' : 's'} did`);
+  const rn = s.resultNotes;
+  if (cc && cc.calls >= 5 && rn && rn.losses >= 5 && rn.wins >= 5) {
+    const lossShare = rn.lossesSilent / rn.losses;
+    const winShare = rn.winsSilent / rn.wins;
+    if (lossShare - winShare >= 0.15) {
+      flags.push(`${rn.lossesSilent} of ${rn.losses} losing calls (as posted) got no result reply or note, against ${rn.winsSilent} of ${rn.wins} winning calls`);
+    }
   }
   const gap = (s.posted.avgNetR ?? 0) - (s.follower.avgNetR ?? 0);
   if (s.posted.withR && s.follower.withR && gap > 0.1) flags.push(`as posted the calls look ${r2(gap)} per call better than a follower could get`);

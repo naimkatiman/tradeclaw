@@ -16,13 +16,13 @@ TradeClaw signal audit: Demo Gold Signals (synthetic)
   Scored calls                       126             124
 
 Red flags
-  - 18% of calls had no stop loss; the furthest one went 6.8% against a follower (XAUUSD, 2026-03-13), 18.9 times the channel's usual stop distance
+  - 18% of calls had no stop loss; the furthest one went 6.8% against a follower while open (XAUUSD, 2026-03-13), 25.1 times the channel's usual stop distance
   - a follower's entry was more than 0.25R worse than the posted entry on 61% of calls (median +0.35R)
   - 12 calls were edited after posting (Telegram keeps only the edited text)
   - 19 message ids are missing from the export, which usually means deleted posts; if 10 were calls, as often as in the rest of the channel, and all lost, a follower's average would be −0.07R per call
   - the channel posted 64 "target hit" updates and 17 "stop hit" updates, against 45 measured losses
-  - 7 "target hit" replies were posted on calls that, as posted, hit the stop first
-  - 28 losing calls (as posted) got no result reply, while 81 calls did
+  - 7 calls got a "target hit" reply after, as posted, they had already hit the stop
+  - 28 of 45 losing calls (as posted) got no result reply or note, against 43 of 106 winning calls
   - as posted the calls look +0.37R per call better than a follower could get
 
 Following these calls roughly broke even after costs (0.00R per call), over 124 scored calls (win rate 64%).

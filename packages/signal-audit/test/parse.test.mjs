@@ -162,6 +162,22 @@ test('Telegram export: edits, missing ids, claims linked by reply', () => {
   assert.equal(channel.name, 'Test Channel');
 });
 
+test('Telegram export: several result replies read as mixed, the latest time is kept, and a result in the call itself counts', () => {
+  const json = {
+    messages: [
+      { id: 10, type: 'message', date_unixtime: '1773151500', text: 'XAUUSD BUY @ 2345 SL 2338 TP 2350' },
+      { id: 11, type: 'message', date_unixtime: '1773155100', text: 'TP1 hit ✅', reply_to_message_id: 10 },
+      { id: 12, type: 'message', date_unixtime: '1773156100', text: 'SL hit', reply_to_message_id: 10 },
+      { id: 13, type: 'message', date_unixtime: '1773158700', edited_unixtime: '1773162300', text: 'EURUSD SELL 1.0900 SL 1.0930 TP 1.0850 ✅ TP hit' },
+    ],
+  };
+  const { calls } = parseTelegramExport(json);
+  assert.equal(calls[0].claim, 'mixed');
+  assert.equal(calls[0].claimTime, 1773156100000);
+  assert.equal(calls[1].claim, 'win');
+  assert.equal(calls[1].claimTime, null);
+});
+
 test('Telegram export: rejects non-export JSON', () => {
   const { calls, skipped } = parseTelegramExport({ hello: 'world' });
   assert.equal(calls.length, 0);
