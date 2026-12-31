@@ -29,6 +29,8 @@ test('two pages become one export: ids, times with their zone, text, replies, fo
   assert.equal(data.source, 'html-export');
   assert.equal(data.editsMarked, false);
   assert.equal(data.timesWithoutZone, 0);
+  assert.equal(data.pages, 2);
+  assert.equal(data.missingPages, 0);
   // Date separators (negative ids) are dropped; the channel-created notice stays a service message.
   assert.deepEqual(data.messages.map((m) => m.id), [1, 2, 3, 5, 6, 7]);
   assert.equal(data.messages[0].type, 'service');
@@ -54,6 +56,14 @@ test('an HTML export audits like the JSON one: calls, claims, deleted posts, and
   assert.equal(parsed.channel.missingIds, 1, 'message 4 is gone');
   assert.equal(parsed.channel.editsMarked, false);
   assert.equal(parseTelegramExport({ name: 'x', messages: [] }).channel.editsMarked, true);
+});
+
+test('a page left out is counted, so its ids never read as deleted posts', () => {
+  assert.equal(parseTelegramHtmlExport([page1]).missingPages, 1);
+  assert.equal(parseTelegramHtmlExport([page2]).missingPages, 0, 'the last page alone links only backwards');
+  const three = page2.replace('href="messages.html">', 'href="messages.html">').replace('    </div>\n   </div>\n  </div>\n </body>', '     <a class="pagination block_link" href="messages3.html">Next messages</a>\n    </div>\n   </div>\n  </div>\n </body>');
+  assert.equal(parseTelegramHtmlExport([page1, three]).missingPages, 1);
+  assert.equal(parseTelegramHtmlExport(page1.replace('UTC+08:00', 'UTC+8')).messages[1].date_unixtime, String(Date.parse('2026-01-05T02:00:00Z') / 1000));
 });
 
 test('old exports without a time zone are read in the zone given', () => {
@@ -87,6 +97,8 @@ test('the command line reads a folder, or messages.html with its sibling pages, 
     const r = run(arg);
     assert.equal(r.code, 0, `${arg}: ${r.out}`);
   }
+  cpSync(join(dir, 'messages.html'), join(work, 'Half', 'messages.html'), { recursive: true });
+  assert.match(run('Half').out, /1 page is missing from this export \(read 1, it links to 2\)/);
   const missing = run('nope/result.json');
   assert.notEqual(missing.code, 0);
   assert.match(missing.out, /No file or folder at nope\/result\.json\. Give a Telegram Desktop export/);

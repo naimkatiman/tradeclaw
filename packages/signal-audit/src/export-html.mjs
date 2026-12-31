@@ -15,7 +15,7 @@
  */
 import { htmlToText, innerOf } from './html.mjs';
 
-const RE_DATE = /^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*UTC\s*([+-])(\d{1,2}):?(\d{2}))?/;
+const RE_DATE = /^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*UTC\s*([+-])(\d{1,2})(?::?(\d{2}))?)?/;
 
 /** "05.01.2026 10:00:00 UTC+08:00" -> ms. Without a zone, the time is read in tzOffsetMinutes. */
 function exportTime(title, tzOffsetMinutes) {
@@ -23,7 +23,7 @@ function exportTime(title, tzOffsetMinutes) {
   if (!m) return { ms: null, zone: false };
   const [, d, mo, y, h, mi, s = '0', sign, zh, zm] = m;
   let ms = Date.UTC(+y, +mo - 1, +d, +h, +mi, +s);
-  if (sign) ms -= (sign === '-' ? -1 : 1) * (Number(zh) * 60 + Number(zm)) * 60_000;
+  if (sign) ms -= (sign === '-' ? -1 : 1) * (Number(zh) * 60 + Number(zm ?? 0)) * 60_000;
   else ms -= tzOffsetMinutes * 60_000;
   return { ms, zone: Boolean(sign) };
 }
@@ -37,13 +37,16 @@ export function isTelegramHtmlExport(text) {
 /**
  * @param {string | string[]} pages  the HTML of messages.html, messages2.html, ... in any order
  * @param {{ tzOffsetMinutes?: number }} [options]
- * @returns {{ name: string | null, source: 'html-export', messages: any[], timesWithoutZone: number, editsMarked: false }}
+ * Each page links to the pages before and after it, so a page left out shows up
+ * as `missingPages`: an id gap across it would read as a thousand deleted posts.
+ * @returns {{ name: string | null, source: 'html-export', messages: any[], timesWithoutZone: number, editsMarked: false, pages: number, missingPages: number }}
  */
 export function parseTelegramHtmlExport(pages, { tzOffsetMinutes = 0 } = {}) {
   const list = Array.isArray(pages) ? pages : [pages];
   const byId = new Map();
   let name = null;
   let timesWithoutZone = 0;
+  let lastLinked = 0;
   for (const raw of list) {
     const page = String(raw ?? '');
     if (name == null) {
@@ -51,6 +54,7 @@ export function parseTelegramHtmlExport(pages, { tzOffsetMinutes = 0 } = {}) {
       const bold = header == null ? null : innerOf(header, 'text bold');
       if (bold != null) name = htmlToText(bold) || null;
     }
+    for (const a of page.matchAll(/<a class="pagination[^"]*"[^>]*href="messages(\d*)\.html?"/gi)) lastLinked = Math.max(lastLinked, Number(a[1] || 1));
     const starts = [...page.matchAll(/<div class="message ([^"]*)"[^>]*\bid="message(-?\d+)"[^>]*>/gi)];
     for (let i = 0; i < starts.length; i++) {
       const start = starts[i];
@@ -81,7 +85,7 @@ export function parseTelegramHtmlExport(pages, { tzOffsetMinutes = 0 } = {}) {
     }
   }
   const messages = [...byId.values()].sort((a, b) => a.id - b.id);
-  return { name, source: 'html-export', messages, timesWithoutZone, editsMarked: false };
+  return { name, source: 'html-export', messages, timesWithoutZone, editsMarked: false, pages: list.length, missingPages: Math.max(0, lastLinked - list.length) };
 }
 
 /** messages.html, messages2.html, ... messages10.html in page order. */

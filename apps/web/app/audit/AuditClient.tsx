@@ -290,8 +290,10 @@ export default function AuditClient() {
         const offset = Math.round(Number(tz) * 60) || 0;
         // Telegram Desktop exports HTML unless told otherwise, in pages of 1000 posts
         // (messages.html, messages2.html, ...), so every page chosen is read together.
-        const pages = files.filter((f) => /\.html?$/i.test(f.name));
-        const file = pages.length ? null : files[0];
+        // An "HTML and JSON" export holds both; the JSON marks edits, so it wins.
+        const jsonFile = files.find((f) => /^result\.json$/i.test(f.name)) ?? files.find((f) => /\.json$/i.test(f.name));
+        const pages = jsonFile ? [] : files.filter((f) => /\.html?$/i.test(f.name));
+        const file = pages.length ? null : (jsonFile ?? files[0]);
         const text = file ? await file.text() : '';
         let p: Parsed;
         let read: ReadForWatch | null = null;
@@ -302,6 +304,10 @@ export default function AuditClient() {
             throw new Error('That HTML file is not a Telegram Desktop export. Choose the messages.html files it saves, or its result.json.');
           }
           const data = parseTelegramHtmlExport(texts, { tzOffsetMinutes: offset });
+          if (data.missingPages) {
+            const all = data.pages + data.missingPages;
+            throw new Error(`This export has ${all} pages and ${data.pages} ${data.pages === 1 ? 'was' : 'were'} chosen. Choose every messages.html file (messages2.html and on) at once, or the missing pages would read as deleted posts.`);
+          }
           p = parseTelegramExport(data) as Parsed;
           const channelName = typeof p.channel?.name === 'string' ? p.channel.name : '';
           if (channelName) {

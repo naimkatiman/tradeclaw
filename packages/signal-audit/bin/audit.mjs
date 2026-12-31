@@ -84,16 +84,16 @@ const RE_PAGE = /^messages\d*\.html?$/i;
  * Telegram Desktop exports HTML unless told otherwise, split into messages.html,
  * messages2.html, ... so a folder, or any one of those pages, reads all of them.
  */
-async function readInput(arg, tz) {
+async function readInput(arg, tz, tzGiven) {
   const path = resolve(arg);
   const info = await stat(path).catch(() => null);
   if (!info) throw new Error(`No file or folder at ${arg}. Give ${INPUTS}.`);
   if (info.isDirectory()) {
     const names = await readdir(path);
-    if (names.includes('result.json')) return readInput(join(path, 'result.json'), tz);
+    if (names.includes('result.json')) return readInput(join(path, 'result.json'), tz, tzGiven);
     const pages = sortExportPages(names.filter((n) => RE_PAGE.test(n)));
     if (!pages.length) throw new Error(`${arg} has no result.json or messages.html. Give ${INPUTS}.`);
-    return htmlInput(path, pages, basename(path), tz);
+    return htmlInput(path, pages, basename(path), tz, tzGiven);
   }
   const text = await readFile(path, 'utf8');
   if (/\.json$/i.test(path) || text.trimStart().startsWith('{')) {
@@ -109,17 +109,20 @@ async function readInput(arg, tz) {
     if (!isTelegramHtmlExport(text)) throw new Error(`${basename(path)} is not a Telegram Desktop export page. Give ${INPUTS}.`);
     const dir = dirname(path);
     const pages = RE_PAGE.test(basename(path)) ? sortExportPages((await readdir(dir)).filter((n) => RE_PAGE.test(n))) : [basename(path)];
-    return htmlInput(dir, pages, basename(path), tz);
+    return htmlInput(dir, pages, basename(path), tz, tzGiven);
   }
   return { kind: 'csv', text, label: basename(path) };
 }
 
-async function htmlInput(dir, pages, label, tz) {
+async function htmlInput(dir, pages, label, tz, tzGiven) {
   const texts = await Promise.all(pages.map((p) => readFile(join(dir, p), 'utf8')));
   const data = parseTelegramHtmlExport(texts, { tzOffsetMinutes: tz });
+  if (data.missingPages) {
+    throw new Error(`${data.missingPages} page${data.missingPages === 1 ? ' is' : 's are'} missing from this export (read ${pages.length}, it links to ${pages.length + data.missingPages}). Put every messages*.html in one folder, or the gap would read as deleted posts.`);
+  }
   const notes = [];
   if (pages.length > 1) notes.push(`Read ${pages.length} export pages (${pages[0]} to ${pages[pages.length - 1]}).`);
-  if (data.timesWithoutZone && !tz) {
+  if (data.timesWithoutZone && !tzGiven) {
     notes.push('This export gives post times without a time zone, so they are read as UTC. If the computer that exported it is set to another zone, pass it, e.g. --tz +08:00.');
   }
   return { kind: 'telegram', data, label, notes };
@@ -183,7 +186,7 @@ async function main() {
     watchable = { key: `t.me/${name.toLowerCase()}`, ids: data.messages.map((m) => m.id), coveredFrom: data.complete ? 0 : undefined };
     if (!data.complete) console.error(`Read the newest ${parsed.channel.messages} posts of t.me/${name}; older posts are not in this audit.`);
   } else {
-    const input = await readInput(positionals[0], tz);
+    const input = await readInput(positionals[0], tz, values.tz != null);
     if (input.kind === 'telegram') {
       parsed = parseTelegramExport(input.data);
       title = parsed.channel.name || input.label;
