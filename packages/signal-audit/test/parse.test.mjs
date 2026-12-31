@@ -215,3 +215,16 @@ test('parseSignalText: ladder-of-targets gold format seen on public channels', (
     assert.equal(parseSignalText(t), null, t);
   }
 });
+
+test('formats from a real public gold channel: calls, result updates and weekly recaps', () => {
+  // Posts as seen on a public channel page on 30 Dec 2026, links and promo text trimmed.
+  const call = parseSignalText('XAUUSD BUY 3602.49\nSL: 3592.49\nTP: 3622.49\n--Trade by Liam');
+  assert.deepEqual([call.side, call.market, call.entry, call.sl, call.tps], ['BUY', 'XAUUSD', 3602.49, 3592.49, [3622.49]]);
+  for (const t of [
+    // A weekly recap: dates and pips, not a call. It used to read as "XAUUSD BUY 21" with no stop.
+    '🥇GOLD FREE CHANNEL PERFORMANCE:\n➡️21st - 24th December\n\n✅XAUUSD BUY: +33 pips\n✅XAUUSD SELL: +109 pips\n✅XAUUSD BUY: +63 pips\n\nTotal Gain: +223 PIPS\nTotal loss: -0 PIPS\nNet Profit: +223 PIPS\n👑Upgrade to VIP today:',
+    'XAUUSD CLOSE HALF 54+ PIPS PROFIT ✅✅ MOVE SL TO ENTRY',
+    'XAUUSD RUNNING 157+ PIPS PROFIT ✅ SMALL LOT HOLDER CAN FULL CLOSE WITH PROFIT 🔥💯',
+    'GOLD SMASHED FULL TP! 💯💯 +200 PIPS SECURED! 💰💰',
+  ]) assert.equal(parseSignalText(t), null, t);
+});
