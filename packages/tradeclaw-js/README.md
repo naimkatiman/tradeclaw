@@ -2,19 +2,23 @@
 
 JavaScript/TypeScript SDK for [TradeClaw](https://github.com/naimkatiman/tradeclaw) — open-source AI trading signal platform.
 
-[![npm version](https://img.shields.io/npm/v/tradeclaw)](https://www.npmjs.com/package/tradeclaw)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
 ## Install
 
+This package is not on npm yet. Build it from a clone:
+
 ```bash
-npm install tradeclaw-js
+git clone https://github.com/naimkatiman/tradeclaw
+cd tradeclaw/packages/tradeclaw-js && npm install && npm run build
 ```
+
+Then import it by path, or `npm install /path/to/tradeclaw/packages/tradeclaw-js` in your project.
 
 ## Usage
 
 ```typescript
-import { TradeclawClient } from 'tradeclaw-js';
+import { TradeclawClient } from '@naimkatiman/tradeclaw-js';
 
 const client = new TradeclawClient({
   // defaults to https://tradeclaw.win — or point to your self-hosted instance

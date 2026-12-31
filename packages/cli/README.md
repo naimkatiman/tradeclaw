@@ -4,11 +4,7 @@ CLI tool for headless TradeClaw signal fetching. Connects to any TradeClaw insta
 
 ## Installation
 
-```bash
-npm install -g tradeclaw-cli
-```
-
-Or run locally from the monorepo:
+This package is not on npm. Run it from the monorepo:
 
 ```bash
 cd packages/cli
@@ -17,19 +13,21 @@ npm run build
 node dist/index.js --help
 ```
 
+The examples below write `tradeclaw-cli` for `node /path/to/tradeclaw/packages/cli/dist/index.js` (or run `npm link` in `packages/cli`). This is not the `tradeclaw` package on npm, which is a different, smaller CLI: `npx tradeclaw` has no `config`, `backtest` or `watch` commands.
+
 ## Configuration
 
 Before using the CLI, configure your TradeClaw instance URL and API key:
 
 ```bash
 # Set the base URL of your TradeClaw instance
-tradeclaw config set url http://localhost:3000
+tradeclaw-cli config set url http://localhost:3000
 
 # Set your API key for authenticated requests
-tradeclaw config set apikey your-api-key-here
+tradeclaw-cli config set apikey your-api-key-here
 
 # View current configuration
-tradeclaw config get
+tradeclaw-cli config get
 ```
 
 Configuration is stored in `~/.tradeclaw/config.json`.
@@ -40,29 +38,29 @@ Configuration is stored in `~/.tradeclaw/config.json`.
 
 ```bash
 # Fetch all signals
-tradeclaw signals
+tradeclaw-cli signals
 
 # Filter by symbol
-tradeclaw signals --symbol BTCUSDT
+tradeclaw-cli signals --symbol BTCUSDT
 
 # Filter by direction
-tradeclaw signals --filter BUY
+tradeclaw-cli signals --filter BUY
 
 # Output raw JSON
-tradeclaw signals --json
+tradeclaw-cli signals --json
 
 # Combine filters
-tradeclaw signals --symbol BTCUSDT --filter BUY --json
+tradeclaw-cli signals --symbol BTCUSDT --filter BUY --json
 ```
 
 ### Run Backtest
 
 ```bash
 # Backtest EURUSD over the last 30 days
-tradeclaw backtest --symbol EURUSD --days 30
+tradeclaw-cli backtest --symbol EURUSD --days 30
 
 # JSON output
-tradeclaw backtest --symbol EURUSD --days 90 --json
+tradeclaw-cli backtest --symbol EURUSD --days 90 --json
 ```
 
 ### Watch Mode
@@ -71,13 +69,13 @@ Poll signals at a regular interval:
 
 ```bash
 # Watch BTCUSDT every 60 seconds (default)
-tradeclaw watch --symbol BTCUSDT
+tradeclaw-cli watch --symbol BTCUSDT
 
 # Custom interval (every 30 seconds)
-tradeclaw watch --symbol BTCUSDT --interval 30
+tradeclaw-cli watch --symbol BTCUSDT --interval 30
 
 # JSON output for piping to other tools
-tradeclaw watch --symbol BTCUSDT --json
+tradeclaw-cli watch --symbol BTCUSDT --json
 ```
 
 ## Output

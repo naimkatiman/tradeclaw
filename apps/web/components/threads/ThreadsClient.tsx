@@ -131,7 +131,7 @@ const THREADS: Thread[] = [
         text: `2/ The repository includes:\n\n📊 Rule-scored signal candidates\n🤖 Alert integrations\n🎮 Persistent paper trading\n📈 Backtest tools\n📡 RSS/Atom feeds\n🔌 Custom indicator plugins\n\nAvailability still depends on deployment configuration.`,
       },
       {
-        text: `3/ For developers:\n\n\`\`\`bash\n# CLI\nnpx @naimkatiman/tradeclaw signals --pair BTCUSD\n\n# SDK\nnpm install @naimkatiman/tradeclaw-js\n\n# MCP (Claude Desktop)\n{ "command": "npx", "args": ["@naimkatiman/tradeclaw-mcp"] }\n\`\`\`\n\nFull REST API + Swagger docs at /api-docs.`,
+        text: `3/ For developers:\n\n\`\`\`bash\n# CLI\nnpx tradeclaw signals --pair BTCUSD\n\n# SDK and MCP server: in the repo, packages/tradeclaw-js and packages/tradeclaw-mcp\n\`\`\`\n\nFull REST API + Swagger docs at /api-docs.`,
       },
       {
         text: `4/ Start the documented local stack with:\n\n\`\`\`bash\ngit clone ${REPO_URL}\ncd tradeclaw\ndocker compose up\n\`\`\`\n\nThen verify migrations and health, configure providers and integrations, and add production-grade secrets, persistence, TLS, backups and monitoring.`,
