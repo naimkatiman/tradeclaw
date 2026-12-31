@@ -7,6 +7,7 @@ import { resolveCall } from './resolve.mjs';
 import { scorecard } from './score.mjs';
 import { estimateBasis, shiftCandles } from './basis.mjs';
 import { randomEntries } from './random.mjs';
+import { countRepeatsOnce } from './calls.mjs';
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -35,7 +36,8 @@ export async function runAuditCore(calls, opts) {
   const pendingExpiryMs = opts.pendingExpiryMs ?? DAY;
   const fetchCandles = opts.fetchCandles;
 
-  const sorted = [...calls].sort((a, b) => a.time - b.time);
+  // A call posted again within two hours with the same levels is one trade, not several.
+  const { unique: sorted, repeats } = countRepeatsOnce(calls);
 
   // 1. Candles for every call.
   const windows = new Array(sorted.length);
@@ -110,6 +112,7 @@ export async function runAuditCore(calls, opts) {
     scorecard: card,
     rows,
     feedErrors: errors,
+    repeats,
   };
 }
 

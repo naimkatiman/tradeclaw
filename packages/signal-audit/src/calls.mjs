@@ -76,3 +76,50 @@ export function normaliseSide(side) {
   if (['SELL', 'SHORT', 'S', 'JUAL', 'PUT'].includes(t)) return 'SELL';
   return null;
 }
+
+/** A post with the same market, side and levels this soon after a call repeats it. */
+export const REPEAT_WINDOW_MS = 2 * 3_600_000;
+
+/**
+ * Channels often post the same call several times ("again", "entry still valid", a re-post
+ * with a chart). Scoring each copy would count one trade as several, so a call with the same
+ * market, side, order type and levels as one posted at most two hours before it is a repeat,
+ * counted once, from its first post.
+ * @param {Call[]} calls
+ * @returns {{ unique: Call[], repeats: { id: string, of: string }[] }}
+ */
+export function countRepeatsOnce(calls) {
+  const sorted = [...calls].sort((a, b) => a.time - b.time);
+  const firstByKey = new Map();
+  const unique = [];
+  const repeats = [];
+  for (const c of sorted) {
+    const tps = [...c.tps].sort((x, y) => x - y);
+    const key = JSON.stringify([c.market.symbol, c.side, c.orderType, c.entry, c.entryRange, c.sl, tps]);
+    const at = firstByKey.get(key);
+    if (at != null && c.time - unique[at].time <= REPEAT_WINDOW_MS) {
+      repeats.push({ id: c.id, of: unique[at].id });
+      unique[at] = mergeRepeat(unique[at], c);
+      continue;
+    }
+    firstByKey.set(key, unique.length);
+    unique.push(c);
+  }
+  return { unique, repeats };
+}
+
+/**
+ * The first post of a call, carrying what was said about its repeats: channels often reply
+ * "TP hit" to the latest copy, and an edited or since-deleted copy must still show as one.
+ * Returns a copy; the calls passed in are not changed.
+ */
+function mergeRepeat(first, again) {
+  const claims = [first.claim, again.claim].filter((x) => x != null);
+  const claim = claims.length === 0 ? (first.claim ?? null) : claims.every((x) => x === claims[0]) ? claims[0] : 'mixed';
+  return {
+    ...first,
+    claim,
+    source: { ...first.source, edited: Boolean(first.source?.edited || again.source?.edited) },
+    warnings: [...new Set([...first.warnings, ...again.warnings])],
+  };
+}
