@@ -231,6 +231,8 @@ export function parseTelegramExport(json) {
   /** Posts with a results line that puts the losses at zero. */
   const noLossClaims = [];
   const claimsByCall = new Map();
+  /** Result words in the call's own text, usually added by an edit. */
+  const ownClaims = new Map();
   /** Messages that name a side and a price but could not be read as a call. */
   const unparsed = [];
 
@@ -252,7 +254,13 @@ export function parseTelegramExport(json) {
       if (win) claimedWins++;
       if (loss) claimedLosses++;
       const target = m.reply_to_message_id != null ? callByMessageId.get(Number(m.reply_to_message_id)) : null;
-      if (target) claimsByCall.set(target.id, win && !loss ? 'win' : loss && !win ? 'loss' : 'mixed');
+      if (target) {
+        // Several replies to one call ("TP1 hit", later "SL hit") read as mixed. The time kept is
+        // the latest reply's, to tell a win claimed after the stop from one claimed before it.
+        const kind = win && !loss ? 'win' : loss && !win ? 'loss' : 'mixed';
+        const was = claimsByCall.get(target.id);
+        claimsByCall.set(target.id, { claim: was && was.claim !== kind ? 'mixed' : kind, time: Math.max(was?.time ?? -Infinity, time) });
+      }
     }
 
     const parsed = parseSignalText(text);
@@ -278,11 +286,17 @@ export function parseTelegramExport(json) {
     }
     if (parsed.slInPips) res.call.warnings.push('stop given in pips, not a price; treated as no stop');
     if (parsed.tpInPips) res.call.warnings.push('target given in pips, not a price; ignored');
+    // A channel that marks the result by editing the call itself ("✅ TP1 HIT") has said it.
+    if (win || loss) ownClaims.set(res.call.id, win && !loss ? 'win' : loss && !win ? 'loss' : 'mixed');
     calls.push(res.call);
     callByMessageId.set(Number(m.id), res.call);
   }
 
-  for (const c of calls) c.claim = claimsByCall.get(c.id) ?? null;
+  for (const c of calls) {
+    const reply = claimsByCall.get(c.id);
+    c.claim = reply?.claim ?? ownClaims.get(c.id) ?? null;
+    c.claimTime = reply ? reply.time : null; // null when the claim is only in the call's own text
+  }
 
   return {
     calls,

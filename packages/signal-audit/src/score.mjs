@@ -117,17 +117,62 @@ export function scorecard(rows, opts = {}) {
     }
   }
 
+  // Calls with no stop are left out of every average, so show what they risked instead:
+  // the furthest one went against a follower, against the stop distance the channel
+  // usually sets.
+  const noStopRows = rows.filter((r) => r.call.sl == null && SCORED.has(r.result.follower.status) && Number.isFinite(r.result.follower.maxAdversePct));
+  // The channel's own planned stop distance, % of its entry, per call that has one.
+  const planned = rows
+    .filter((r) => r.call.sl != null && Number.isFinite(r.call.entry) && r.call.entry > 0)
+    .map((r) => ({ symbol: r.call.market.symbol, assetClass: r.call.market.assetClass, pct: (Math.abs(r.call.entry - r.call.sl) / r.call.entry) * 100 }))
+    .filter((x) => x.pct > 0);
+  const medianOf = (xs) => {
+    if (xs.length < 3) return null;
+    const v = xs.map((x) => x.pct).sort((a, b) => a - b);
+    return v[Math.floor(v.length / 2)];
+  };
+  const worstNoStop = noStopRows.reduce((w, r) => (w == null || r.result.follower.maxAdversePct < w.result.follower.maxAdversePct ? r : w), null);
+  const noStop = noStopRows.length
+    ? {
+        calls: noStopRows.length,
+        worstPct: -worstNoStop.result.follower.maxAdversePct,
+        worstSymbol: worstNoStop.call.market.symbol,
+        worstTime: worstNoStop.call.time,
+        // Same market first, then the same kind of market; none when neither has 3 stops,
+        // because a crypto move against forex stops would read as far worse than it was.
+        medianStopPct:
+          medianOf(planned.filter((x) => x.symbol === worstNoStop.call.market.symbol)) ??
+          medianOf(planned.filter((x) => x.assetClass === worstNoStop.call.market.assetClass)),
+      }
+    : null;
+
   const claimed = rows.filter((r) => r.call.claim);
   const claimCheck = claimed.length
     ? {
         calls: claimed.length,
-        claimedWinButLost: claimed.filter((r) => r.call.claim === 'win' && r.result.posted.status === 'loss').length,
+        // A win claimed in a reply posted after the stop was hit, on a bar where the stop
+        // clearly came first. A call whose stop and target sat in one bar is left out.
+        claimedWinButLost: claimed.filter(
+          (r) =>
+            r.call.claim === 'win' &&
+            r.result.posted.status === 'loss' &&
+            !r.result.posted.ambiguous &&
+            r.call.claimTime != null &&
+            r.result.posted.closedBy != null &&
+            r.call.claimTime >= r.result.posted.closedBy,
+        ).length,
         claimedWins: claimed.filter((r) => r.call.claim === 'win').length,
       }
     : null;
 
-  const unacknowledgedLosses = rows.some((r) => r.call.source.kind === 'telegram')
-    ? rows.filter((r) => r.result.posted.status === 'loss' && r.call.claim == null).length
+  const fromTelegram = rows.some((r) => r.call.source.kind === 'telegram');
+  const lossRows = rows.filter((r) => r.result.posted.status === 'loss' && !r.result.posted.ambiguous);
+  const winRows = rows.filter((r) => r.result.posted.status === 'win');
+  const unacknowledgedLosses = fromTelegram ? lossRows.filter((r) => r.call.claim == null).length : null;
+  // Losses and wins with no result note, so a channel that rarely posts results at all isn't
+  // read as hiding its losses.
+  const resultNotes = fromTelegram
+    ? { losses: lossRows.length, lossesSilent: unacknowledgedLosses, wins: winRows.length, winsSilent: winRows.filter((r) => r.call.claim == null).length }
     : null;
 
   return {
@@ -135,11 +180,13 @@ export function scorecard(rows, opts = {}) {
     withStopPct: calls ? withStop / calls : 0,
     withTargetPct: calls ? withTarget / calls : 0,
     edited,
+    noStop,
     posted: summarise('posted'),
     follower: summarise('follower'),
     late: { measured: lates.length, medianR: median, over025R: lateOver, over025Pct: lates.length ? lateOver / lates.length : null },
     bySymbol,
     claimCheck,
     unacknowledgedLosses,
+    resultNotes,
   };
 }

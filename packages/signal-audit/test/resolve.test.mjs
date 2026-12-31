@@ -164,3 +164,31 @@ test('an order that never fills is settled when its last candle ends', () => {
   const r = resolveCall(call({ time: T0 - 2 * MIN, orderType: 'limit', entry: 90, sl: 89, tps: [95] }), k, { ...opts, pendingExpiryMs: 70 * MIN });
   assert.deepEqual([r.follower.status, r.follower.closedBy], ['not-filled', T0 + 120 * MIN]);
 });
+
+test('worst move against a sell with no stop', () => {
+  const k = bars([100, 100, 99.9, 100], [100, 101.5, 99.8, 101], [101, 101, 97.9, 98]);
+  const r = resolveCall(call({ side: 'SELL', sl: null, tps: [98] }), k, opts);
+  assert.equal(r.posted.status, 'win');
+  assert.ok(Math.abs(r.posted.maxAdversePct + 1.5) < 1e-9);
+});
+
+test('worst move stops at the exit: a ladder stop at entry closes there, whatever the bar did after', () => {
+  const k = bars([100, 100, 99.9, 100], [100, 101.2, 99.9, 101], [101, 101, 95, 96]);
+  const r = resolveCall(call({ sl: null, tps: [101, 103] }), k, { ...opts, manage: 'ladder' });
+  assert.equal(r.posted.status, 'win');
+  assert.ok(Math.abs(r.posted.maxAdversePct + 0.1) < 1e-9, String(r.posted.maxAdversePct));
+});
+
+test('a buy stop filled inside a bar does not count that bar\'s low from before the fill', () => {
+  const k = bars(
+    [98, 98.5, 97.9, 98.2],
+    [98, 100.5, 97, 100.3],
+    [100.3, 100.6, 100.2, 100.4],
+    [100.4, 100.6, 100.2, 100.4],
+    [100.4, 100.6, 100.2, 100.4],
+    [100.4, 100.6, 100.2, 100.4],
+  );
+  const r = resolveCall(call({ orderType: 'stop', sl: 97.5, tps: [103] }), k, { ...opts, maxHoldMs: 3 * MIN });
+  assert.equal(r.posted.status, 'timeout', 'the low of 97 came before the fill, so the stop at 97.5 was not hit');
+  assert.equal(r.posted.maxAdversePct, 0);
+});
