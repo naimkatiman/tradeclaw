@@ -19,3 +19,4 @@ export { parseTelegramHtmlExport, isTelegramHtmlExport, sortExportPages } from '
 export { channelFromInput, parseTmePage, mergeTmePages, readPublicChannel } from './tme.mjs';
 export { newLedger, readLedger, updateLedger, describeLevels, messageIdOf, LEDGER_VERSION } from './watch.mjs';
 export { randomEntries, randomSentence } from './random.mjs';
+export { briefAudit, briefStatus, ifMissingWereLosses, MIN_SCORED } from './brief.mjs';
