@@ -2,7 +2,7 @@
 
 > Model Context Protocol (MCP) server for TradeClaw's research signals.
 
-> **Read this first.** These are research signals, not trade recommendations. TradeClaw's own public ledger shows the average modeled trade **lost money after costs** ([track record](https://tradeclaw.win/track-record), [methodology](https://tradeclaw.win/methodology)). The "confidence" number is the engine's score, not a chance of winning. Every answer from this server says so, and an assistant that passes a signal on should say so too.
+> **Read this first.** These are research signals, not trade recommendations. TradeClaw's own published study shows the average modeled trade **lost money after costs** ([study](https://tradeclaw.win/track-record/study), [methodology](https://tradeclaw.win/methodology)). The "confidence" number is the engine's score, not a chance of winning. Every answer that holds a signal or a hit rate says so, and an assistant that passes one on should say so too.
 >
 > To check whether a signal channel's calls make money, use the [signal audit](../signal-audit) instead.
 
@@ -11,7 +11,7 @@ This package is not on npm. Run it from a clone, as below.
 [![GitHub Stars](https://img.shields.io/github/stars/naimkatiman/tradeclaw?style=flat)](https://github.com/naimkatiman/tradeclaw)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Ask your AI assistant for TradeClaw's current research signals and their recorded hit rates, without writing any code.
+Ask your AI assistant for TradeClaw's current research signals and their hit rates before costs, without writing any code.
 
 ## Quick Start
 
@@ -93,7 +93,7 @@ Parameters:
 - "Show all BTCUSD signals"
 
 ### `get_leaderboard`
-Get accuracy leaderboard by asset pair.
+Hit rates per asset pair, before costs. Each answer says that a hit rate before costs is not a profit.
 
 Parameters:
 - `period` — 7d, 30d, or all
@@ -102,7 +102,7 @@ Parameters:
 
 **Example prompts:**
 - "Which pairs have the best signal accuracy this month?"
-- "Show the 30-day leaderboard sorted by win rate"
+- "Show the 30-day leaderboard sorted by hit rate"
 
 ### `get_health`
 Check TradeClaw platform status.
@@ -132,7 +132,7 @@ Parameters:
 > - Stop Loss: 2631.50 (risk: 0.63%)
 > - Take Profit 1: 2674.80 | TP2: 2698.20
 > - Risk:Reward: 1:2.4
-> - RSI (38.2): approaching oversold (bullish)
+> - RSI (38.2): neutral zone
 > - MACD: above zero (bullish momentum)
 >
 > Research data, not a recommendation: TradeClaw's public ledger shows its average modeled trade lost money after costs.
