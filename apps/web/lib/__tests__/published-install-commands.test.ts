@@ -12,7 +12,7 @@ import { join, relative } from 'node:path';
 
 const ROOT = join(__dirname, '..', '..', '..', '..');
 const PUBLISHED = new Set(['tradeclaw', 'create-tradeclaw', 'tradeclaw-demo']);
-const SCAN = ['README.md', 'README.ja.md', 'README.ko.md', 'README.zh.md', 'CONTRIBUTING.md', 'AGENTS.md', 'packages', 'apps/web/app', 'apps/web/components', 'apps/web/content', 'apps/web/lib', 'apps/web/public', 'docs/operators', 'examples'];
+const SCAN = ['README.md', 'README.ja.md', 'README.ko.md', 'README.zh.md', 'CONTRIBUTING.md', 'AGENTS.md', 'packages', 'apps/web/app', 'apps/web/components', 'apps/web/content', 'apps/web/lib', 'apps/web/public', 'docs/operators', 'examples', 'plugins', '.claude-plugin'];
 // Unpublished blog drafts (never listed, see app/blog/posts.ts) are left out.
 const SKIP = /node_modules|[\\/]dist[\\/]|[\\/]\.next[\\/]|__tests__|[\\/]draft-[^\\/]+\.mdx$/;
 const EXT = /\.(md|mdx|tsx?|mjs|js|txt|json|svg|html)$/;

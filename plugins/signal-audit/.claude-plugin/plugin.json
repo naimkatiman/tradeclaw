@@ -1,0 +1,11 @@
+{
+  "name": "signal-audit",
+  "displayName": "Signal Channel Audit",
+  "version": "0.1.0",
+  "description": "Checks whether copying a trading signal channel made money after costs. Reads a public Telegram link, a Telegram Desktop export or a CSV of calls, replays every call at the posted price and at the price a follower could get, and flags missing stops, late entries, edited and deleted posts. Places no orders.",
+  "author": { "name": "Naim Katiman" },
+  "homepage": "https://tradeclaw.win/audit",
+  "repository": "https://github.com/naimkatiman/tradeclaw",
+  "license": "MIT",
+  "keywords": ["trading-signals", "telegram", "signal-channel", "forex", "gold", "xauusd", "crypto", "track-record", "after-costs"]
+}

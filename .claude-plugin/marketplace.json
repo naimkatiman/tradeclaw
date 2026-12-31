@@ -1,0 +1,8 @@
+{
+  "name": "tradeclaw",
+  "owner": { "name": "Naim Katiman" },
+  "description": "Checks that tell whether a trading signal channel's calls make money after costs.",
+  "plugins": [
+    { "name": "signal-audit", "source": "./plugins/signal-audit", "description": "Checks whether copying a Telegram or CSV signal channel made money after costs, and flags missing stops, late entries, edits and deleted posts." }
+  ]
+}
