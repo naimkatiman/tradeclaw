@@ -9,6 +9,7 @@ import {
   EDITS_UNMARKED,
   isTelegramHtmlExport,
   newLedger,
+  noStopNote,
   demoTelegramExport,
   parseCallsCsv,
   parseTelegramExport,
@@ -550,6 +551,7 @@ export default function AuditClient() {
               <tbody>
                 {[
                   ['Win rate (target before stop)', pct(s.posted.winRate), pct(s.follower.winRate)],
+                  ...(noStopNote(s) ? [['Win rate counting calls with no stop', pct(s.posted.winRateAll), pct(s.follower.winRateAll)]] : []),
                   ['Average result before costs', r2(s.posted.avgGrossR), r2(s.follower.avgGrossR)],
                   ['Average result after costs', r2(s.posted.avgNetR), r2(s.follower.avgNetR)],
                   ['Account risking 1% per call', sgnPct(s.posted.equityEnd - 1), sgnPct(s.follower.equityEnd - 1)],

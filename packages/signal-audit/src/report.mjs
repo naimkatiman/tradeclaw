@@ -91,6 +91,16 @@ export function redFlags(audit, channel = {}) {
   return flags;
 }
 
+/**
+ * Do calls with no stop change the win rate? They are left out of the headline,
+ * because a call with no stop never "hits" one, so it shows only when they move it.
+ * @param {any} s scorecard
+ */
+export function noStopNote(s) {
+  const moved = (l) => l.winRateAll != null && (l.winRate == null || Math.round(l.winRateAll * 100) !== Math.round(l.winRate * 100));
+  return moved(s.posted) || moved(s.follower);
+}
+
 /** @param {any} audit */
 export function verdict(audit) {
   const f = audit.scorecard.follower;
@@ -127,6 +137,7 @@ export function renderText(audit, { title = 'Signal audit', channel = {}, skippe
   const row = (label, a, b) => `  ${label.padEnd(26)}${String(a).padStart(12)}${String(b).padStart(16)}`;
   L.push(row('', 'As posted', 'As a follower'));
   L.push(row('Win rate (target first)', pct(s.posted.winRate), pct(s.follower.winRate)));
+  if (noStopNote(s)) L.push(row('  incl. calls with no stop', pct(s.posted.winRateAll), pct(s.follower.winRateAll)));
   L.push(row('Avg result, before costs', r2(s.posted.avgGrossR), r2(s.follower.avgGrossR)));
   L.push(row('Avg result, after costs', r2(s.posted.avgNetR), r2(s.follower.avgNetR)));
   L.push(row(`${audit.options.riskPerTradePct}%-risk account`, sgnPct(s.posted.equityEnd - 1), sgnPct(s.follower.equityEnd - 1)));
@@ -246,7 +257,7 @@ ul{padding-left:20px}code{font-size:12px}.scroll{overflow-x:auto}
 ${demo ? '<p class="demo">Synthetic demo: invented calls on generated prices. It shows what a report looks like, not any real channel.</p>' : ''}
 <p class="verdict">${esc(verdict(audit))}</p>
 <table class="big"><tr><th></th><th>As posted</th><th>As a follower</th></tr>
-<tr><td>Win rate (target before stop)</td><td>${pct(s.posted.winRate)}</td><td>${pct(s.follower.winRate)}</td></tr>
+<tr><td>Win rate (target before stop)</td><td>${pct(s.posted.winRate)}</td><td>${pct(s.follower.winRate)}</td></tr>${noStopNote(s) ? `<tr><td>Win rate counting calls with no stop</td><td>${pct(s.posted.winRateAll)}</td><td>${pct(s.follower.winRateAll)}</td></tr>` : ''}
 <tr><td>Average result before costs</td><td>${r2(s.posted.avgGrossR)}</td><td>${r2(s.follower.avgGrossR)}</td></tr>
 <tr><td>Average cost</td><td>${r2(s.posted.avgCostR == null ? null : -s.posted.avgCostR)}</td><td>${r2(s.follower.avgCostR == null ? null : -s.follower.avgCostR)}</td></tr>
 <tr><td><b>Average result after costs</b></td><td><b>${r2(s.posted.avgNetR)}</b></td><td><b>${r2(s.follower.avgNetR)}</b></td></tr>
@@ -265,7 +276,7 @@ ${rows}</table></div>
 <li>Trades still open after ${audit.options.maxHoldDays} days are closed at the last price. Pending limit/stop calls expire after ${audit.options.pendingExpiryHours}h.</li>
 <li>Costs: ${audit.options.costPct != null ? `${audit.options.costPct}% round trip on every call` : `typical retail round trip as a share of the position: ${Object.entries(DEFAULT_ROUND_TRIP_COST_PCT).map(([k, v]) => `${k} ${v}%`).join(', ')}`}. Swap and funding are not charged.</li>
 <li>Prices: ${feeds.map(esc).join('; ')}. Futures proxies (e.g. COMEX gold for XAUUSD) are shifted by the median gap between the channel's entries and the feed, which can hide part of any lateness.</li>
-<li>Calls without a stop loss have no R and are left out of the averages, but counted above.</li>
+<li>Calls without a stop loss have no R and are left out of the averages and the win rate, but counted above.</li>
 <li>Luck test: bet a fixed share on every call in turn. If the calls have no edge after costs, the chance of that money ever growing 20 times over is at most 5%, however often you check and whatever the win rate. Calls that overlap share the same money, and a call that is still open, or was edited after posting, counts as a loss. It assumes a loss is normally no worse than twice the loss at the stop. On its own it compares the calls with zero, not with simply holding the market, so:</li>
 <li>Random entries: each scored call is replayed ${audit.scorecard.follower.random?.rounds ? audit.scorecard.follower.random.rounds.toLocaleString('en-US') : 'many'} times at random moments in the same market, with its side, stop and target distances as a share of price, the same hold limit and costs. Free candles only exist around each call, so the random moments come from the days right after the channel's own calls. Pending orders are replayed as market orders.${audit.scorecard.follower.random && audit.scorecard.follower.random.status !== 'none' ? ` ${esc(randomSentence(audit.scorecard.follower.random))}` : ''}</li>
 <li>Input fingerprint (SHA-256 of the parsed calls): <code>${audit.inputHash}</code>. Re-run the audit on the same export and you get the same fingerprint.</li>

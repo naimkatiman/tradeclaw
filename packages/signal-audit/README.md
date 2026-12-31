@@ -7,7 +7,8 @@ TradeClaw signal audit: Demo Gold Signals (synthetic)
 153 calls found in 284 messages, 2026-01-05 to 2026-03-19
 
                                As posted   As a follower
-  Win rate (target first)            70%             70%
+  Win rate (target first)            64%             64%
+    incl. calls with no stop         70%             70%
   Avg result, before costs        +0.41R          +0.03R
   Avg result, after costs         +0.38R           0.00R
   1%-risk account                   +59%              0%
@@ -22,7 +23,7 @@ Red flags
   - the channel posted 64 "target hit" updates and 17 "stop hit" updates, against 45 measured losses
   - as posted the calls look +0.37R per call better than a follower could get
 
-Following these calls roughly broke even after costs (0.00R per call), over 124 scored calls (win rate 70%).
+Following these calls roughly broke even after costs (0.00R per call), over 124 scored calls (win rate 64%).
 ```
 
 That output is the built-in synthetic demo (`--demo`): an invented channel on generated prices, so you can see the report without a file or a network connection. The point it makes is the one real channels hide: **the same calls look profitable as posted and earn nothing for the people copying them**, because the posted entry is a price nobody following could still get.

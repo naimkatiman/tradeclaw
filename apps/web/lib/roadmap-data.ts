@@ -64,7 +64,7 @@ export const ROADMAP_ITEMS: RoadmapItem[] = [
   {
     id: 'rm-007',
     title: 'Python SDK',
-    description: 'pip install tradeclaw — full Python client matching the TypeScript SDK with async/await support.',
+    description: 'A full Python client matching the TypeScript SDK, with async/await support.',
     category: 'Developer',
     status: 'proposed',
     priority: 'high',

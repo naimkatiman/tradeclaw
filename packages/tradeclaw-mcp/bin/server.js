@@ -14,9 +14,9 @@ for (let i = 0; i < args.length; i++) {
   } else if (args[i].startsWith('--base-url=')) {
     baseUrl = args[i].slice(11);
   } else if (args[i] === '--help' || args[i] === '-h') {
-    console.error('tradeclaw-mcp — Model Context Protocol server for TradeClaw AI trading signals');
+    console.error('tradeclaw-mcp: Model Context Protocol server for TradeClaw research signals (not trade advice; the public ledger loses after costs)');
     console.error('');
-    console.error('Usage: npx tradeclaw-mcp [options]');
+    console.error('Usage: node packages/tradeclaw-mcp/bin/server.js [options]   (from a clone; not on npm)');
     console.error('');
     console.error('Options:');
     console.error('  --base-url, -u <url>   TradeClaw base URL (default: https://tradeclaw.win)');
@@ -30,8 +30,8 @@ for (let i = 0; i < args.length; i++) {
     console.error(JSON.stringify({
       mcpServers: {
         tradeclaw: {
-          command: 'npx',
-          args: ['tradeclaw-mcp'],
+          command: 'node',
+          args: ['/path/to/tradeclaw/packages/tradeclaw-mcp/bin/server.js'],
           env: { TRADECLAW_BASE_URL: 'https://tradeclaw.win' },
         },
       },
