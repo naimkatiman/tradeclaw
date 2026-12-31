@@ -4,11 +4,7 @@ CLI tool for headless TradeClaw signal fetching. Connects to any TradeClaw insta
 
 ## Installation
 
-```bash
-npm install -g tradeclaw-cli
-```
-
-Or run locally from the monorepo:
+This package is not on npm. Run it from the monorepo:
 
 ```bash
 cd packages/cli

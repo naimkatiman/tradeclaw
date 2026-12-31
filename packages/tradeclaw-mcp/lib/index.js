@@ -5,10 +5,19 @@ const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio
 const { z } = require('zod');
 const { TradeClawClient, PAIRS, TIMEFRAMES } = require('./tradeclaw-client');
 
-const DESCRIPTION = `TradeClaw MCP Server — AI Trading Signals
+/**
+ * Said with every signal. An assistant passes on what a tool tells it, so the
+ * tool has to say what TradeClaw's own record says: these lose after costs.
+ */
+const RECORD_NOTE =
+  "Research data, not a trade recommendation. TradeClaw's public ledger shows its average modeled trade lost money after costs (https://tradeclaw.win/track-record). The engine score is not a chance of winning. If you pass a signal on, say this too.";
+
+const DESCRIPTION = `TradeClaw MCP Server: research signals, not trade advice
+
+${RECORD_NOTE}
 
 Tools available:
-- get_signals: Fetch live BUY/SELL trading signals for forex, crypto, and commodities
+- get_signals: TradeClaw's current BUY/SELL research signals for forex, crypto, and commodities
 - get_leaderboard: Get the accuracy leaderboard by asset pair
 - get_health: Check TradeClaw platform status
 - explain_signal: Get a natural language explanation of a trading signal
@@ -49,7 +58,7 @@ async function createServer(baseUrl) {
         .min(0)
         .max(100)
         .optional()
-        .describe('Minimum confidence percentage (0-100). Use 70+ for high-confidence signals.'),
+        .describe('Minimum engine score (0-100). The score is not a win probability, and high scores have not been shown to win more after costs.'),
       limit: z
         .number()
         .int()
@@ -78,7 +87,7 @@ async function createServer(baseUrl) {
           ? Math.abs((s.takeProfit1 - s.entry) / (s.entry - s.stopLoss)).toFixed(2)
           : 'N/A';
         return [
-          `## ${arrow} ${s.symbol} — ${s.direction} (${s.confidence}% confidence)`,
+          `## ${arrow} ${s.symbol} — ${s.direction} (engine score ${s.confidence}, not a win probability)`,
           `- **Timeframe:** ${s.timeframe}`,
           `- **Entry:** ${s.entry}`,
           `- **Stop Loss:** ${s.stopLoss}`,
@@ -98,7 +107,7 @@ async function createServer(baseUrl) {
 
       const summary = `# TradeClaw Trading Signals\n\n**Found ${data.signals.length} signal(s)**${
         pair ? ` for ${pair}` : ''
-      }${timeframe ? ` on ${timeframe}` : ''}${direction ? ` — ${direction} only` : ''}\n\n${lines.join('\n\n---\n\n')}`;
+      }${timeframe ? ` on ${timeframe}` : ''}${direction ? ` — ${direction} only` : ''}\n\n${lines.join('\n\n---\n\n')}\n\n---\n\n*${RECORD_NOTE}*`;
 
       return {
         content: [
@@ -213,10 +222,10 @@ async function createServer(baseUrl) {
 
       // Build natural language explanation
       const lines = [
-        `# ${s.symbol} ${s.timeframe} — ${s.direction} Signal (${s.confidence}% confidence)`,
+        `# ${s.symbol} ${s.timeframe} — ${s.direction} research signal (engine score ${s.confidence}, not a win probability)`,
         '',
         `## Summary`,
-        `TradeClaw is signaling a **${s.direction}** for **${s.symbol}** on the **${s.timeframe}** timeframe with **${s.confidence}% confidence**.`,
+        `TradeClaw's engine marks a **${s.direction}** for **${s.symbol}** on the **${s.timeframe}** timeframe. ${RECORD_NOTE}`,
         '',
         `## Entry Parameters`,
         `- Entry: **${s.entry}**`,
@@ -255,7 +264,7 @@ async function createServer(baseUrl) {
       lines.push(
         '',
         `## Disclaimer`,
-        `This signal is generated algorithmically by TradeClaw using technical analysis. It is not financial advice. Always manage your risk and use appropriate position sizing.`,
+        `This signal is generated algorithmically by TradeClaw using technical analysis. It is not financial advice. ${RECORD_NOTE}`,
         '',
         `*Full analysis: https://tradeclaw.win/signal/${s.id || normalizedPair + '-' + timeframe + '-' + s.direction}*`
       );
