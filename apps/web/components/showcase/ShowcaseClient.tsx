@@ -66,7 +66,7 @@ const USE_CASES: UseCase[] = [
       'Example: use the REST API or CLI for signal review, then configure an outbound Discord webhook. The webhook path is operator-triggered and entry delivery remains evidence-gated.',
     features: [
       'REST API + API keys',
-      'npx @naimkatiman/tradeclaw CLI',
+      'npx tradeclaw CLI',
       'Webhook setup recipes',
       'Custom JS plugins',
       'Discord integration',

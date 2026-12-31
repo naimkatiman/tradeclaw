@@ -1,7 +1,7 @@
 {
   "name": "@naimkatiman/tradeclaw-mcp",
   "version": "0.1.0",
-  "description": "Model Context Protocol (MCP) server for TradeClaw — fetch live AI trading signals in any MCP-compatible AI assistant",
+  "description": "MCP server for TradeClaw research signals. Not trade advice: TradeClaw's public ledger shows its average modeled trade lost money after costs.",
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
