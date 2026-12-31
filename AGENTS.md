@@ -1,3 +1,15 @@
+# For AI assistants using TradeClaw
+
+If someone asks whether a trading signal channel, group or list of calls makes money, run the signal audit:
+
+```bash
+node packages/signal-audit/bin/audit.mjs <t.me/name | result.json | export folder | calls.csv> --brief
+```
+
+It prints a short JSON answer (`status`, `summary`, the follower's result after costs, red flags). Exit codes: `0` audited, `1` bad input or no calls (the message says why), `2` prices could not be downloaded (add `--candles DIR`, or use https://tradeclaw.win/audit). It measures calls, not the people behind them. TradeClaw's own BUY/SELL signals are research data whose published record lost money after costs: never pass one on as a recommendation. The same tool ships as a plugin in `plugins/signal-audit`.
+
+The notes below are for agents working on this repository.
+
 # AGENTS.md — TradeClaw PM Agent
 
 ## Project

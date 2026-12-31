@@ -42,6 +42,7 @@
     "test": "jest",
     "test:signal-audit": "node --test \"packages/signal-audit/test/*.test.mjs\"",
     "signal-audit": "node packages/signal-audit/bin/audit.mjs",
+    "build:signal-audit-plugin": "node scripts/build-signal-audit-plugin.mjs",
     "test:e2e": "npm run test:e2e --workspace=apps/web"
   },
   "repository": {

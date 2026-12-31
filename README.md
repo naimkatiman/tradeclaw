@@ -50,6 +50,16 @@ $ node packages/signal-audit/bin/audit.mjs --demo     # synthetic channel, gener
 
 Formats it reads, what it measures and its limits: [packages/signal-audit](packages/signal-audit/README.md).
 
+### For AI assistants
+
+The signal audit is the one part of TradeClaw built for an assistant to run for someone. Job: say whether copying a trading signal channel's calls made money after costs. Input: a public `t.me/name` link, a Telegram Desktop export (`result.json`, or `messages.html` and its folder) or a CSV of calls.
+
+```bash
+node packages/signal-audit/bin/audit.mjs t.me/channelname --brief
+```
+
+`--brief` prints a short JSON answer. Exit codes: `0` audited, `1` bad input or no calls, `2` no prices could be downloaded. As a Claude Code plugin: `/plugin marketplace add naimkatiman/tradeclaw`, then `/plugin install signal-audit@tradeclaw` ([plugins/signal-audit](plugins/signal-audit)). TradeClaw's own BUY/SELL signals are research data that lost money after costs, not recommendations.
+
 ## Published finding
 
 Fetched `2026-08-22` from [`/api/signals/equity?summaryOnly=1&scope=pro`](https://tradeclaw.win/api/signals/equity?summaryOnly=1&scope=pro). This is a hypothetical 1%-risk sequential simulation on OHLCV-resolved sized signals after modeled fee and slippage. It is not a broker-fill or customer-portfolio ledger.

@@ -1,0 +1,28 @@
+{
+  "name": "signal-audit",
+  "version": "0.1.0",
+  "description": "Checks whether copying a trading signal channel made money after costs. Reads a public Telegram link, a Telegram Desktop export or a CSV of calls, replays every call at the posted price and at the price a follower could get, and flags missing stops, late entries, edited and deleted posts. Places no orders.",
+  "author": { "name": "Naim Katiman" },
+  "homepage": "https://tradeclaw.win/audit",
+  "repository": "https://github.com/naimkatiman/tradeclaw",
+  "license": "MIT",
+  "keywords": ["trading-signals", "telegram", "signal-channel", "forex", "gold", "xauusd", "crypto", "track-record"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Signal Channel Audit",
+    "shortDescription": "Check if a signal channel's calls pay",
+    "longDescription": "Share a Telegram signal channel's link, its Telegram Desktop export or a CSV of its calls, and ask whether copying it would have made money. The audit replays every call on real prices twice: filled at the entry the channel posted, and filled a minute later, the way a follower could, both after costs. It flags calls with no stop, late entries, calls edited after posting, deleted posts and 'target hit' updates that the prices don't support, and it says when a good record could be luck or no better than random entries in the same market. It downloads only the candles each call needs, from free sources, or uses your own candles. It needs no account or key and places no orders. It measures calls, not the people behind them. This is research, not investment advice.",
+    "developerName": "Naim Katiman",
+    "category": "Developer Tools",
+    "capabilities": [],
+    "websiteURL": "https://tradeclaw.win/audit",
+    "supportURL": "https://github.com/naimkatiman/tradeclaw/issues",
+    "defaultPrompt": [
+      "Is t.me/somegoldchannel worth paying for? Would I really have made money copying it?",
+      "Here is the result.json I exported from a Telegram signal group. Check their claimed win rate.",
+      "Did this channel delete or edit its losing calls?"
+    ],
+    "logo": "./.claude-plugin/icon.png",
+    "composerIcon": "./.claude-plugin/icon.png"
+  }
+}

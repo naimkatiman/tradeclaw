@@ -1,0 +1,11 @@
+{
+  "name": "tradeclaw-signal-audit",
+  "version": "0.1.0",
+  "description": "Audit any trading signal channel after costs. Feed it a Telegram export or a CSV of calls; get win rate, late entries, missing stops, edited and deleted posts, and the result a follower would really get.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.17"
+  },
+  "private": true
+}
