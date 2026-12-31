@@ -28,7 +28,7 @@ const when = (t) => (t == null ? '–' : new Date(t).toISOString().slice(0, 16).
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /**
- * @typedef {{ name?: string | null, messages?: number, missingIds?: number, claimedWins?: number, claimedLosses?: number, unparsed?: number, [k: string]: unknown }} ChannelInfo
+ * @typedef {{ name?: string | null, messages?: number, missingIds?: number, claimedWins?: number, claimedLosses?: number, noLossClaims?: number, unparsed?: number, [k: string]: unknown }} ChannelInfo
  * @typedef {{ title?: string, channel?: ChannelInfo, skipped?: Array<{ ref: string, reason: string }>, demo?: boolean, files?: string[] }} RenderMeta
  */
 
@@ -52,6 +52,10 @@ export function redFlags(audit, channel = {}) {
   }
   if (channel.claimedWins != null && (channel.claimedWins || channel.claimedLosses)) {
     flags.push(`the channel posted ${channel.claimedWins} "target hit" update${channel.claimedWins === 1 ? '' : 's'} and ${channel.claimedLosses} "stop hit" update${channel.claimedLosses === 1 ? '' : 's'}, against ${s.posted.losses} measured losses`);
+  }
+  if (channel.noLossClaims && s.posted.losses) {
+    const n = channel.noLossClaims;
+    flags.push(`${n} post${n === 1 ? ' claims' : 's claim'} a record with no losses ("Total loss: 0", "100% win rate"), against ${s.posted.losses} measured loss${s.posted.losses === 1 ? '' : 'es'}`);
   }
   const gap = (s.posted.avgNetR ?? 0) - (s.follower.avgNetR ?? 0);
   if (s.posted.withR && s.follower.withR && gap > 0.1) flags.push(`as posted the calls look ${r2(gap)} per call better than a follower could get`);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePrice, parseTime, resolveSymbol, parseCallsCsv, parseSignalText, parseTelegramExport } from '../src/index.mjs';
+import { parsePrice, parseTime, resolveSymbol, parseCallsCsv, parseSignalText, parseTelegramExport, redFlags } from '../src/index.mjs';
 
 test('parsePrice handles thousands and decimal commas', () => {
   assert.equal(parsePrice('2,345.50'), 2345.5);
@@ -214,4 +214,23 @@ test('parseSignalText: ladder-of-targets gold format seen on public channels', (
   for (const t of ['#XAUUSD BUY\n\nTP1 HIT 30+ PIPS PROFIT DONE', '#XAUUSD BUY\n\nAll TARGET COMPLETE 210+ PIPS DONE']) {
     assert.equal(parseSignalText(t), null, t);
   }
+});
+
+test('posts that claim a record with no losses are counted', () => {
+  const texts = [
+    'GOLD FREE CHANNEL PERFORMANCE:\nXAUUSD BUY: +33 pips\nTotal Gain: +223 PIPS\nTotal loss: -0 PIPS',
+    '0 losses this week, again!',
+    'Our VIP has a 100% win rate in December',
+    'No loss this month 🔥',
+    // Not claims:
+    'Total loss: -45 PIPS',
+    'No loss of focus, back tomorrow',
+    'XAUUSD BUY 3602.49 SL 3592.49 TP 3622.49',
+  ];
+  const messages = texts.map((text, i) => ({ id: i + 1, type: 'message', date_unixtime: String(1798000000 + i * 3600), text }));
+  const { channel } = parseTelegramExport({ name: 't', messages });
+  assert.equal(channel.noLossClaims, 4);
+  const audit = { scorecard: { calls: 0, late: {}, posted: { losses: 5 }, follower: {} } };
+  assert.ok(redFlags(audit, channel).some((f) => f.startsWith('4 posts claim a record with no losses') && f.endsWith('against 5 measured losses')));
+  assert.ok(!redFlags({ scorecard: { calls: 0, late: {}, posted: { losses: 0 }, follower: {} } }, channel).some((f) => /no losses/.test(f)));
 });
