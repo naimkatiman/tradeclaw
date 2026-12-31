@@ -4,14 +4,15 @@
  * call, the equity curve) stays in audit.json and report.html.
  */
 import { redFlags, verdict, ifMissingWereLosses, EDITS_UNMARKED } from './report.mjs';
+import { roundTripCostPct } from './costs.mjs';
 
 export { ifMissingWereLosses };
-import { roundTripCostPct } from './costs.mjs';
 
 /** Below this many scored calls a result says little either way. */
 export const MIN_SCORED = 30;
 
 const round = (x, d = 2) => (typeof x === 'number' && Number.isFinite(x) ? Number(x.toFixed(d)) : null);
+const cut = (v) => (typeof v === 'string' && v.length > 120 ? `${v.slice(0, 119)}…` : v);
 const day = (t) => (t == null ? null : new Date(t).toISOString().slice(0, 10));
 
 /**
@@ -21,31 +22,36 @@ const day = (t) => (t == null ? null : new Date(t).toISOString().slice(0, 10));
 export function briefStatus(audit) {
   const f = audit.scorecard.follower;
   if (!f.withR) return 'not_enough_data';
-  if (f.withR < MIN_SCORED) return 'too_few_calls';
+  // A small sample can still show a clear loss; only a gain needs enough calls to mean anything.
   if (f.avgNetR <= -0.02) return 'lost_after_costs';
+  if (f.withR < MIN_SCORED) return 'too_few_calls';
   if (f.avgNetR < 0.02) return 'break_even';
   if (f.evidence?.status !== 'proven') return 'made_money_could_be_luck';
-  if (f.random && f.random.status === 'matches') return 'made_money_random_entries_did_as_well';
-  return 'made_money_beyond_luck';
+  // Beyond luck means beating random entries in the same market too, not just beating zero.
+  if (f.random?.status === 'beats') return 'made_money_beyond_luck';
+  if (f.random?.status === 'matches') return 'made_money_random_entries_did_as_well';
+  return 'made_money_not_compared_with_random';
 }
 
 /**
  * @param {any} audit  from runAudit / runAuditCore
  * @param {{ title?: string, channel?: any, skipped?: any[], demo?: boolean, input?: string }} [meta]
  */
-export function briefAudit(audit, { title = null, channel = {}, skipped = [], demo = false, input = null } = {}) {
+export function briefAudit(audit, { title = null, channel = {}, demo = false, input = null } = {}) {
   const s = audit.scorecard;
   const f = s.follower;
   const p = s.posted;
   const status = briefStatus(audit);
   const noStop = Math.round(s.calls * (1 - s.withStopPct));
   const priced = audit.rows.filter((r) => r.result.follower.status !== 'no-data').length;
-  const feeds = [...new Set(audit.rows.filter((r) => r.feed.name !== 'none').map((r) => r.feed.name))];
+  // Source names only ("Binance", "Yahoo"), not one entry per market, so the answer stays small.
+  const feeds = [...new Set(audit.rows.filter((r) => r.feed.name !== 'none').map((r) => (r.feed.name === 'your candles' ? 'your candles' : r.feed.name.split(' ')[0])))];
   const classes = [...new Set(audit.rows.map((r) => r.call.market.assetClass))];
   const missing = channel.missingIds ?? 0;
 
   const warnings = [];
   if (demo) warnings.push('Synthetic demo: invented calls on generated prices, not a real channel.');
+  if (f.withR && f.withR < MIN_SCORED && status !== 'too_few_calls') warnings.push(`Only ${f.withR} calls could be scored; under ${MIN_SCORED} is a small sample.`);
   if (status === 'too_few_calls') warnings.push(`Only ${f.withR} calls could be scored; under ${MIN_SCORED} is too few to judge either way.`);
   if (noStop) warnings.push(`${noStop} of ${s.calls} calls had no stop loss. They are left out of the averages, but copying them risks more than any figure here shows.`);
   if (audit.feedErrors.length) warnings.push(`No prices for ${audit.feedErrors.length} call(s), e.g. ${audit.feedErrors[0].symbol}: ${audit.feedErrors[0].error}`);
@@ -57,8 +63,8 @@ export function briefAudit(audit, { title = null, channel = {}, skipped = [], de
     status,
     summary: verdict(audit),
     ...(demo ? { synthetic: true } : {}),
-    channel: title,
-    input,
+    channel: cut(title),
+    input: cut(input),
     period: audit.period ? { from: day(audit.period.from), to: day(audit.period.to) } : null,
     calls: {
       found: s.calls,
@@ -72,7 +78,8 @@ export function briefAudit(audit, { title = null, channel = {}, skipped = [], de
     follower: {
       avg_r_after_costs: round(f.avgNetR),
       win_rate: round(f.winRate),
-      account_change_at_1pct_risk: round(f.equityEnd - 1),
+      account_change: round(f.equityEnd - 1),
+      risk_per_call_pct: audit.options.riskPerTradePct,
       worst_drawdown: round(f.maxDrawdown),
       fill_delay_seconds: audit.options.fillDelaySec,
     },

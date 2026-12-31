@@ -69,7 +69,7 @@ Options
 
 Exit codes
   0  audited (whatever the result)   1  bad input or no calls   2  prices could not be fetched for any call
-  With --json or --brief, a failure also prints {"ok": false, "error": ...} to stdout.
+  With --json or --brief, a failure also prints {"ok": false, "exit_code": ..., "error": ...} to stdout.
 
 Prices come from Binance (crypto; OKX and Bybit for coins Binance lacks) and Yahoo Finance (FX, gold, indices, stocks),
 free and without keys. Nothing you load leaves your machine except the symbol
@@ -141,7 +141,7 @@ class AuditError extends Error {
     this.code = code;
   }
 }
-const wantsJson = process.argv.includes('--json') || process.argv.includes('--brief');
+const wantsJson = process.argv.slice(2).some((a) => /^--(?:json|brief)(?:=|$)/.test(a));
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -166,6 +166,9 @@ async function main() {
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
+  if (!values.help && !values.demo && positionals.length === 0 && (values.json || values.brief)) {
+    throw new AuditError(1, `No input. Give ${INPUTS}, or --demo.`);
+  }
   if (values.help || (!values.demo && positionals.length === 0)) {
     console.log(HELP);
     return values.help ? 0 : 1;
@@ -253,6 +256,8 @@ async function main() {
   const until = values.until ? Date.parse(values.until) + 86_400_000 : null;
   if (since) calls = calls.filter((c) => c.time >= since);
   if (until) calls = calls.filter((c) => c.time < until);
+  // Missing message ids cover the whole export, so they say nothing about a window of it.
+  if (since || until || values.watch) parsed.channel = { ...parsed.channel, filtered: true };
 
   if (!calls.length) {
     const why = parsed.skipped.slice(0, 5).map((s) => `${s.ref}: ${s.reason}`);
@@ -283,9 +288,12 @@ async function main() {
   if (isTty) process.stderr.write('\r'.padEnd(60) + '\r');
 
   // Never a score from no prices: say which source failed instead.
-  if (audit.feedErrors.length && audit.rows.every((r) => r.result.follower.status === 'no-data')) {
+  if (audit.feedErrors.length && audit.rows.every((r) => r.feed.name === 'none')) {
     const e = audit.feedErrors[0];
-    throw new AuditError(2, `Prices could not be fetched for any of the ${calls.length} calls (e.g. ${e.symbol}: ${e.error}). Check the internet connection, give your own candles with --candles DIR, or use tradeclaw.win/audit.`);
+    const advice = /could not connect|no connection|refused|HTTP \d/.test(e.error)
+      ? 'Check the internet connection, give your own candles with --candles DIR, or use tradeclaw.win/audit.'
+      : 'Give your own candles with --candles DIR (one SYMBOL.csv per market), or use tradeclaw.win/audit.';
+    throw new AuditError(2, `Prices could not be fetched for any of the ${audit.rows.length} calls (e.g. ${e.symbol}: ${e.error}). ${advice}`);
   }
 
   if (values.brief) {
@@ -294,7 +302,7 @@ async function main() {
     return 0;
   }
   if (values.json) {
-    console.log(JSON.stringify({ title, channel: parsed.channel, skipped: parsed.skipped, ...audit }, null, 2));
+    console.log(JSON.stringify({ ok: true, title, channel: parsed.channel, skipped: parsed.skipped, ...audit }, null, 2));
     return 0;
   }
 

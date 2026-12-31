@@ -36,10 +36,26 @@ test('--brief gives the short answer as JSON, under 4 KB, marked synthetic for t
   assert.equal(b.calls.missing_posts, 19);
   assert.equal(b.follower.avg_r_after_costs, 0);
   assert.equal(b.as_posted.avg_r_after_costs, 0.38);
-  assert.ok(b.red_flags.some((f) => /if every one was a losing call, a follower's average would be −0\.13R per call/.test(f)));
+  // 19 missing ids, calls in 153 of 284 posts: about 10 of them would have been calls.
+  assert.ok(b.red_flags.some((f) => /if 10 were calls, as often as in the rest of the channel, and all lost, a follower's average would be −0\.07R per call/.test(f)));
+  assert.deepEqual(b.prices_from, ['synthetic']);
+  assert.equal(b.follower.risk_per_call_pct, 1);
   assert.ok(b.warnings.some((w) => /27 of 153 calls had no stop loss/.test(w)));
   assert.deepEqual(b.costs, { round_trip_pct_by_asset: { metals: 0.01 } });
   assert.ok(!('rows' in b) && !('curve' in b.follower));
+});
+
+test('a channel with many markets still gets a short answer', async () => {
+  const { demoCandles, demoTelegramExport, parseTelegramExport, runAuditCore } = await import('../src/index.mjs');
+  const candles = demoCandles();
+  const p = parseTelegramExport(demoTelegramExport(candles));
+  const audit = await runAuditCore(p.calls, { randomEntries: false, fetchCandles: async (_m, a, z) => ({ candles: candles.filter((k) => k.t >= a && k.t <= z), feed: 'synthetic', resolution: '1m', proxy: false }) });
+  audit.rows.forEach((r, i) => { r.feed = { ...r.feed, name: `Binance COIN${i}USDT` }; });
+  audit.feedErrors = [{ symbol: 'X', error: 'e'.repeat(300) }];
+  const b = briefAudit(audit, { title: 'T'.repeat(500), input: '/'.repeat(500), channel: { ...p.channel, editsMarked: false, source: 'web', complete: false } });
+  assert.deepEqual(b.prices_from, ['Binance']);
+  assert.ok(b.channel.length <= 120 && b.input.length <= 120);
+  assert.ok(Buffer.byteLength(JSON.stringify(b, null, 1)) < 4096, `${Buffer.byteLength(JSON.stringify(b, null, 1))} bytes`);
 });
 
 test('a failure says why, with its exit code, and in JSON when asked for JSON', () => {
@@ -76,6 +92,11 @@ test('the status word follows the evidence, and few calls are never judged', () 
   assert.equal(briefStatus(card({ withR: 0 })), 'not_enough_data');
   assert.equal(briefStatus(card({ withR: MIN_SCORED - 1 })), 'too_few_calls');
   assert.equal(briefStatus(card({ avgNetR: -0.3 })), 'lost_after_costs');
+  assert.equal(briefStatus(card({ withR: 12, avgNetR: -0.8 })), 'lost_after_costs', 'a clear loss is a loss, even on few calls');
+  assert.equal(briefStatus(card({ withR: 12, avgNetR: 0.8 })), 'too_few_calls', 'a gain needs enough calls');
+  for (const random of [undefined, { status: 'none' }, { status: 'losing' }]) {
+    assert.equal(briefStatus(card({ random })), 'made_money_not_compared_with_random', JSON.stringify(random));
+  }
   assert.equal(briefStatus(card({ avgNetR: 0.01 })), 'break_even');
   assert.equal(briefStatus(card({ evidence: { status: 'unproven' } })), 'made_money_could_be_luck');
   assert.equal(briefStatus(card({ random: { status: 'matches' } })), 'made_money_random_entries_did_as_well');

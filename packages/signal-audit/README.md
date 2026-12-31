@@ -18,7 +18,7 @@ Red flags
   - 18% of calls had no stop loss
   - a follower's entry was more than 0.25R worse than the posted entry on 61% of calls (median +0.35R)
   - 12 calls were edited after posting (Telegram keeps only the edited text)
-  - 19 message ids are missing from the export, which usually means deleted posts; if every one was a losing call, a follower's average would be −0.13R per call
+  - 19 message ids are missing from the export, which usually means deleted posts; if 10 were calls, as often as in the rest of the channel, and all lost, a follower's average would be −0.07R per call
   - the channel posted 64 "target hit" updates and 17 "stop hit" updates, against 45 measured losses
   - as posted the calls look +0.37R per call better than a follower could get
 
@@ -35,7 +35,7 @@ One job: say whether copying a trading signal channel's calls made money after c
 node packages/signal-audit/bin/audit.mjs t.me/channelname --brief   # or result.json, ChatExport/, calls.csv
 ```
 
-`--brief` prints a short JSON answer (under 4 KB): `status` (`lost_after_costs`, `break_even`, `made_money_could_be_luck`, `made_money_random_entries_did_as_well`, `made_money_beyond_luck`, `too_few_calls` under 30 scored calls, `not_enough_data`), a one-sentence `summary`, the follower's and the posted average in R after costs, how many calls were found and scored, the dates, red flags, warnings and the costs used. `"synthetic": true` marks the demo.
+`--brief` prints a short JSON answer (under 4 KB): `status` (`lost_after_costs`, `break_even`, `made_money_could_be_luck`, `made_money_random_entries_did_as_well`, `made_money_beyond_luck` (beats zero and random entries in the same market), `made_money_not_compared_with_random`, `too_few_calls` (a gain on under 30 scored calls), `not_enough_data`), a one-sentence `summary`, the follower's and the posted average in R after costs, how many calls were found and scored, the dates, red flags, warnings and the costs used. `"synthetic": true` marks the demo.
 
 Exit codes: `0` audited, whatever the result; `1` bad input or no calls found; `2` prices could not be fetched for any call. A failure always says why, and with `--brief` or `--json` it also prints `{"ok": false, "exit_code": ..., "error": "..."}`. With no internet, give your own candles with `--candles DIR`.
 

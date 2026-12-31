@@ -65,8 +65,11 @@ export function redFlags(audit, channel = {}) {
   if (s.edited) flags.push(`${s.edited} call${s.edited === 1 ? ' was' : 's were'} edited after posting (Telegram keeps only the edited text)`);
   if (channel.missingIds) {
     const where = channel.source === 'web' ? "the channel's public page" : 'the export';
-    const worst = ifMissingWereLosses(audit, channel.missingIds);
-    const ifLost = worst != null ? `; if every one was a losing call, a follower's average would be ${r2(worst)} per call` : '';
+    // Missing ids are any posts, not only calls, so assume calls among them at the channel's own rate.
+    const rate = channel.messages ? Math.min(1, s.calls / channel.messages) : 0;
+    const asCalls = Math.round(channel.missingIds * rate);
+    const worst = channel.filtered ? null : ifMissingWereLosses(audit, asCalls);
+    const ifLost = worst != null && asCalls ? `; if ${asCalls === 1 ? 'one was a call' : `${asCalls} were calls`}, as often as in the rest of the channel, and ${asCalls === 1 ? 'it' : 'all'} lost, a follower's average would be ${r2(worst)} per call` : '';
     flags.push(`${channel.missingIds} message id${channel.missingIds === 1 ? ' is' : 's are'} missing from ${where}, which usually means deleted posts${ifLost}`);
   }
   if (channel.claimedWins != null && (channel.claimedWins || channel.claimedLosses)) {
