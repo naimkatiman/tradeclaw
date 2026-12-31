@@ -113,7 +113,7 @@ export function verdict(audit) {
   if (!(f.avgNetR > 0)) return result;
   // The luck test asks whether the calls beat zero. In a rising market, random buys can too,
   // so a passing result is also held against random entries in the same market.
-  const vsRandom = f.random && f.random.status !== 'none' ? ` ${randomSentence(f.random)}` : f.evidence.status === 'proven' ? ` ${VS_ZERO}` : '';
+  const vsRandom = f.random && f.random.status !== 'none' ? ` ${randomSentence(f.random, { proven: f.evidence.status === 'proven' })}` : f.evidence.status === 'proven' ? ` ${VS_ZERO}` : '';
   return `${result} ${edgeSentence(f.evidence)}${vsRandom}`;
 }
 
@@ -278,7 +278,7 @@ ${rows}</table></div>
 <li>Prices: ${feeds.map(esc).join('; ')}. Futures proxies (e.g. COMEX gold for XAUUSD) are shifted by the median gap between the channel's entries and the feed, which can hide part of any lateness.</li>
 <li>Calls without a stop loss have no R and are left out of the averages and the win rate, but counted above.</li>
 <li>Luck test: bet a fixed share on every call in turn. If the calls have no edge after costs, the chance of that money ever growing 20 times over is at most 5%, however often you check and whatever the win rate. Calls that overlap share the same money, and a call that is still open, or was edited after posting, counts as a loss. It assumes a loss is normally no worse than twice the loss at the stop. On its own it compares the calls with zero, not with simply holding the market, so:</li>
-<li>Random entries: each scored call is replayed ${audit.scorecard.follower.random?.rounds ? audit.scorecard.follower.random.rounds.toLocaleString('en-US') : 'many'} times at random moments in the same market, with its side, stop and target distances as a share of price, the same hold limit and costs. Free candles only exist around each call, so the random moments come from the days right after the channel's own calls. Pending orders are replayed as market orders.${audit.scorecard.follower.random && audit.scorecard.follower.random.status !== 'none' ? ` ${esc(randomSentence(audit.scorecard.follower.random))}` : ''}</li>
+<li>Random entries: each scored call is replayed ${audit.scorecard.follower.random?.rounds ? audit.scorecard.follower.random.rounds.toLocaleString('en-US') : 'many'} times at random moments in the same market, with its side, stop and target distances as a share of price, the same hold limit and costs. Free candles only exist around each call, so the random moments come from the days right after the channel's own calls. Pending orders are replayed as market orders.${audit.scorecard.follower.random && audit.scorecard.follower.random.status !== 'none' ? ` ${esc(randomSentence(audit.scorecard.follower.random, { proven: audit.scorecard.follower.evidence?.status === 'proven' }))}` : ''}</li>
 <li>Input fingerprint (SHA-256 of the parsed calls): <code>${audit.inputHash}</code>. Re-run the audit on the same export and you get the same fingerprint.</li>
 </ul>
 <p class="mut small">Made with <a href="https://github.com/naimkatiman/tradeclaw">TradeClaw</a>, open source (MIT). Not financial advice. Past calls say nothing certain about future ones.</p>
