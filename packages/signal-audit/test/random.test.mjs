@@ -86,6 +86,13 @@ test('the same calls give the same answer', async () => {
   assert.deepEqual(x.scorecard.follower.random, y.scorecard.follower.random);
 });
 
+test('a share too close to 5% to call is borderline, and the sentences never contradict the luck test', () => {
+  const e = { status: 'beats', random: -0.03, yours: 0.14, share: 0.02, rounds: 1000 };
+  assert.match(randomSentence(e), /adds something\.$/);
+  assert.match(randomSentence(e, { proven: false }), /looks better than random, but there are too few calls to rule out luck\.$/);
+  assert.match(randomSentence({ ...e, status: 'borderline', share: 0.05 }), /5% of 1,000 random sets did as well, close to the 5% line, so it is unclear whether the timing adds anything\.$/);
+});
+
 test('too few calls say so', () => {
   assert.equal(randomSentence({ status: 'none' }), 'Too few scored calls to compare with random entries.');
 });

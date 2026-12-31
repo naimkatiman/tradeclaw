@@ -95,7 +95,7 @@ export function verdict(audit) {
   if (!(f.avgNetR > 0)) return result;
   // The luck test asks whether the calls beat zero. In a rising market, random buys can too,
   // so a passing result is also held against random entries in the same market.
-  const vsRandom = f.random && f.random.status !== 'none' ? ` ${randomSentence(f.random)}` : f.evidence.status === 'proven' ? ` ${VS_ZERO}` : '';
+  const vsRandom = f.random && f.random.status !== 'none' ? ` ${randomSentence(f.random, { proven: f.evidence.status === 'proven' })}` : f.evidence.status === 'proven' ? ` ${VS_ZERO}` : '';
   return `${result} ${edgeSentence(f.evidence)}${vsRandom}`;
 }
 

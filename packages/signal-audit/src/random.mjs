@@ -157,19 +157,31 @@ export async function randomEntries(rows, windows, opts = {}, options = {}) {
   }
   if (!used) return base;
   const p = (1 + beaten) / (used + 1);
-  const status = yours <= 0 ? 'losing' : p <= alpha ? 'beats' : 'matches';
+  // With a few hundred rounds the share itself is uncertain. When its 95% range
+  // straddles the line, the answer could flip on a rerun, so say it is borderline.
+  const se = Math.sqrt((p * (1 - p)) / used);
+  const status = yours <= 0 ? 'losing' : Math.abs(p - alpha) < 1.96 * se ? 'borderline' : p <= alpha ? 'beats' : 'matches';
   return { ...base, status, random: sum / used, beaten, share: beaten / used, p, rounds: used };
 }
 
 const r2 = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(2)}R`;
 
-/** One plain sentence for a reader. */
-export function randomSentence(e) {
+/**
+ * One plain sentence for a reader.
+ * @param {any} e  randomEntries' result
+ * @param {{ proven?: boolean }} [context]  whether the luck test passed, so the two sentences agree
+ */
+export function randomSentence(e, { proven = true } = {}) {
   if (!e || e.status === 'none') return 'Too few scored calls to compare with random entries.';
   const pair = `Random entries in the same markets and days made ${r2(e.random)} a call on average; a follower of these calls made ${r2(e.yours)}.`;
   const sets = e.rounds.toLocaleString('en-US');
   const did = e.share < 0.01 ? 'Fewer than 1%' : `${Math.round(e.share * 100)}%`;
-  if (e.status === 'beats') return `${pair} ${did} of ${sets} random sets did as well, so the timing of the calls adds something.`;
+  if (e.status === 'beats') {
+    return proven
+      ? `${pair} ${did} of ${sets} random sets did as well, so the timing of the calls adds something.`
+      : `${pair} ${did} of ${sets} random sets did as well, so the timing looks better than random, but there are too few calls to rule out luck.`;
+  }
+  if (e.status === 'borderline') return `${pair} ${did} of ${sets} random sets did as well, close to the 5% line, so it is unclear whether the timing adds anything.`;
   if (e.status === 'losing') return `${pair} ${e.random > 0 ? 'These calls lost money after costs.' : 'Neither made money after costs.'}`;
   return `${pair} ${did} of ${sets} random sets did as well, so the timing of the calls adds nothing clear.`;
 }

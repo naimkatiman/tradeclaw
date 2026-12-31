@@ -261,6 +261,8 @@ async function main() {
     candleDir: values.candles ? await loadCandleDir(resolve(values.candles), tz) : undefined,
     cacheDir: values['no-cache'] ? null : undefined,
     fetchCandles,
+    // A computer can afford about 1,000 random rounds (a few seconds); the web page uses fewer.
+    randomWork: 1e9,
     onProgress: isTty ? (d, t, sym) => process.stderr.write(`\r  downloading prices ${d}/${t} ${sym ?? ''}      `) : undefined,
   });
   if (isTty) process.stderr.write('\r'.padEnd(60) + '\r');
