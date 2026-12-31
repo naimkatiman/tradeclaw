@@ -100,6 +100,7 @@ test('the status word follows the evidence, and few calls are never judged', () 
   assert.equal(briefStatus(card({ avgNetR: 0.01 })), 'break_even');
   assert.equal(briefStatus(card({ evidence: { status: 'unproven' } })), 'made_money_could_be_luck');
   assert.equal(briefStatus(card({ random: { status: 'matches' } })), 'made_money_random_entries_did_as_well');
+  assert.equal(briefStatus(card({ random: { status: 'borderline' } })), 'made_money_too_close_to_random_to_tell');
   assert.equal(briefStatus(card({})), 'made_money_beyond_luck');
   assert.equal(typeof briefAudit, 'function');
 });
