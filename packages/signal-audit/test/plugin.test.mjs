@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, mkdirSync, readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,7 @@ test('the plugin runs alone, copied into an empty folder', () => {
   cpSync(plugin, join(dir, 'signal-audit'), { recursive: true });
   mkdirSync(join(dir, 'work'));
   const out = execFileSync(process.execPath, [join(dir, 'signal-audit', 'skills', 'check-signal-channel', 'scripts', 'bin', 'audit.mjs'), '--demo', '--brief'], { cwd: join(dir, 'work'), encoding: 'utf8' });
+  rmSync(dir, { recursive: true, force: true });
   const b = JSON.parse(out);
   assert.equal(b.ok, true);
   assert.equal(b.synthetic, true);

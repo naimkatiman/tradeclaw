@@ -24,6 +24,8 @@ const DAY = 86_400_000;
  * @property {number} [concurrency]
  * @property {(done: number, total: number, note?: string) => void} [onProgress]
  * @property {boolean} [randomEntries]  compare with random entries in the same windows (default true)
+ * @property {number} [randomRounds]  most random rounds (default 1000)
+ * @property {number} [randomWork]  candle steps all rounds may take; fewer rounds above it, never under 200 (default 4e7, for a browser)
  */
 
 /**
@@ -95,7 +97,7 @@ export async function runAuditCore(calls, opts) {
   const card = scorecard(rows, { riskPerTradePct: opts.riskPerTradePct, horizonMs: pendingExpiryMs + maxHoldMs + 4 * DAY });
   if (opts.randomEntries !== false) {
     opts.onProgress?.(sorted.length, sorted.length, 'comparing with random entries');
-    card.follower.random = await randomEntries(rows, used, { ...opts, maxHoldMs });
+    card.follower.random = await randomEntries(rows, used, { ...opts, maxHoldMs }, { rounds: opts.randomRounds, work: opts.randomWork });
   }
   return {
     generatedAt: new Date().toISOString(),

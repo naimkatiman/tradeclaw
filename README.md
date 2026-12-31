@@ -58,7 +58,7 @@ The signal audit is the one part of TradeClaw built for an assistant to run for 
 node packages/signal-audit/bin/audit.mjs t.me/channelname --brief
 ```
 
-`--brief` prints a short JSON answer. Exit codes: `0` audited, `1` bad input or no calls, `2` no prices could be downloaded. As a Claude Code plugin: `/plugin marketplace add naimkatiman/tradeclaw`, then `/plugin install signal-audit@tradeclaw` ([plugins/signal-audit](plugins/signal-audit)). TradeClaw's own BUY/SELL signals are research data that lost money after costs, not recommendations.
+`--brief` prints a short JSON answer. Exit codes: `0` audited, `1` bad input or no calls, `2` a source could not be reached (prices or t.me). As a Claude Code plugin: `/plugin marketplace add naimkatiman/tradeclaw`, then `/plugin install signal-audit@tradeclaw` ([plugins/signal-audit](plugins/signal-audit)). TradeClaw's own BUY/SELL signals are research data that lost money after costs, not recommendations.
 
 ## Published finding
 

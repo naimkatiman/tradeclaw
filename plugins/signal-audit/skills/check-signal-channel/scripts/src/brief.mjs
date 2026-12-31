@@ -30,6 +30,7 @@ export function briefStatus(audit) {
   // Beyond luck means beating random entries in the same market too, not just beating zero.
   if (f.random?.status === 'beats') return 'made_money_beyond_luck';
   if (f.random?.status === 'matches') return 'made_money_random_entries_did_as_well';
+  if (f.random?.status === 'borderline') return 'made_money_too_close_to_random_to_tell';
   return 'made_money_not_compared_with_random';
 }
 
@@ -78,6 +79,7 @@ export function briefAudit(audit, { title = null, channel = {}, demo = false, in
     follower: {
       avg_r_after_costs: round(f.avgNetR),
       win_rate: round(f.winRate),
+      win_rate_counting_no_stop_calls: round(f.winRateAll),
       account_change: round(f.equityEnd - 1),
       risk_per_call_pct: audit.options.riskPerTradePct,
       worst_drawdown: round(f.maxDrawdown),

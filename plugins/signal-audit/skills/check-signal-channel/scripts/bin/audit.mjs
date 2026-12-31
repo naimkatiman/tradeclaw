@@ -68,7 +68,7 @@ Options
   -h, --help
 
 Exit codes
-  0  audited (whatever the result)   1  bad input or no calls   2  prices could not be fetched for any call
+  0  audited (whatever the result)   1  bad input or no calls   2  a source could not be reached (prices for every call, or t.me)
   With --json or --brief, a failure also prints {"ok": false, "exit_code": ..., "error": ...} to stdout.
 
 Prices come from Binance (crypto; OKX and Bybit for coins Binance lacks) and Yahoo Finance (FX, gold, indices, stocks),
@@ -134,7 +134,7 @@ async function htmlInput(dir, pages, label, tz, tzGiven) {
   return { kind: 'telegram', data, label, notes };
 }
 
-/** A failure with its exit code: 1 bad input or no calls, 2 prices unreachable. */
+/** A failure with its exit code: 1 bad input or no calls, 2 a source unreachable (prices or t.me). */
 class AuditError extends Error {
   constructor(code, message) {
     super(message);
@@ -192,7 +192,10 @@ async function main() {
     const data = await readPublicChannel(name, {
       maxPages: 30,
       fetchPage: async (n, before) => {
-        const res = await fetch(`https://t.me/s/${n}${before ? `?before=${before}` : ''}`, { redirect: 'manual', headers: { 'Accept-Language': 'en' } });
+        const res = await fetch(`https://t.me/s/${n}${before ? `?before=${before}` : ''}`, { redirect: 'manual', headers: { 'Accept-Language': 'en' } }).catch((err) => {
+          const code = err?.cause?.code ? ` (${err.cause.code})` : '';
+          throw new AuditError(2, `Could not reach t.me to read the channel${code}. Check the internet connection, or export the chat from Telegram Desktop and give the file.`);
+        });
         if (res.status >= 300 && res.status < 400) throw new Error(`t.me/${n} has no public web page; export it from Telegram Desktop instead`);
         if (!res.ok) throw new Error(`t.me answered ${res.status}`);
         return res.text();
@@ -283,6 +286,9 @@ async function main() {
     candleDir: values.candles ? await loadCandleDir(resolve(values.candles), tz) : undefined,
     cacheDir: values['no-cache'] ? null : undefined,
     fetchCandles,
+    // A computer can afford more random rounds than a phone: up to 1,000, within seconds to
+    // about a minute on big channels (never under 200). The web page keeps the lighter default.
+    randomWork: 1e9,
     onProgress: isTty ? (d, t, sym) => process.stderr.write(`\r  downloading prices ${d}/${t} ${sym ?? ''}      `) : undefined,
   });
   if (isTty) process.stderr.write('\r'.padEnd(60) + '\r');

@@ -25,6 +25,11 @@ function closure() {
     if (seen.has(rel)) continue;
     seen.add(rel);
     const text = readFileSync(join(source, rel), 'utf8');
+    // An import whose path is built at run time can't be followed, so it fails the build.
+    for (const m of text.matchAll(/\bimport\(([^)]*)\)/g)) {
+      const arg = m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim();
+      if (!/^['"](?:\.{1,2}\/|node:)[^'"$]+['"]$/.test(arg)) throw new Error(`${rel} has an import the build can't follow: ${m[0]}. Use a fixed relative path.`);
+    }
     for (const m of text.matchAll(/(?:from|import)\s*\(?\s*(?:\/\*[^*]*\*\/\s*)*['"](\.{1,2}\/[^'"]+)['"]/g)) {
       const dep = relative(source, resolve(dirname(join(source, rel)), m[1]));
       if (!existsSync(join(source, dep))) throw new Error(`${rel} imports ${m[1]}, which does not exist.`);

@@ -1,7 +1,8 @@
 name: published commands
 
-# Runs the commands the README, AGENTS.md and the signal audit plugin tell people (and AI
-# assistants) to run, from an empty folder, as a stranger would. Weekly, and on demand.
+# Runs the signal audit commands the README, AGENTS.md and the plugin tell people (and AI
+# assistants) to run, from an empty folder, as a stranger would, and checks that the published
+# npm CLI still installs. Weekly, and on demand.
 # The live price feeds are left out: a refusal from a free source is not a broken command.
 on:
   schedule:
@@ -31,8 +32,8 @@ jobs:
       - name: the signal audit from a fresh clone
         working-directory: ${{ runner.temp }}
         run: |
-          node repo/packages/signal-audit/bin/audit.mjs --demo
-          node repo/packages/signal-audit/bin/audit.mjs --demo --brief | node -e "const b=JSON.parse(require('fs').readFileSync(0,'utf8')); if(!b.ok||!b.synthetic) process.exit(1)"
+          node "$GITHUB_WORKSPACE/repo/packages/signal-audit/bin/audit.mjs" --demo
+          node "$GITHUB_WORKSPACE/repo/packages/signal-audit/bin/audit.mjs" --demo --brief | node -e "const b=JSON.parse(require('fs').readFileSync(0,'utf8')); if(!b.ok||!b.synthetic) process.exit(1)"
       - name: the plugin, copied alone into an empty folder
         run: |
           mkdir -p "$RUNNER_TEMP/plugin/work" && cp -r repo/plugins/signal-audit "$RUNNER_TEMP/plugin/"

@@ -7,7 +7,7 @@ Give the assistant a public Telegram channel link, the channel's Telegram Deskto
 - **as posted:** filled at the entry the channel wrote, which is the record the channel implies;
 - **as a follower:** filled a minute later at the market price, which is what you could actually get.
 
-Both after costs. The gap between them is what most channels never show.
+Both after costs. The gap between them is what a channel's own record doesn't show.
 
 ## What it checks
 
@@ -19,7 +19,7 @@ Both after costs. The gap between them is what most channels never show.
 
 ## What it runs and what it sends
 
-The skill runs the TradeClaw signal audit included in this plugin, with Node.js 18.17 or newer. It reads only the file or channel you point it at. To price each call it downloads candles for that market and time from free public sources (Binance, OKX, Bybit, Yahoo Finance); nothing else about your file leaves your computer. With your own candles (`--candles`) it makes no price requests. A `t.me` link is read from Telegram's public web page of that channel. It needs no account or key and places no orders.
+The skill runs the TradeClaw signal audit included in this plugin, with Node.js 18.17 or newer. It reads only the file or channel you point it at. To price each call it downloads candles for that market and time from free public sources (Binance, OKX, Bybit, Yahoo Finance); nothing else about your file leaves your computer. With your own candles (`--candles`) it makes no price requests for the markets that have a candle file. A `t.me` link is read from Telegram's public web page of that channel. It needs no account or key and places no orders.
 
 The assistant you use still sees what you share with it, under its own privacy terms. See [PRIVACY.md](PRIVACY.md).
 
