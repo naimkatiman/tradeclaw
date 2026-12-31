@@ -16,6 +16,8 @@ module.exports = {
     "/.next/standalone/",
     "/.claude/worktrees/",
     "/.codex/worktrees/",
+    // The plugin carries a copy of packages/signal-audit under the same package name.
+    "<rootDir>/plugins/",
   ],
   transform: {
     ...tsJestTransformCfg,
