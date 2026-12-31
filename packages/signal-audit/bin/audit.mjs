@@ -3,16 +3,20 @@
  * tradeclaw-audit: score any trading signal channel after costs.
  *
  *   tradeclaw-audit result.json        Telegram Desktop export (JSON)
+ *   tradeclaw-audit messages.html      Telegram Desktop export (HTML, every page)
  *   tradeclaw-audit calls.csv          time,symbol,side,entry,sl,tp
  *   tradeclaw-audit --demo             synthetic channel, no network
  */
-import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { readFile, mkdir, writeFile, stat, readdir } from 'node:fs/promises';
+import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   channelFromInput,
   demoCandles,
   describeLevels,
+  isTelegramHtmlExport,
+  parseTelegramHtmlExport,
+  sortExportPages,
   newLedger,
   demoTelegramExport,
   loadCandleDir,
@@ -30,12 +34,14 @@ import {
 const HELP = `tradeclaw-audit: how would following these signals have gone, after costs?
 
 Usage
-  tradeclaw-audit <file> [options]
+  tradeclaw-audit <file or export folder> [options]
   tradeclaw-audit t.me/<channel> [options]
   tradeclaw-audit --demo
 
 Input
-  result.json   Telegram Desktop > channel > ... > Export chat history > Format: JSON
+  result.json   Telegram Desktop > channel > ... > Export chat history, as JSON
+  messages.html the same export as HTML (Telegram's default): give it or its folder,
+                and the other pages (messages2.html, ...) are read too
   calls.csv     columns: time, symbol, side, entry, sl, tp (tp2, tp3 optional)
   t.me/name     a public channel: its newest posts are read from its web page
                 side may be BUY, SELL, LONG, SHORT, or "BUY LIMIT" / "SELL STOP"
@@ -68,6 +74,55 @@ function parseTz(s) {
   const m = String(s).match(/^([+-])(\d{1,2}):?(\d{2})?$/);
   if (!m) throw new Error(`--tz must look like +08:00, got ${s}`);
   return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0));
+}
+
+const INPUTS = 'a Telegram Desktop export (result.json, or messages.html and the folder it is in), a CSV of calls, or a t.me link';
+const RE_PAGE = /^messages\d*\.html?$/i;
+
+/**
+ * A file or folder from the command line -> a Telegram export or CSV text.
+ * Telegram Desktop exports HTML unless told otherwise, split into messages.html,
+ * messages2.html, ... so a folder, or any one of those pages, reads all of them.
+ */
+async function readInput(arg, tz) {
+  const path = resolve(arg);
+  const info = await stat(path).catch(() => null);
+  if (!info) throw new Error(`No file or folder at ${arg}. Give ${INPUTS}.`);
+  if (info.isDirectory()) {
+    const names = await readdir(path);
+    if (names.includes('result.json')) return readInput(join(path, 'result.json'), tz);
+    const pages = sortExportPages(names.filter((n) => RE_PAGE.test(n)));
+    if (!pages.length) throw new Error(`${arg} has no result.json or messages.html. Give ${INPUTS}.`);
+    return htmlInput(path, pages, basename(path), tz);
+  }
+  const text = await readFile(path, 'utf8');
+  if (/\.json$/i.test(path) || text.trimStart().startsWith('{')) {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      throw new Error(`${basename(path)} is not valid JSON (${e.message}). If the export stopped part way, export it again.`);
+    }
+    return { kind: 'telegram', data, label: basename(path), notes: [] };
+  }
+  if (/\.html?$/i.test(path) || isTelegramHtmlExport(text)) {
+    if (!isTelegramHtmlExport(text)) throw new Error(`${basename(path)} is not a Telegram Desktop export page. Give ${INPUTS}.`);
+    const dir = dirname(path);
+    const pages = RE_PAGE.test(basename(path)) ? sortExportPages((await readdir(dir)).filter((n) => RE_PAGE.test(n))) : [basename(path)];
+    return htmlInput(dir, pages, basename(path), tz);
+  }
+  return { kind: 'csv', text, label: basename(path) };
+}
+
+async function htmlInput(dir, pages, label, tz) {
+  const texts = await Promise.all(pages.map((p) => readFile(join(dir, p), 'utf8')));
+  const data = parseTelegramHtmlExport(texts, { tzOffsetMinutes: tz });
+  const notes = [];
+  if (pages.length > 1) notes.push(`Read ${pages.length} export pages (${pages[0]} to ${pages[pages.length - 1]}).`);
+  if (data.timesWithoutZone && !tz) {
+    notes.push('This export gives post times without a time zone, so they are read as UTC. If the computer that exported it is set to another zone, pass it, e.g. --tz +08:00.');
+  }
+  return { kind: 'telegram', data, label, notes };
 }
 
 async function main() {
@@ -128,18 +183,17 @@ async function main() {
     watchable = { key: `t.me/${name.toLowerCase()}`, ids: data.messages.map((m) => m.id), coveredFrom: data.complete ? 0 : undefined };
     if (!data.complete) console.error(`Read the newest ${parsed.channel.messages} posts of t.me/${name}; older posts are not in this audit.`);
   } else {
-    const file = resolve(positionals[0]);
-    const text = await readFile(file, 'utf8');
-    if (/\.json$/i.test(file) || text.trimStart().startsWith('{')) {
-      const json = JSON.parse(text);
-      parsed = parseTelegramExport(json);
-      title = parsed.channel.name || basename(file);
-      if (parsed.channel.name && Array.isArray(json.messages)) {
-        watchable = { key: `export:${parsed.channel.name}`, ids: json.messages.map((m) => Number(m.id)).filter(Number.isFinite), coveredFrom: 0 };
+    const input = await readInput(positionals[0], tz);
+    if (input.kind === 'telegram') {
+      parsed = parseTelegramExport(input.data);
+      title = parsed.channel.name || input.label;
+      if (parsed.channel.name && Array.isArray(input.data.messages)) {
+        watchable = { key: `export:${parsed.channel.name}`, ids: input.data.messages.map((m) => Number(m.id)).filter(Number.isFinite), coveredFrom: 0 };
       }
+      for (const note of input.notes) console.error(note);
     } else {
-      parsed = { ...parseCallsCsv(text, { tzOffsetMinutes: tz }), channel: {} };
-      title = basename(file);
+      parsed = { ...parseCallsCsv(input.text, { tzOffsetMinutes: tz }), channel: {} };
+      title = input.label;
     }
   }
 
