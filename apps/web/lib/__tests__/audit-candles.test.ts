@@ -18,6 +18,14 @@ function setup(answers: (n: number) => Response | Promise<Response>) {
 }
 
 describe('audit price fetcher', () => {
+  it('tries the random test\'s extra prices once, never waits and never stops the audit', async () => {
+    const f = setup((n) => (n === 1 ? json({ error: 'rate_limited' }, 429) : json({}, 502)));
+    for (let i = 0; i < 8; i++) await expect(f.fetchLookback(gold, 0, 10)).rejects.toThrow();
+    expect(f.sleeps).toEqual([]);
+    expect(f.stoppedBecause()).toBe('');
+    expect(f.requests()).toBe(8);
+  });
+
   it('returns named candles', async () => {
     const f = setup(() => json(window));
     await expect(f.fetchCandles(gold, 0, 10)).resolves.toEqual({

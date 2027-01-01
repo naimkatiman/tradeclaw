@@ -6,8 +6,9 @@
  *   - random buys in a market rising 60% a year, and in a flat market
  *   - buys with a real edge: a share of them (15% by default) is picked with hindsight, at a moment
  *     where the target is hit before the stop; the rest are random
- * For each it prints the share of runs that pass the luck test ("unlikely to be luck")
- * and the share that beat random entries in the same market.
+ * For each it prints the share of runs that pass the luck test ("unlikely to be luck"), the share
+ * that beat random entries in the same market, the share the random test calls borderline, and
+ * the share that pass both, which is what the audit needs before it says "made money beyond luck".
  *
  *   node packages/signal-audit/scripts/random-entries-check.mjs [runs=100] [volatility=0.2] [calls=126] [edge=0.15]
  *
@@ -82,6 +83,8 @@ function channel(r, bars, { calls = 126, stop = 0.02, target = 0.04, edge = 0 })
 async function scenario(name, drift, vol, edge) {
   let lucky = 0;
   let beats = 0;
+  let borderline = 0;
+  let both = 0;
   for (let run = 0; run < RUNS; run++) {
     const r = rng(1000 + run * 7919 + Math.round(drift * 100) + edge * 10);
     const bars = market(r, drift, vol);
@@ -93,9 +96,11 @@ async function scenario(name, drift, vol, edge) {
     const f = audit.scorecard.follower;
     if (f.avgNetR > 0 && f.evidence.status === 'proven') lucky++;
     if (f.random.status === 'beats') beats++;
+    if (f.random.status === 'borderline') borderline++;
+    if (f.avgNetR > 0 && f.evidence.status === 'proven' && f.random.status === 'beats') both++;
   }
   const pct = (x) => `${((100 * x) / RUNS).toFixed(0)}%`.padStart(5);
-  console.log(`${name.padEnd(46)} luck test passed ${pct(lucky)}   beat random entries ${pct(beats)}`);
+  console.log(`${name.padEnd(42)} luck test ${pct(lucky)}   beat random ${pct(beats)}   borderline ${pct(borderline)}   both ${pct(both)}`);
 }
 
 const VOL = Number(process.argv[3] ?? 0.2);

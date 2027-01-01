@@ -252,7 +252,7 @@ export default function AuditClient() {
   }, [stage]);
 
   const run = useCallback(
-    async (p: Parsed, name: string, demo: boolean, fetchCandles: FetchCandles, stoppedBecause?: () => string) => {
+    async (p: Parsed, name: string, demo: boolean, fetchCandles: FetchCandles, stoppedBecause?: () => string, fetchLookback?: FetchCandles) => {
       setParsed(p);
       setTitle(name);
       setIsDemo(demo);
@@ -268,6 +268,7 @@ export default function AuditClient() {
       const costPct = cost.trim() === '' ? undefined : Number(cost);
       const result = await runAuditCore(calls, {
         fetchCandles,
+        fetchLookback,
         fillDelayMs: Math.max(0, Number(delay) || 0) * 1000,
         costPct: Number.isFinite(costPct) ? costPct : undefined,
         manage,
@@ -339,7 +340,7 @@ export default function AuditClient() {
         setWatching(Boolean(watched.watch));
         setWatch(watched.watch);
         const prices = createAuditFetcher({ onWaiting: setWaiting });
-        await run(watched.p, name, false, prices.fetchCandles, prices.stoppedBecause);
+        await run(watched.p, name, false, prices.fetchCandles, prices.stoppedBecause, prices.fetchLookback);
       } catch (err) {
         setStage('error');
         setError(err instanceof Error ? err.message : String(err));
@@ -398,7 +399,7 @@ export default function AuditClient() {
         setWatching(Boolean(watched.watch));
         setWatch(watched.watch);
         const prices = createAuditFetcher({ onWaiting: setWaiting });
-        await run(watched.p, name, false, prices.fetchCandles, prices.stoppedBecause);
+        await run(watched.p, name, false, prices.fetchCandles, prices.stoppedBecause, prices.fetchLookback);
         setSource({ name: target.name, posts, complete: Boolean(data.complete) });
       } catch (err) {
         setStage('error');

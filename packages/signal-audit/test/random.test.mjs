@@ -110,3 +110,48 @@ test('the HTML report says the same as the verdict when the luck test has not pa
 test('too few calls say so', () => {
   assert.equal(randomSentence({ status: 'none' }), 'Too few scored calls to compare with random entries.');
 });
+
+test('random entries get prices from before the calls where the calls\' own windows leave gaps, and a failed fetch is no feed error', async () => {
+  const b = bars(4, 0, 0.3);
+  const mk = (day, stop = true) => {
+    const k = b[(day * DAY) / BAR];
+    return buildCall({ id: `d${day}`, time: k.t, rawSymbol: 'BTCUSDT', side: 'BUY', entry: k.o, sl: stop ? k.o * 0.98 : null, tps: [k.o * 1.04], source: { kind: 'csv', ref: 'test' } }).call;
+  };
+  const run = async (days, failBefore = false, extra = []) => {
+    const asked = [];
+    const a = await runAuditCore([...days.map((d) => mk(d)), ...extra], {
+      fillDelayMs: 0,
+      fetchCandles: async (_m, s, e) => {
+        const before = days.some((d) => e === b[0].t + d * DAY);
+        asked.push(before ? 'before' : 'window');
+        if (before && failBefore) throw new Error('down');
+        return { candles: b.filter((k) => k.t >= s && k.t <= e), feed: 'test', resolution: '15m', proxy: false };
+      },
+    });
+    return { asked, a };
+  };
+  // Calls 20 days apart: each needs the 8 days before it, one more fetch per call.
+  const sparse = await run([20, 40, 60, 80]);
+  assert.equal(sparse.asked.length, 8);
+  // A call every day: the other calls' windows already cover the days before, bar the first one's.
+  const busy = await run(Array.from({ length: 30 }, (_, i) => 20 + i));
+  assert.equal(busy.asked.length, 31);
+  const failed = await run([20, 40, 60, 80], true);
+  assert.equal(failed.a.feedErrors.length, 0);
+  assert.equal(failed.a.scorecard.follower.random.lookback.missing, 4);
+  // A call with no stop half a day earlier is no use to the random test, so it neither gets
+  // the earlier prices nor counts as covering them.
+  const withNoStop = await run([20, 40, 60, 80], false, [19.5, 39.5, 59.5, 79.5].map((d) => mk(d, false)));
+  assert.equal(withNoStop.a.scorecard.follower.random.lookback.asked, 4);
+  assert.equal(withNoStop.a.scorecard.follower.random.lookback.missing, 0);
+});
+
+test('random entries and the calls they are measured against use one bar size', async () => {
+  const { coarsen } = await import('../src/random.mjs');
+  const MIN = 60_000;
+  const fine = Array.from({ length: 30 }, (_, i) => ({ t: i * MIN, d: MIN, o: 100 + i, h: 101 + i, l: 99 + i, c: 100.5 + i }));
+  const mixed = [...fine, { t: 30 * MIN, d: 15 * MIN, o: 130, h: 131, l: 129, c: 130.5 }];
+  const c = coarsen(mixed, 15 * MIN);
+  assert.deepEqual(c.map((k) => [k.t, k.d]), [[0, 15 * MIN], [15 * MIN, 15 * MIN], [30 * MIN, 15 * MIN]]);
+  assert.deepEqual([c[0].o, c[0].h, c[0].l, c[0].c], [100, 115, 99, 114.5]);
+});
