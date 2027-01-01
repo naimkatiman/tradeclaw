@@ -97,7 +97,8 @@ export async function runAuditCore(calls, opts) {
   const card = scorecard(rows, { riskPerTradePct: opts.riskPerTradePct, horizonMs: pendingExpiryMs + maxHoldMs + 4 * DAY });
   if (opts.randomEntries !== false) {
     opts.onProgress?.(sorted.length, sorted.length, 'comparing with random entries');
-    card.follower.random = await randomEntries(rows, used, { ...opts, maxHoldMs }, { rounds: opts.randomRounds, work: opts.randomWork });
+    const forRandom = await withLookback(sorted, used, rows, { ...opts, maxHoldMs, pool });
+    card.follower.random = await randomEntries(rows, forRandom, { ...opts, maxHoldMs }, { rounds: opts.randomRounds, work: opts.randomWork });
   }
   return {
     generatedAt: new Date().toISOString(),
@@ -116,6 +117,67 @@ export async function runAuditCore(calls, opts) {
     feedErrors: errors,
     repeats,
   };
+}
+
+/**
+ * Candles for the random-entry test: each call's own window, plus prices from before the call
+ * where no other window of that market already gives random entries a place to start.
+ *
+ * A random entry needs a full hold after it, so the windows fetched for scoring only let one
+ * start in the day or so after each call. A channel that really times its calls then hands its
+ * own good days to its random twins and can never beat them: on simulated channels with a real
+ * edge, 0 of 20 runs beat random that way, against about 7 of 20 with this. A hold plus a day
+ * back lets the earliest twins finish before the call is posted. A busy channel's windows
+ * already cover its period, so it fetches little or nothing more. A failed fetch only leaves
+ * the test with fewer moments; it is not a feed error.
+ */
+async function withLookback(sorted, used, rows, opts) {
+  const lookbackMs = opts.randomLookbackMs ?? opts.maxHoldMs + DAY;
+  if (!(lookbackMs > 0) || typeof opts.fetchCandles !== 'function') return used;
+  // Where each window lets a random entry start: from its first candle to a hold before its last.
+  const starts = new Map();
+  sorted.forEach((call, i) => {
+    const c = used[i];
+    if (!c?.length) return;
+    const from = c[0].t;
+    const to = c[c.length - 1].t - opts.maxHoldMs;
+    if (to > from) starts.set(call.market.symbol, [...(starts.get(call.market.symbol) ?? []), { from, to }]);
+  });
+  const covered = (list, a, b) => {
+    const parts = list.filter((x) => x.to > a && x.from < b).map((x) => [Math.max(a, x.from), Math.min(b, x.to)]).sort((x, y) => x[0] - y[0]);
+    let sum = 0;
+    let end = a;
+    for (const [x, y] of parts) {
+      if (y <= end) continue;
+      sum += y - Math.max(x, end);
+      end = y;
+    }
+    return sum;
+  };
+  // Plan first, in time order, so a lookback fetched for one call counts as cover for the next.
+  const jobs = [];
+  sorted.forEach((call, i) => {
+    if (!used[i]?.length || rows[i].feed.name === 'none') return;
+    const list = starts.get(call.market.symbol) ?? [];
+    const from = call.time - lookbackMs;
+    if (lookbackMs - covered(list, from, call.time) < DAY) return;
+    jobs.push({ i, call, from });
+    list.push({ from, to: call.time });
+    starts.set(call.market.symbol, list);
+  });
+  if (!jobs.length) return used;
+  const out = used.slice();
+  await opts.pool(jobs.map(({ i, call, from }) => async () => {
+    try {
+      const w = await opts.fetchCandles(call.market, from - 5 * MIN, call.time);
+      const basis = rows[i].feed.proxy ? rows[i].feed.basis ?? 0 : 0;
+      const before = shiftCandles(w.candles ?? [], basis).filter((k) => k.t + k.d <= used[i][0].t);
+      if (before.length) out[i] = [...before, ...used[i]];
+    } catch {
+      // Fewer random moments, nothing else.
+    }
+  }), opts.concurrency ?? 4);
+  return out;
 }
 
 /** SHA-256 over the parsed calls, so anyone can check a report was built from the same input. */

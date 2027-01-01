@@ -110,3 +110,30 @@ test('the HTML report says the same as the verdict when the luck test has not pa
 test('too few calls say so', () => {
   assert.equal(randomSentence({ status: 'none' }), 'Too few scored calls to compare with random entries.');
 });
+
+test('random entries get prices from before the calls where the calls\' own windows leave gaps, and a failed fetch is no feed error', async () => {
+  const b = bars(4, 0, 0.3);
+  const mk = (day) => buildCall({ id: `d${day}`, time: b[0].t + day * DAY, rawSymbol: 'BTCUSDT', side: 'BUY', entry: 100, sl: 98, tps: [104], source: { kind: 'csv', ref: 'test' } }).call;
+  const run = async (days, failBefore = false) => {
+    const asked = [];
+    const a = await runAuditCore(days.map(mk), {
+      fillDelayMs: 0,
+      fetchCandles: async (_m, s, e) => {
+        const before = days.some((d) => e === b[0].t + d * DAY);
+        asked.push(before ? 'before' : 'window');
+        if (before && failBefore) throw new Error('down');
+        return { candles: b.filter((k) => k.t >= s && k.t <= e), feed: 'test', resolution: '15m', proxy: false };
+      },
+    });
+    return { asked, a };
+  };
+  // Calls 20 days apart: each needs the 8 days before it, one more fetch per call.
+  const sparse = await run([20, 40, 60, 80]);
+  assert.equal(sparse.asked.length, 8);
+  // A call every day: the other calls' windows already cover the days before, bar the first one's.
+  const busy = await run(Array.from({ length: 30 }, (_, i) => 20 + i));
+  assert.equal(busy.asked.length, 31);
+  const failed = await run([20, 40, 60, 80], true);
+  assert.equal(failed.a.feedErrors.length, 0);
+  assert.equal(failed.a.scorecard.follower.withR, sparse.a.scorecard.follower.withR);
+});

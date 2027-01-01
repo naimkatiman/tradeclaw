@@ -15,9 +15,11 @@ import { resolveCall } from './resolve.mjs';
  * rewritten for this engine.
  *
  * Free candles exist only around each call (the audit downloads one window per
- * call), so random moments are drawn from those windows for the same market:
- * the days right after the channel's own calls. The random set sees the same
- * stretch of market, never a calmer or stronger year from elsewhere.
+ * call, and prices from up to a hold and a day before it where other calls'
+ * windows leave a gap), so random moments are drawn from those windows for the
+ * same market. The random set sees the same stretch of market, never a calmer
+ * or stronger year from elsewhere, and not only the days right after the calls,
+ * which a channel that times its calls well would hand to its twins.
  *
  * - Random entries are market orders filled at the open of a random bar, with
  *   room left in that window for the full hold.
@@ -83,6 +85,12 @@ export async function randomEntries(rows, windows, opts = {}, options = {}) {
   const shapes = idx
     .map((i) => {
       const { call, result } = rows[i];
+      // Distances from the posted entry: what someone picking their own moments would set, with
+      // no late fill. A late follower's stop is often wider, so costs weigh less on it in R than
+      // on the twins, and a higher cost can make the calls look a little better against random.
+      // That is real (tight stops pay more in costs), and it keeps the test hard on the channel:
+      // measured from the follower's fill instead, the twins inherit the lateness, and on the
+      // pickup test's gold channel the share fell from 5% to 2%.
       const ref = call.entry ?? result.follower.entryPrice;
       const list = spans.get(call.market.symbol);
       if (!list?.length) return null;
