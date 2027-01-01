@@ -1,4 +1,4 @@
-import { DEFAULT_ROUND_TRIP_COST_PCT } from './costs.mjs';
+import { DEFAULT_ROUND_TRIP_COST_PCT, roundTripCostPct } from './costs.mjs';
 import { edgeSentence } from './edge.mjs';
 import { randomSentence } from './random.mjs';
 
@@ -124,6 +124,23 @@ export function noStopNote(s) {
   return moved(s.posted) || moved(s.follower);
 }
 
+/** Plain-words lines under the table: what R is, how sure the average is, the costs charged. */
+export function explainLines(audit, { costHint = ' Change them with --cost.' } = {}) {
+  const f = audit.scorecard.follower;
+  const out = ['R is a result divided by the distance from entry to stop: −1R is a full stop-out, +2R is twice what the stop risked.'];
+  if (f.netRRange) {
+    out.push(`A follower's average after costs could be anywhere from ${r2(f.netRRange[0])} to ${r2(f.netRRange[1])} per call (95% range from these ${f.withR} calls).`);
+  }
+  const classes = [...new Set((audit.rows ?? []).map((r) => r.call.market.assetClass))].sort();
+  const cost = audit.options.costPct != null
+    ? `${audit.options.costPct}% of the position`
+    : classes.map((c) => `${CLASS_NAME[c] ?? c} ${roundTripCostPct(c)}%`).join(', ') + ' of the position';
+  out.push(`Costs charged per round trip: ${cost}${audit.options.costPct != null ? '' : ', typical retail spread and fees'}.${costHint}`);
+  return out;
+}
+
+const CLASS_NAME = { metals: 'metals', fx: 'forex', crypto: 'crypto', index: 'indices', stock: 'stocks' };
+
 /** @param {any} audit */
 export function verdict(audit) {
   const f = audit.scorecard.follower;
@@ -162,10 +179,13 @@ export function renderText(audit, { title = 'Signal audit', channel = {}, skippe
   L.push(row('Win rate (target first)', pct(s.posted.winRate), pct(s.follower.winRate)));
   if (noStopNote(s)) L.push(row('  incl. calls with no stop', pct(s.posted.winRateAll), pct(s.follower.winRateAll)));
   L.push(row('Avg result, before costs', r2(s.posted.avgGrossR), r2(s.follower.avgGrossR)));
+  L.push(row('Avg cost', r2(s.posted.avgCostR == null ? null : -s.posted.avgCostR), r2(s.follower.avgCostR == null ? null : -s.follower.avgCostR)));
   L.push(row('Avg result, after costs', r2(s.posted.avgNetR), r2(s.follower.avgNetR)));
   L.push(row(`${audit.options.riskPerTradePct}%-risk account`, sgnPct(s.posted.equityEnd - 1), sgnPct(s.follower.equityEnd - 1)));
   L.push(row('Worst drawdown', sgnPct(-s.posted.maxDrawdown), sgnPct(-s.follower.maxDrawdown)));
   L.push(row('Scored calls', s.posted.withR, s.follower.withR));
+  L.push('');
+  L.push(...explainLines(audit));
   const flags = redFlags(audit, channel);
   if (flags.length) {
     L.push('');
@@ -288,6 +308,7 @@ ${demo ? '<p class="demo">Synthetic demo: invented calls on generated prices. It
 <tr><td>Worst drawdown</td><td>${sgnPct(-s.posted.maxDrawdown)}</td><td>${sgnPct(-s.follower.maxDrawdown)}</td></tr>
 <tr><td>Calls scored (with a stop and price data)</td><td>${s.posted.withR}</td><td>${s.follower.withR}</td></tr></table>
 <p class="mut small">${audit.options.manage === 'ladder' ? 'Managed as a ladder: split across all targets, stop to entry after the first. ' : ''}"As posted" fills every call at its stated entry at the moment it was posted: the result the channel implies. "As a follower" fills at the market price ${audit.options.fillDelaySec}s after the post, the price you could actually get. R is the result divided by the distance from entry to stop.</p>
+${s.follower.netRRange ? `<p class="mut small">${esc(explainLines(audit)[1])}</p>` : ''}
 ${curveSvg([{ points: s.posted.curve, cls: 'p' }, { points: s.follower.curve, cls: 'f' }])}
 <p class="mut small">Dashed: as posted. Solid: as a follower. Calls are taken in order, one at a time; overlapping trades and leverage are not modelled.</p>
 ${flags.length ? `<h2>Red flags</h2><ul>${flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${channel.editsMarked === false ? `<p class="small mut">${esc(EDITS_UNMARKED)}</p>` : ''}

@@ -51,6 +51,15 @@ export function scorecard(rows, opts = {}) {
     const netR = sum((l) => l.netR);
     const posR = sum((l) => Math.max(l.netR, 0));
     const negR = -sum((l) => Math.min(l.netR, 0));
+    // A rough 95% range for the average after costs: mean ± 1.96 standard errors. With fewer
+    // than 20 scored calls it would mislead more than it helps, so none is given.
+    let netRRange = null;
+    if (withR.length >= 20) {
+      const mean = netR / withR.length;
+      const sd = Math.sqrt(withR.reduce((s, x) => s + (x.leg.netR - mean) ** 2, 0) / (withR.length - 1));
+      const half = (1.96 * sd) / Math.sqrt(withR.length);
+      netRRange = [mean - half, mean + half];
+    }
 
     // Sequential equity: risk a fixed % of current equity on each call, in
     // the order the calls were filled. Overlapping trades are not modelled.
@@ -83,6 +92,7 @@ export function scorecard(rows, opts = {}) {
       avgGrossR: withR.length ? grossR / withR.length : null,
       avgCostR: withR.length ? costR / withR.length : null,
       avgNetR: withR.length ? netR / withR.length : null,
+      netRRange,
       totalNetR: netR,
       // Only a follower's fills use prices from after the post, which the test needs.
       ...(key === 'follower' ? { evidence: edgeTest(asBets(all, opts.horizonMs ?? Infinity)) } : {}),

@@ -16,7 +16,14 @@ test('demo audit runs end to end and is deterministic', async () => {
   assert.ok(a.scorecard.posted.avgNetR > a.scorecard.follower.avgNetR);
   const html = renderHtml(a, { title: 'Demo', channel: parsed.channel, demo: true });
   assert.match(html, /Synthetic demo/);
-  assert.match(renderText(a, { channel: parsed.channel }), /Red flags/);
+  const text = renderText(a, { channel: parsed.channel });
+  assert.match(text, /Red flags/);
+  // The table explains R, gives a range for the average, and names the cost charged.
+  assert.match(text, /Avg cost +−0\.\d\dR +−0\.\d\dR/);
+  assert.match(text, /R is a result divided by the distance from entry to stop/);
+  assert.match(text, /could be anywhere from −0\.\d\dR to \+0\.\d\dR per call \(95% range from these \d+ calls\)/);
+  assert.match(text, /Costs charged per round trip: metals 0\.01% of the position, typical retail spread and fees\. Change them with --cost\./);
+  assert.match(html, /95% range from these/);
   assert.match(renderBadge(a), /^<svg/);
 });
 

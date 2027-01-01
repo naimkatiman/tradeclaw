@@ -78,6 +78,8 @@ export function briefAudit(audit, { title = null, channel = {}, demo = false, in
     },
     follower: {
       avg_r_after_costs: round(f.avgNetR),
+      // Rough 95% range for the average, from these calls alone; null under 20 scored calls.
+      avg_r_after_costs_range: f.netRRange ? f.netRRange.map((x) => round(x)) : null,
       win_rate: round(f.winRate),
       win_rate_counting_no_stop_calls: round(f.winRateAll),
       account_change: round(f.equityEnd - 1),
