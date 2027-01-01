@@ -46,6 +46,35 @@ function seeded(n) {
 
 const yieldToLoop = () => new Promise((r) => setTimeout(r, 0));
 
+/** Whether the random-entry test can use a row: a stop, a target and a scored follower fill. */
+export function usableForRandom(row) {
+  const { call, result } = row;
+  return call.sl != null && Number.isFinite(result.follower.netR) && call.tps.length > 0 && (call.entry ?? result.follower.entryPrice) > 0;
+}
+
+/**
+ * Candles merged into bars of `size` ms, on boundaries of `size`. Feeds mix sizes (1-minute bars
+ * near the call, 15-minute or hourly after), and a stop and a target inside one bar count as a
+ * stop. Scoring the calls and their random twins on one bar size keeps that rule from favouring
+ * either, and makes every stretch of time equally likely as a random start.
+ */
+export function coarsen(candles, size) {
+  const out = [];
+  for (const k of candles) {
+    if (k.d >= size) { out.push(k); continue; }
+    const t = Math.floor(k.t / size) * size;
+    const last = out[out.length - 1];
+    if (last && last.t === t && last.d === size) {
+      last.h = Math.max(last.h, k.h);
+      last.l = Math.min(last.l, k.l);
+      last.c = k.c;
+    } else {
+      out.push({ t, d: size, o: k.o, h: k.h, l: k.l, c: k.c });
+    }
+  }
+  return out;
+}
+
 /**
  * @param {{ call: any, result: any }[]} rows        audited rows
  * @param {import('./resolve.mjs').Candle[][]} windows candles used for each row, same order
@@ -55,15 +84,33 @@ const yieldToLoop = () => new Promise((r) => setTimeout(r, 0));
 export async function randomEntries(rows, windows, opts = {}, options = {}) {
   const alpha = options.alpha ?? ALPHA;
   const maxHoldMs = opts.maxHoldMs ?? 7 * 86_400_000;
-  const idx = rows
-    .map((r, i) => i)
-    .filter((i) => {
-      const { call, result } = rows[i];
-      return call.sl != null && Number.isFinite(result.follower.netR) && call.tps.length > 0 && (call.entry ?? result.follower.entryPrice) > 0;
-    });
+  const eligible = rows.map((r, i) => i).filter((i) => usableForRandom(rows[i]) && windows[i]?.length);
+  // One bar size per market: the largest any of its windows uses.
+  const sizeOf = new Map();
+  for (const i of eligible) {
+    const sym = rows[i].call.market.symbol;
+    sizeOf.set(sym, Math.max(sizeOf.get(sym) ?? 0, ...windows[i].map((k) => k.d)));
+  }
+  const bars = windows.map((w, i) => (w?.length && sizeOf.has(rows[i].call.market.symbol) ? coarsen(w, sizeOf.get(rows[i].call.market.symbol)) : w));
+  // The calls themselves, scored again on those bars, so both sides meet the same bar-size rule:
+  // the follower's own fill (price and time, stop and targets unchanged), the rest of that bar
+  // on the original candles, then the same bars as the twins.
+  const coarseR = new Map();
+  for (const i of eligible) {
+    const f = rows[i].result.follower;
+    const size = sizeOf.get(rows[i].call.market.symbol);
+    const edge = Math.ceil(f.entryTime / size) * size;
+    const series = [...windows[i].filter((k) => k.t >= f.entryTime && k.t < edge), ...bars[i].filter((k) => k.t >= edge)];
+    const filled = { ...rows[i].call, time: f.entryTime, entry: f.entryPrice, entryRange: null, orderType: 'market' };
+    const leg = resolveCall(filled, series, opts).posted;
+    if (Number.isFinite(leg.netR)) coarseR.set(i, leg.netR);
+  }
+  const idx = eligible.filter((i) => coarseR.has(i));
   const n = idx.length;
-  const yours = n ? idx.reduce((s, i) => s + rows[i].result.follower.netR, 0) / n : null;
-  const base = { calls: n, yours, random: null, beaten: null, share: null, p: null, rounds: 0, alpha, status: 'none' };
+  const yours = n ? idx.reduce((s, i) => s + coarseR.get(i), 0) / n : null;
+  const asScored = n ? idx.reduce((s, i) => s + rows[i].result.follower.netR, 0) / n : null;
+  const barMinutes = n ? Math.max(...idx.map((i) => sizeOf.get(rows[i].call.market.symbol))) / 60_000 : null;
+  const base = { calls: n, yours, asScored, barMinutes, random: null, beaten: null, share: null, p: null, rounds: 0, alpha, status: 'none' };
   if (n < 2) return base;
 
   // Where a random entry may start: per market, every bar with a full hold after it.
@@ -71,7 +118,7 @@ export async function randomEntries(rows, windows, opts = {}, options = {}) {
   const spans = new Map();
   for (const i of idx) {
     const sym = rows[i].call.market.symbol;
-    const c = windows[i];
+    const c = bars[i];
     if (!c?.length) continue;
     const lastT = c[c.length - 1].t;
     let to = c.length;
@@ -169,10 +216,12 @@ export async function randomEntries(rows, windows, opts = {}, options = {}) {
   // With a few hundred rounds the share itself is uncertain. When its 95% range
   // straddles the line, the answer could flip on a rerun, so say it is borderline.
   const se = Math.sqrt((p * (1 - p)) / used);
-  const status = yours <= 0 ? 'losing' : Math.abs(p - alpha) < 1.96 * se ? 'borderline' : p <= alpha ? 'beats' : 'matches';
+  // "Losing" goes by the calls as scored in the report, so it never contradicts the verdict.
+  const status = asScored <= 0 ? 'losing' : Math.abs(p - alpha) < 1.96 * se ? 'borderline' : p <= alpha ? 'beats' : 'matches';
   return { ...base, status, random: sum / used, beaten, share: beaten / used, p, rounds: used };
 }
 
+const barLabel = (m) => (m >= 1440 && m % 1440 === 0 ? (m === 1440 ? 'daily' : `${m / 1440}-day`) : m >= 60 && m % 60 === 0 ? (m === 60 ? 'hourly' : `${m / 60}-hour`) : `${m}-minute`);
 const r2 = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(2)}R`;
 
 /**
@@ -182,7 +231,9 @@ const r2 = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(2)}R`;
  */
 export function randomSentence(e, { proven = true } = {}) {
   if (!e || e.status === 'none') return 'Too few scored calls to compare with random entries.';
-  const pair = `Random entries in the same markets and days made ${r2(e.random)} a call on average; a follower of these calls made ${r2(e.yours)}.`;
+  // Said only when scoring the calls on the random entries' bars changed their result.
+  const again = e.barMinutes && e.asScored != null && r2(e.asScored) !== r2(e.yours) ? `, scored again on the same ${barLabel(e.barMinutes)} bars,` : '';
+  const pair = `Random entries in the same markets and weeks made ${r2(e.random)} a call on average; a follower of these calls${again} made ${r2(e.yours)}.`;
   const sets = e.rounds.toLocaleString('en-US');
   const did = e.share < 0.01 ? 'Fewer than 1%' : `${Math.round(e.share * 100)}%`;
   if (e.status === 'beats') {

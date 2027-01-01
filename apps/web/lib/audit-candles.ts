@@ -69,6 +69,21 @@ export function createAuditFetcher(options: Options = {}) {
     throw new Error(stopped);
   }
 
+  /**
+   * Extra prices for the random-entry test. Optional, so one try only: it never waits for the
+   * request limit and never counts towards stopping the audit. A failure just means fewer random
+   * moments.
+   */
+  async function fetchLookback(market: { symbol: string }, start: number, end: number): Promise<AuditWindow> {
+    if (stopped) throw new Error(stopped);
+    const url = `/api/audit/candles?symbol=${encodeURIComponent(market.symbol)}&start=${Math.floor(start)}&end=${Math.ceil(end)}`;
+    const res = await fetchImpl(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const candles = (json.candles as number[][]).map(([t, d, o, h, l, c]) => ({ t, d, o, h, l, c }));
+    return { candles, feed: String(json.feed), resolution: String(json.resolution), proxy: Boolean(json.proxy) };
+  }
+
   /** Why the whole audit had to stop, or an empty string. */
-  return { fetchCandles, stoppedBecause: () => stopped };
+  return { fetchCandles, fetchLookback, stoppedBecause: () => stopped };
 }
