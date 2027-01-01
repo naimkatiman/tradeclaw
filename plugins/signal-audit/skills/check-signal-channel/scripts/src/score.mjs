@@ -5,6 +5,35 @@ import { edgeTest } from './edge.mjs';
 
 const SCORED = new Set(['win', 'loss', 'timeout']);
 
+/** Two-sided 95% t quantiles; the entry for the largest df at or below the actual one is used. */
+const T95 = [[1, 12.71], [2, 4.303], [3, 3.182], [4, 2.776], [5, 2.571], [6, 2.447], [7, 2.365], [8, 2.306], [9, 2.262], [10, 2.228], [12, 2.179], [15, 2.131], [20, 2.086], [25, 2.06], [30, 2.042], [40, 2.021], [60, 2.0], [120, 1.98]];
+const t95 = (df) => T95.reduce((q, [d, v]) => (df >= d ? v : q), 12.71);
+
+/**
+ * A rough 95% range for the average R after costs. Calls entered on the same UTC day are
+ * treated as one group, because a channel's calls on one day ride the same moves; the standard
+ * error is the clustered one, with a t quantile on (days - 1). None with fewer than 20 calls,
+ * 10 days, or no losing call, where a range would look surer than the calls allow.
+ */
+export function roughRange(withR) {
+  const n = withR.length;
+  if (n < 20 || !withR.some((x) => x.leg.netR < 0)) return null;
+  const mean = withR.reduce((s, x) => s + x.leg.netR, 0) / n;
+  const byDay = new Map();
+  for (const x of withR) {
+    const d = Math.floor((x.leg.entryTime ?? 0) / 86_400_000);
+    byDay.set(d, (byDay.get(d) ?? 0) + (x.leg.netR - mean));
+  }
+  const g = byDay.size;
+  if (g < 10) return null;
+  let ss = 0;
+  for (const v of byDay.values()) ss += v * v;
+  const se = (Math.sqrt(ss) / n) * Math.sqrt(g / (g - 1));
+  if (!(se > 0)) return null;
+  const half = t95(g - 1) * se;
+  return [mean - half, mean + half];
+}
+
 /**
  * Calls as bets for the luck test, each placed when the call was posted. A call without a stop has
  * no R, and one without prices cannot be followed: both are known up front, so they are left out.
@@ -51,6 +80,7 @@ export function scorecard(rows, opts = {}) {
     const netR = sum((l) => l.netR);
     const posR = sum((l) => Math.max(l.netR, 0));
     const negR = -sum((l) => Math.min(l.netR, 0));
+    const netRRange = roughRange(withR);
 
     // Sequential equity: risk a fixed % of current equity on each call, in
     // the order the calls were filled. Overlapping trades are not modelled.
@@ -83,6 +113,7 @@ export function scorecard(rows, opts = {}) {
       avgGrossR: withR.length ? grossR / withR.length : null,
       avgCostR: withR.length ? costR / withR.length : null,
       avgNetR: withR.length ? netR / withR.length : null,
+      netRRange,
       totalNetR: netR,
       // Only a follower's fills use prices from after the post, which the test needs.
       ...(key === 'follower' ? { evidence: edgeTest(asBets(all, opts.horizonMs ?? Infinity)) } : {}),

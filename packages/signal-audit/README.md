@@ -10,10 +10,15 @@ TradeClaw signal audit: Demo Gold Signals (synthetic)
   Win rate (target first)            64%             64%
     incl. calls with no stop         70%             70%
   Avg result, before costs        +0.41R          +0.03R
+  Avg cost                        −0.04R          −0.03R
   Avg result, after costs         +0.38R           0.00R
   1%-risk account                   +59%              0%
   Worst drawdown                     −5%             −6%
   Scored calls                       126             124
+
+R is a result divided by the distance from entry to stop: −1R is a full stop-out, +2R is twice what the stop risked.
+Rough 95% range for a follower's average after costs: −0.15R to +0.16R per call, from these 124 calls, with each day's calls taken together. A few outsized results can make the real range wider; the luck test is the stricter check.
+Costs charged per round trip: metals 0.01% of the position, typical retail spread and fees. Set one cost for every call with --cost.
 
 Red flags
   - 18% of calls had no stop loss; the furthest one went 6.8% against a follower while open (XAUUSD, 2026-03-13), 25.1 times the channel's usual stop distance

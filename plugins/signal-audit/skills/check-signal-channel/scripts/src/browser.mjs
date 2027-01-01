@@ -10,7 +10,7 @@ export { resolveCall } from './resolve.mjs';
 export { scorecard } from './score.mjs';
 export { edgeTest, edgeSentence } from './edge.mjs';
 export { runAuditCore, hashCalls } from './core.mjs';
-export { renderText, renderHtml, renderBadge, redFlags, verdict, noStopNote, VS_ZERO, EDITS_UNMARKED } from './report.mjs';
+export { renderText, renderHtml, renderBadge, redFlags, verdict, noStopNote, explainLines, rangeLine, VS_ZERO, EDITS_UNMARKED } from './report.mjs';
 export { DEFAULT_ROUND_TRIP_COST_PCT, roundTripCostPct } from './costs.mjs';
 export { estimateBasis, mergeResolutions, shiftCandles } from './basis.mjs';
 export { parsePrice, parseTime } from './numbers.mjs';

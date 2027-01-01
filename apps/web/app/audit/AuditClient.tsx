@@ -17,6 +17,7 @@ import {
   readLedger,
   readPublicChannel,
   redFlags,
+  explainLines,
   renderBadge,
   renderHtml,
   runAuditCore,
@@ -553,6 +554,7 @@ export default function AuditClient() {
                   ['Win rate (target before stop)', pct(s.posted.winRate), pct(s.follower.winRate)],
                   ...(noStopNote(s) ? [['Win rate counting calls with no stop', pct(s.posted.winRateAll), pct(s.follower.winRateAll)]] : []),
                   ['Average result before costs', r2(s.posted.avgGrossR), r2(s.follower.avgGrossR)],
+                  ['Average cost', r2(s.posted.avgCostR == null ? null : -s.posted.avgCostR), r2(s.follower.avgCostR == null ? null : -s.follower.avgCostR)],
                   ['Average result after costs', r2(s.posted.avgNetR), r2(s.follower.avgNetR)],
                   ['Account risking 1% per call', sgnPct(s.posted.equityEnd - 1), sgnPct(s.follower.equityEnd - 1)],
                   ['Worst drawdown', sgnPct(-s.posted.maxDrawdown), sgnPct(-s.follower.maxDrawdown)],
@@ -566,6 +568,11 @@ export default function AuditClient() {
                 ))}
               </tbody>
             </table>
+            <div className="mt-3 max-w-[75ch] space-y-1 text-sm text-[var(--text-secondary)]">
+              {explainLines(audit, { costHint: ' Change them under options below (Round-trip cost), then run again.' }).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
           </div>
           </div>
           {!hasFindings && watchPanel}

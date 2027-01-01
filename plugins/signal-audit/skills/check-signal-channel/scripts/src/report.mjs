@@ -124,6 +124,42 @@ export function noStopNote(s) {
   return moved(s.posted) || moved(s.follower);
 }
 
+/** The rough range for a follower's average, in words, or null when none was worked out. */
+export function rangeLine(audit) {
+  const f = audit.scorecard.follower;
+  if (!f.netRRange) return null;
+  const [lo, hi] = f.netRRange;
+  const luck = lo > 0 && f.evidence?.status !== 'proven' ? ' Even so, the luck test says it could still be luck.' : '';
+  return `Rough 95% range for a follower's average after costs: ${r2(lo)} to ${r2(hi)} per call, from these ${f.withR} calls, with each day's calls taken together. A few outsized results can make the real range wider; the luck test is the stricter check.${luck}`;
+}
+
+/**
+ * Plain-words lines under the table: what R is, how sure the average is, the costs charged.
+ * `costHint` says where to change the costs: the CLI flag by default.
+ */
+export function explainLines(audit, { costHint } = {}) {
+  const out = ['R is a result divided by the distance from entry to stop: −1R is a full stop-out, +2R is twice what the stop risked.'];
+  const range = rangeLine(audit);
+  if (range) out.push(range);
+  // What was actually charged, read from the scored calls, so an override shows as set.
+  const charged = new Map();
+  for (const r of audit.rows ?? []) {
+    if (r.result?.follower?.netR == null || !Number.isFinite(r.result.costPct)) continue;
+    const c = r.call.market.assetClass;
+    charged.set(`${c} ${r.result.costPct}`, { c, pct: r.result.costPct });
+  }
+  const list = [...charged.values()].sort((a, b) => a.c.localeCompare(b.c));
+  const one = new Set(list.map((x) => x.pct)).size === 1;
+  if (!list.length) return out;
+  const set = audit.options.costPct != null;
+  const cost = set && one ? `${list[0].pct}% of the position on every call` : `${list.map((x) => `${CLASS_NAME[x.c] ?? x.c} ${x.pct}%`).join(', ')} of the position`;
+  const hint = costHint ?? ' Set one cost for every call with --cost.';
+  out.push(`Costs charged per round trip: ${cost}${set ? '' : ', typical retail spread and fees'}.${hint}`);
+  return out;
+}
+
+const CLASS_NAME = { metals: 'metals', fx: 'forex', crypto: 'crypto', index: 'indices', stock: 'stocks' };
+
 /** @param {any} audit */
 export function verdict(audit) {
   const f = audit.scorecard.follower;
@@ -162,10 +198,13 @@ export function renderText(audit, { title = 'Signal audit', channel = {}, skippe
   L.push(row('Win rate (target first)', pct(s.posted.winRate), pct(s.follower.winRate)));
   if (noStopNote(s)) L.push(row('  incl. calls with no stop', pct(s.posted.winRateAll), pct(s.follower.winRateAll)));
   L.push(row('Avg result, before costs', r2(s.posted.avgGrossR), r2(s.follower.avgGrossR)));
+  L.push(row('Avg cost', r2(s.posted.avgCostR == null ? null : -s.posted.avgCostR), r2(s.follower.avgCostR == null ? null : -s.follower.avgCostR)));
   L.push(row('Avg result, after costs', r2(s.posted.avgNetR), r2(s.follower.avgNetR)));
   L.push(row(`${audit.options.riskPerTradePct}%-risk account`, sgnPct(s.posted.equityEnd - 1), sgnPct(s.follower.equityEnd - 1)));
   L.push(row('Worst drawdown', sgnPct(-s.posted.maxDrawdown), sgnPct(-s.follower.maxDrawdown)));
   L.push(row('Scored calls', s.posted.withR, s.follower.withR));
+  L.push('');
+  L.push(...explainLines(audit));
   const flags = redFlags(audit, channel);
   if (flags.length) {
     L.push('');
@@ -288,6 +327,7 @@ ${demo ? '<p class="demo">Synthetic demo: invented calls on generated prices. It
 <tr><td>Worst drawdown</td><td>${sgnPct(-s.posted.maxDrawdown)}</td><td>${sgnPct(-s.follower.maxDrawdown)}</td></tr>
 <tr><td>Calls scored (with a stop and price data)</td><td>${s.posted.withR}</td><td>${s.follower.withR}</td></tr></table>
 <p class="mut small">${audit.options.manage === 'ladder' ? 'Managed as a ladder: split across all targets, stop to entry after the first. ' : ''}"As posted" fills every call at its stated entry at the moment it was posted: the result the channel implies. "As a follower" fills at the market price ${audit.options.fillDelaySec}s after the post, the price you could actually get. R is the result divided by the distance from entry to stop.</p>
+${rangeLine(audit) ? `<p class="mut small">${esc(rangeLine(audit))}</p>` : ''}
 ${curveSvg([{ points: s.posted.curve, cls: 'p' }, { points: s.follower.curve, cls: 'f' }])}
 <p class="mut small">Dashed: as posted. Solid: as a follower. Calls are taken in order, one at a time; overlapping trades and leverage are not modelled.</p>
 ${flags.length ? `<h2>Red flags</h2><ul>${flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${channel.editsMarked === false ? `<p class="small mut">${esc(EDITS_UNMARKED)}</p>` : ''}
