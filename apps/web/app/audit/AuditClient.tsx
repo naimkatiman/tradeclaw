@@ -568,11 +568,11 @@ export default function AuditClient() {
                 ))}
               </tbody>
             </table>
-          </div>
-          <div className="mt-3 max-w-[75ch] space-y-1 text-sm text-[var(--text-secondary)]">
-            {(explainLines(audit, { costHint: ' Change them with the round-trip cost option.' }) as string[]).map((line) => (
-              <p key={line}>{line}</p>
-            ))}
+            <div className="mt-3 max-w-[75ch] space-y-1 text-sm text-[var(--text-secondary)]">
+              {explainLines(audit, { costHint: ' Change them under options below (Round-trip cost), then run again.' }).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
           </div>
           </div>
           {!hasFindings && watchPanel}

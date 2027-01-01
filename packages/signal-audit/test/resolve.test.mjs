@@ -192,3 +192,17 @@ test('a buy stop filled inside a bar does not count that bar\'s low from before 
   assert.equal(r.posted.status, 'timeout', 'the low of 97 came before the fill, so the stop at 97.5 was not hit');
   assert.equal(r.posted.maxAdversePct, 0);
 });
+
+test('rough range: none without a loss, wider when calls bunch on the same days', async () => {
+  const { roughRange } = await import('../src/score.mjs');
+  const DAY = 86_400_000;
+  const leg = (netR, day) => ({ leg: { netR, entryTime: T0 + day * DAY } });
+  assert.equal(roughRange(Array.from({ length: 25 }, (_, i) => leg(0.3, i))), null, 'all wins: no range');
+  const spread = Array.from({ length: 60 }, (_, i) => leg(i % 3 === 2 ? -1.02 : 0.9, i));
+  const a = roughRange(spread);
+  assert.ok(a && a[0] < 0.26 && a[1] > 0.26);
+  // Same results, but every six calls share a day and each day's losses fall together.
+  const b = roughRange(Array.from({ length: 60 }, (_, i) => leg(Math.floor(i / 6) % 3 === 2 ? -1.02 : 0.9, Math.floor(i / 6))));
+  assert.ok(b && b[1] - b[0] > a[1] - a[0], `${b} should be wider than ${a}`);
+  assert.equal(roughRange(spread.slice(0, 20).map((x) => leg(x.leg.netR, 0))), null, 'one day only: no range');
+});

@@ -21,9 +21,9 @@ test('demo audit runs end to end and is deterministic', async () => {
   // The table explains R, gives a range for the average, and names the cost charged.
   assert.match(text, /Avg cost +−0\.\d\dR +−0\.\d\dR/);
   assert.match(text, /R is a result divided by the distance from entry to stop/);
-  assert.match(text, /could be anywhere from −0\.\d\dR to \+0\.\d\dR per call \(95% range from these \d+ calls\)/);
-  assert.match(text, /Costs charged per round trip: metals 0\.01% of the position, typical retail spread and fees\. Change them with --cost\./);
-  assert.match(html, /95% range from these/);
+  assert.match(text, /Rough 95% range for a follower's average after costs: −0\.\d\dR to \+0\.\d\dR per call, from these \d+ calls, with each day's calls taken together/);
+  assert.match(text, /Costs charged per round trip: metals 0\.01% of the position, typical retail spread and fees\. Set one cost for every call with --cost\./);
+  assert.match(html, /Rough 95% range/);
   assert.match(renderBadge(a), /^<svg/);
 });
 

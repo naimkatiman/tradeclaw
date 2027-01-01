@@ -17,8 +17,8 @@ TradeClaw signal audit: Demo Gold Signals (synthetic)
   Scored calls                       126             124
 
 R is a result divided by the distance from entry to stop: −1R is a full stop-out, +2R is twice what the stop risked.
-A follower's average after costs could be anywhere from −0.15R to +0.15R per call (95% range from these 124 calls).
-Costs charged per round trip: metals 0.01% of the position, typical retail spread and fees. Change them with --cost.
+Rough 95% range for a follower's average after costs: −0.15R to +0.16R per call, from these 124 calls, with each day's calls taken together. A few outsized results can make the real range wider; the luck test is the stricter check.
+Costs charged per round trip: metals 0.01% of the position, typical retail spread and fees. Set one cost for every call with --cost.
 
 Red flags
   - 18% of calls had no stop loss; the furthest one went 6.8% against a follower while open (XAUUSD, 2026-03-13), 25.1 times the channel's usual stop distance

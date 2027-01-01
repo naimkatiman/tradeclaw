@@ -45,8 +45,8 @@ test('--brief gives the short answer as JSON, under 4 KB, marked synthetic for t
   assert.ok(b.red_flags.some((f) => /^18% of calls had no stop loss; the furthest one went 6\.8% against a follower while open \(XAUUSD, 2026-03-13\), 25\.1 times the channel's usual stop distance$/.test(f)));
   assert.ok(b.red_flags.includes('7 calls got a "target hit" reply after, as posted, they had already hit the stop'));
   assert.ok(b.red_flags.includes('28 of 45 losing calls (as posted) got no result reply or note, against 43 of 106 winning calls'));
-  assert.equal(b.follower.avg_r_after_costs_range.length, 2);
-  assert.ok(b.follower.avg_r_after_costs_range[0] < b.follower.avg_r_after_costs && b.follower.avg_r_after_costs < b.follower.avg_r_after_costs_range[1]);
+  assert.equal(b.follower.avg_r_after_costs_rough_range.length, 2);
+  assert.ok(b.follower.avg_r_after_costs_rough_range[0] < b.follower.avg_r_after_costs && b.follower.avg_r_after_costs < b.follower.avg_r_after_costs_rough_range[1]);
   assert.deepEqual(b.costs, { round_trip_pct_by_asset: { metals: 0.01 } });
   assert.ok(!('rows' in b) && !('curve' in b.follower));
 });
