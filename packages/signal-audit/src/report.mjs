@@ -124,6 +124,38 @@ export function noStopNote(s) {
   return moved(s.posted) || moved(s.follower);
 }
 
+/**
+ * Why nothing could be scored, in words, or null when something was. A channel that never
+ * gives a stop may not be a signal channel at all, and a table of dashes would not say so.
+ */
+export function unscoredNote(audit) {
+  const s = audit.scorecard;
+  if (s.posted.withR > 0 || s.follower.withR > 0) return null;
+  // One reason per call, in this order, so no call is counted twice.
+  let noStop = 0;
+  let noPrices = 0;
+  let unfilled = 0;
+  for (const r of audit.rows ?? []) {
+    if (r.call.sl == null) noStop++;
+    else if (r.feed?.name === 'none' || r.result.follower.status === 'no-data') noPrices++;
+    else if (['not-filled', 'stale', 'open'].includes(r.result.follower.status)) unfilled++;
+  }
+  const n = s.calls;
+  const all = (k) => k === n && n > 1;
+  const parts = [
+    all(noStop) ? 'none had a stop loss' : noStop ? `${noStop} had no stop loss` : '',
+    all(noPrices) ? 'there was no price data for any of them' : noPrices ? `${noPrices} had no price data` : '',
+    all(unfilled) ? 'none was filled in time, or all are still open' : unfilled ? `${unfilled} ${unfilled === 1 ? 'was' : 'were'} never filled or ${unfilled === 1 ? 'is' : 'are'} still open` : '',
+  ].filter(Boolean);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] ?? '';
+  const why = list ? `: ${list}` : '';
+  const hint = noStop * 4 >= n * 3
+    ? ' A call is measured against its stop, so posts without one cannot be scored, and a channel that rarely gives a stop may not be a signal channel at all.'
+    : '';
+  const head = n === 1 ? 'The one call could not be scored' : `None of the ${n} calls could be scored`;
+  return `${head}${n === 1 ? (parts.length ? ` because it ${parts[0].replace(/^1 (had|was)/, '$1')}` : '') : why}.${hint}`;
+}
+
 /** The rough range for a follower's average, in words, or null when none was worked out. */
 export function rangeLine(audit) {
   const f = audit.scorecard.follower;
@@ -194,17 +226,22 @@ export function renderText(audit, { title = 'Signal audit', channel = {}, skippe
   L.push(`${s.calls} calls${repeatsNote(audit)}${channel.messages ? ` found in ${channel.messages} messages` : ''}${period ? `, ${period}` : ''}${skipped.length ? ` (${skipped.length} skipped)` : ''}`);
   L.push('');
   const row = (label, a, b) => `  ${label.padEnd(26)}${String(a).padStart(12)}${String(b).padStart(16)}`;
-  L.push(row('', 'As posted', 'As a follower'));
-  L.push(row('Win rate (target first)', pct(s.posted.winRate), pct(s.follower.winRate)));
-  if (noStopNote(s)) L.push(row('  incl. calls with no stop', pct(s.posted.winRateAll), pct(s.follower.winRateAll)));
-  L.push(row('Avg result, before costs', r2(s.posted.avgGrossR), r2(s.follower.avgGrossR)));
-  L.push(row('Avg cost', r2(s.posted.avgCostR == null ? null : -s.posted.avgCostR), r2(s.follower.avgCostR == null ? null : -s.follower.avgCostR)));
-  L.push(row('Avg result, after costs', r2(s.posted.avgNetR), r2(s.follower.avgNetR)));
-  L.push(row(`${audit.options.riskPerTradePct}%-risk account`, sgnPct(s.posted.equityEnd - 1), sgnPct(s.follower.equityEnd - 1)));
-  L.push(row('Worst drawdown', sgnPct(-s.posted.maxDrawdown), sgnPct(-s.follower.maxDrawdown)));
-  L.push(row('Scored calls', s.posted.withR, s.follower.withR));
-  L.push('');
-  L.push(...explainLines(audit));
+  const unscored = unscoredNote(audit);
+  if (unscored) {
+    L.push(unscored);
+  } else {
+    L.push(row('', 'As posted', 'As a follower'));
+    L.push(row('Win rate (target first)', pct(s.posted.winRate), pct(s.follower.winRate)));
+    if (noStopNote(s)) L.push(row('  incl. calls with no stop', pct(s.posted.winRateAll), pct(s.follower.winRateAll)));
+    L.push(row('Avg result, before costs', r2(s.posted.avgGrossR), r2(s.follower.avgGrossR)));
+    L.push(row('Avg cost', r2(s.posted.avgCostR == null ? null : -s.posted.avgCostR), r2(s.follower.avgCostR == null ? null : -s.follower.avgCostR)));
+    L.push(row('Avg result, after costs', r2(s.posted.avgNetR), r2(s.follower.avgNetR)));
+    L.push(row(`${audit.options.riskPerTradePct}%-risk account`, sgnPct(s.posted.equityEnd - 1), sgnPct(s.follower.equityEnd - 1)));
+    L.push(row('Worst drawdown', sgnPct(-s.posted.maxDrawdown), sgnPct(-s.follower.maxDrawdown)));
+    L.push(row('Scored calls', s.posted.withR, s.follower.withR));
+    L.push('');
+    L.push(...explainLines(audit));
+  }
   const flags = redFlags(audit, channel);
   if (flags.length) {
     L.push('');
@@ -327,7 +364,7 @@ ${demo ? '<p class="demo">Synthetic demo: invented calls on generated prices. It
 <tr><td>Worst drawdown</td><td>${sgnPct(-s.posted.maxDrawdown)}</td><td>${sgnPct(-s.follower.maxDrawdown)}</td></tr>
 <tr><td>Calls scored (with a stop and price data)</td><td>${s.posted.withR}</td><td>${s.follower.withR}</td></tr></table>
 <p class="mut small">${audit.options.manage === 'ladder' ? 'Managed as a ladder: split across all targets, stop to entry after the first. ' : ''}"As posted" fills every call at its stated entry at the moment it was posted: the result the channel implies. "As a follower" fills at the market price ${audit.options.fillDelaySec}s after the post, the price you could actually get. R is the result divided by the distance from entry to stop.</p>
-${rangeLine(audit) ? `<p class="mut small">${esc(rangeLine(audit))}</p>` : ''}
+${rangeLine(audit) ? `<p class="mut small">${esc(rangeLine(audit))}</p>` : ''}${unscoredNote(audit) ? `<p>${esc(unscoredNote(audit))}</p>` : ''}
 ${curveSvg([{ points: s.posted.curve, cls: 'p' }, { points: s.follower.curve, cls: 'f' }])}
 <p class="mut small">Dashed: as posted. Solid: as a follower. Calls are taken in order, one at a time; overlapping trades and leverage are not modelled.</p>
 ${flags.length ? `<h2>Red flags</h2><ul>${flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${channel.editsMarked === false ? `<p class="small mut">${esc(EDITS_UNMARKED)}</p>` : ''}

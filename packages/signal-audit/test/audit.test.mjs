@@ -293,3 +293,15 @@ test('the win rate counts the same calls as the averages: calls with a stop', as
   assert.match(text, /Win rate \(target first\)\s+60%\s+60%/);
   assert.match(text, /incl\. calls with no stop\s+80%\s+80%/);
 });
+
+test('a channel whose calls have no stop says why nothing was scored, with no table of dashes', async () => {
+  const candles = demoCandles();
+  const t0 = candles[100].t;
+  const calls = [0, 1, 2, 3].map((i) => buildCall({ id: `c${i}`, time: t0 + i * 86_400_000, rawSymbol: 'XAUUSD', side: 'BUY', entry: candles[100].o, sl: null, tps: [candles[100].o * 1.01], source: { kind: 'csv', ref: 'test' } }).call);
+  const fetchCandles = async (_m, s, e) => ({ candles: candles.filter((k) => k.t >= s && k.t <= e), feed: 'synthetic', resolution: '1m', proxy: false });
+  const a = await runAudit(calls, { fetchCandles, cacheDir: null });
+  const text = renderText(a);
+  assert.match(text, /None of the 4 calls could be scored: none had a stop loss\. A call is measured against its stop/);
+  assert.doesNotMatch(text, /Avg result, after costs/);
+  assert.match(renderHtml(a, { title: 'x' }), /None of the 4 calls could be scored/);
+});

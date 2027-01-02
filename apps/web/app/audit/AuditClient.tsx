@@ -18,6 +18,7 @@ import {
   readPublicChannel,
   redFlags,
   explainLines,
+  unscoredNote,
   renderBadge,
   renderHtml,
   runAuditCore,
@@ -114,9 +115,10 @@ async function fetchChannelPage(name: string, before: number | null, onWaiting: 
   }
 }
 
-const r2 = (x: number | null | undefined) => (x == null ? '–' : `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(2)}R`);
+// A value that rounds to zero prints without a sign, as in the downloaded report ("0.00R", "0%").
+const r2 = (x: number | null | undefined) => (x == null ? '–' : Math.abs(x) < 0.005 ? '0.00R' : `${x > 0 ? '+' : '−'}${Math.abs(x).toFixed(2)}R`);
 const pct = (x: number | null | undefined) => (x == null ? '–' : `${Math.round(x * 100)}%`);
-const sgnPct = (x: number | null | undefined) => (x == null ? '–' : `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)}%`);
+const sgnPct = (x: number | null | undefined) => (x == null ? '–' : Math.abs(x) < 0.005 ? '0%' : `${x > 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)}%`);
 
 interface Side {
   avgGrossR: number | null;
@@ -531,12 +533,16 @@ export default function AuditClient() {
             </p>
           )}
           {hasFindings && watchPanel}
-          {audit.feedErrors.length > 0 && (
+          {audit.feedErrors.length > 0 && (s.posted.withR > 0 || s.follower.withR > 0) && (
             <p className="note mt-4 font-semibold">
               Incomplete: there was no price data for {audit.feedErrors.length} of {s.calls} calls, so they are not in this
               score. For example {audit.feedErrors[0].symbol}: {audit.feedErrors[0].error}
             </p>
           )}
+          {s.posted.withR === 0 && s.follower.withR === 0 ? (
+            // Nothing to compare: an empty chart and a table of dashes would only add noise.
+            <p className="mt-6 max-w-[75ch]">{unscoredNote(audit)}</p>
+          ) : (
           <div className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-2">
           <div className="lab-plate self-start p-4 sm:p-6">
             <GapChart posted={s.posted} follower={s.follower} />
@@ -576,6 +582,7 @@ export default function AuditClient() {
             </div>
           </div>
           </div>
+          )}
           {!hasFindings && watchPanel}
           {flags.length > 0 && (
             <>
@@ -599,12 +606,17 @@ export default function AuditClient() {
               badge.svg
             </button>
           </div>
-          <iframe
-            title="Full audit report"
-            sandbox=""
-            srcDoc={html}
-            className="mt-8 h-[70vh] w-full border border-[var(--border)]"
-          />
+          {/* The summary above already gives the answer; the full report repeats it with every call,
+              so it waits behind one tap instead of putting a second scrolling page inside this one. */}
+          <details className="mt-8 border-t border-[var(--border)]">
+            <summary className="min-h-11 cursor-pointer py-3 font-medium">Full report: every call, each market, and how it was measured</summary>
+            <iframe
+              title="Full audit report"
+              sandbox=""
+              srcDoc={html}
+              className="mt-2 h-[70vh] w-full border border-[var(--border)]"
+            />
+          </details>
           <p className="mt-4 max-w-[75ch] text-[var(--text-secondary)]">
             Same engine as the open-source command line tool. How it measures and its limits:{' '}
             <a className="text-link" href="https://github.com/naimkatiman/tradeclaw/tree/main/packages/signal-audit">
