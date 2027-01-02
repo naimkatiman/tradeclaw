@@ -131,17 +131,29 @@ export function noStopNote(s) {
 export function unscoredNote(audit) {
   const s = audit.scorecard;
   if (s.posted.withR > 0 || s.follower.withR > 0) return null;
-  const noStop = s.calls - Math.round(s.withStopPct * s.calls);
-  const noPrices = audit.feedErrors?.length ?? 0;
+  // One reason per call, in this order, so no call is counted twice.
+  let noStop = 0;
+  let noPrices = 0;
+  let unfilled = 0;
+  for (const r of audit.rows ?? []) {
+    if (r.call.sl == null) noStop++;
+    else if (r.feed?.name === 'none' || r.result.follower.status === 'no-data') noPrices++;
+    else if (['not-filled', 'stale', 'open'].includes(r.result.follower.status)) unfilled++;
+  }
+  const n = s.calls;
+  const all = (k) => k === n && n > 1;
   const parts = [
-    noStop === s.calls ? 'none had a stop loss' : noStop ? `${noStop} had no stop loss` : '',
-    noPrices ? `${noPrices} had no price data` : '',
+    all(noStop) ? 'none had a stop loss' : noStop ? `${noStop} had no stop loss` : '',
+    all(noPrices) ? 'there was no price data for any of them' : noPrices ? `${noPrices} had no price data` : '',
+    all(unfilled) ? 'none was filled in time, or all are still open' : unfilled ? `${unfilled} ${unfilled === 1 ? 'was' : 'were'} never filled or ${unfilled === 1 ? 'is' : 'are'} still open` : '',
   ].filter(Boolean);
-  const why = parts.length ? `: ${parts.join(', and ')}` : '';
-  const hint = noStop * 2 >= s.calls
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] ?? '';
+  const why = list ? `: ${list}` : '';
+  const hint = noStop * 4 >= n * 3
     ? ' A call is measured against its stop, so posts without one cannot be scored, and a channel that rarely gives a stop may not be a signal channel at all.'
     : '';
-  return `None of the ${s.calls} call${s.calls === 1 ? '' : 's'} could be scored${why}.${hint}`;
+  const head = n === 1 ? 'The one call could not be scored' : `None of the ${n} calls could be scored`;
+  return `${head}${n === 1 ? (parts.length ? ` because it ${parts[0].replace(/^1 (had|was)/, '$1')}` : '') : why}.${hint}`;
 }
 
 /** The rough range for a follower's average, in words, or null when none was worked out. */

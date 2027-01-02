@@ -533,7 +533,7 @@ export default function AuditClient() {
             </p>
           )}
           {hasFindings && watchPanel}
-          {audit.feedErrors.length > 0 && (
+          {audit.feedErrors.length > 0 && (s.posted.withR > 0 || s.follower.withR > 0) && (
             <p className="note mt-4 font-semibold">
               Incomplete: there was no price data for {audit.feedErrors.length} of {s.calls} calls, so they are not in this
               score. For example {audit.feedErrors[0].symbol}: {audit.feedErrors[0].error}
