@@ -155,3 +155,24 @@ test('random entries and the calls they are measured against use one bar size', 
   assert.deepEqual(c.map((k) => [k.t, k.d]), [[0, 15 * MIN], [15 * MIN, 15 * MIN], [30 * MIN, 15 * MIN]]);
   assert.deepEqual([c[0].o, c[0].h, c[0].l, c[0].c], [100, 115, 99, 114.5]);
 });
+
+test('the earlier prices start where other windows stop covering, not a full week back every time', async () => {
+  const b = bars(4, 0, 0.3);
+  const starts = [];
+  const mk = (day) => {
+    const k = b[(day * DAY) / BAR];
+    return buildCall({ id: `d${day}`, time: k.t, rawSymbol: 'BTCUSDT', side: 'BUY', entry: k.o, sl: k.o * 0.98, tps: [k.o * 1.04], source: { kind: 'csv', ref: 'test' } }).call;
+  };
+  await runAuditCore([mk(20), mk(24)], {
+    fillDelayMs: 0,
+    fetchCandles: async (_m, s, e) => {
+      starts.push([s, e]);
+      return { candles: b.filter((k) => k.t >= s && k.t <= e), feed: 'test', resolution: '15m', proxy: false };
+    },
+  });
+  const day = (t) => Math.round(((t - b[0].t) / DAY) * 100) / 100;
+  // Lookbacks end at their call's time. The first reaches 8 days back; the second only back to
+  // where the first call's own window stops letting an entry start, a day after it.
+  const lookbacks = starts.filter(([, e]) => e === mk(20).time || e === mk(24).time).map(([s, e]) => [day(s + 5 * 60_000), day(e)]);
+  assert.deepEqual(lookbacks.sort((x, y) => x[1] - y[1]), [[12, 20], [21, 24]]);
+});

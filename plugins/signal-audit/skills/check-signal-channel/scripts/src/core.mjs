@@ -129,7 +129,7 @@ export async function runAuditCore(calls, opts) {
  * A random entry needs a full hold after it, so the windows fetched for scoring only let one
  * start in the day or so after each call. A channel that really times its calls then hands its
  * own good days to its random twins and can never beat them: on simulated channels with a real
- * edge, 0 of 20 runs beat random that way, against 13 of 20 with this, while random buys still never did. A hold plus a day
+ * edge, 0 of 20 runs beat random that way, against about half with this, while random buys still never did. A hold plus a day
  * back lets the earliest twins finish before the call is posted. A busy channel's windows
  * already cover its period, so it fetches little or nothing more. A failed fetch, or prices
  * from another source than the call's own (which would not join up), only leave the test with
@@ -161,6 +161,15 @@ async function withLookback(sorted, used, rows, opts) {
     }
     return sum;
   };
+  /** The first moment in [a, b) that no interval covers. */
+  const firstGap = (list, a, b) => {
+    let at = a;
+    for (const x of [...list].sort((p, q) => p.from - q.from)) {
+      if (x.from > at) break;
+      if (x.to > at) at = x.to;
+    }
+    return Math.min(at, b);
+  };
   // Plan first, in time order, so a lookback fetched for one call counts as cover for the next.
   const jobs = [];
   sorted.forEach((call, i) => {
@@ -168,8 +177,11 @@ async function withLookback(sorted, used, rows, opts) {
     const list = starts.get(call.market.symbol) ?? [];
     const from = call.time - lookbackMs;
     if (lookbackMs - covered(list, from, call.time) < DAY) return;
-    jobs.push({ i, call, from });
-    list.push({ from, to: call.time });
+    // Fetch from the first start time nothing covers yet: what comes before it is already
+    // there, and fetching it again would also count those moments twice.
+    const gapFrom = firstGap(list, from, call.time);
+    jobs.push({ i, call, from: gapFrom });
+    list.push({ from: gapFrom, to: call.time });
     starts.set(call.market.symbol, list);
   });
   if (!jobs.length) return none;
