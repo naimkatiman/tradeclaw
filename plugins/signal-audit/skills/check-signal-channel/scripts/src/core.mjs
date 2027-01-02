@@ -129,7 +129,7 @@ export async function runAuditCore(calls, opts) {
  * A random entry needs a full hold after it, so the windows fetched for scoring only let one
  * start in the day or so after each call. A channel that really times its calls then hands its
  * own good days to its random twins and can never beat them: on simulated channels with a real
- * edge, 0 of 20 runs beat random that way, against 13 of 20 with this, while random buys still never did. A hold plus a day
+ * edge, 0 of 20 runs beat random that way, against about half with this, while random buys still never did. A hold plus a day
  * back lets the earliest twins finish before the call is posted. A busy channel's windows
  * already cover its period, so it fetches little or nothing more. A failed fetch, or prices
  * from another source than the call's own (which would not join up), only leave the test with
@@ -161,23 +161,35 @@ async function withLookback(sorted, used, rows, opts) {
     }
     return sum;
   };
-  // Plan first, in time order, so a lookback fetched for one call counts as cover for the next.
-  const jobs = [];
+  /** The first moment in [a, b) that no interval covers. */
+  const firstGap = (list, a, b) => {
+    let at = a;
+    for (const x of [...list].sort((p, q) => p.from - q.from)) {
+      if (x.from > at) break;
+      if (x.to > at) at = x.to;
+    }
+    return Math.min(at, b);
+  };
+  // One market at a time, in time order, so each call sees what earlier fetches really brought:
+  // a failed fetch leaves its days uncovered for the next call to fetch. Markets run in parallel.
+  const out = used.slice();
+  let asked = 0;
+  let missing = 0;
+  const bySymbol = new Map();
   sorted.forEach((call, i) => {
-    if (!use[i]) return;
+    if (use[i]) bySymbol.set(call.market.symbol, [...(bySymbol.get(call.market.symbol) ?? []), i]);
+  });
+  const one = async (i) => {
+    const call = sorted[i];
     const list = starts.get(call.market.symbol) ?? [];
     const from = call.time - lookbackMs;
     if (lookbackMs - covered(list, from, call.time) < DAY) return;
-    jobs.push({ i, call, from });
-    list.push({ from, to: call.time });
-    starts.set(call.market.symbol, list);
-  });
-  if (!jobs.length) return none;
-  const out = used.slice();
-  let missing = 0;
-  await opts.pool(jobs.map(({ i, call, from }) => async () => {
+    // Fetch from the first start time nothing covers yet: what comes before it is already
+    // there, and fetching it again would also count those moments twice.
+    const gapFrom = firstGap(list, from, call.time);
+    asked++;
     try {
-      const w = await fetch(call.market, from - 5 * MIN, call.time);
+      const w = await fetch(call.market, gapFrom - 5 * MIN, call.time);
       // Another source (Binance's PAXG for gold when Yahoo's futures failed, say) would not
       // join the call's own prices without a jump, so it is left out.
       if (w.feed !== rows[i].feed.name || Boolean(w.proxy) !== Boolean(rows[i].feed.proxy)) throw new Error('other source');
@@ -185,11 +197,17 @@ async function withLookback(sorted, used, rows, opts) {
       const before = shiftCandles(w.candles ?? [], basis).filter((k) => k.t + k.d <= used[i][0].t);
       if (!before.length) throw new Error('no prices');
       out[i] = [...before, ...used[i]];
+      list.push({ from: before[0].t, to: call.time });
+      starts.set(call.market.symbol, list);
     } catch {
       missing++; // fewer random moments, nothing else
     }
+  };
+  await opts.pool([...bySymbol.values()].map((ids) => async () => {
+    for (const i of ids) await one(i);
   }), opts.concurrency ?? 4);
-  return { candles: out, asked: jobs.length, missing };
+  if (!asked) return none;
+  return { candles: out, asked, missing };
 }
 
 /** SHA-256 over the parsed calls, so anyone can check a report was built from the same input. */
