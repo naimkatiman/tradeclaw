@@ -176,3 +176,26 @@ test('the earlier prices start where other windows stop covering, not a full wee
   const lookbacks = starts.filter(([, e]) => e === mk(20).time || e === mk(24).time).map(([s, e]) => [day(s + 5 * 60_000), day(e)]);
   assert.deepEqual(lookbacks.sort((x, y) => x[1] - y[1]), [[12, 20], [21, 24]]);
 });
+
+test('when one call\'s earlier prices fail, the next call fetches those days instead', async () => {
+  const b = bars(4, 0, 0.3);
+  const mk = (day) => {
+    const k = b[(day * DAY) / BAR];
+    return buildCall({ id: `d${day}`, time: k.t, rawSymbol: 'BTCUSDT', side: 'BUY', entry: k.o, sl: k.o * 0.98, tps: [k.o * 1.04], source: { kind: 'csv', ref: 'test' } }).call;
+  };
+  const first = mk(20);
+  const second = mk(24);
+  const lookbacks = [];
+  const a = await runAuditCore([first, second], {
+    fillDelayMs: 0,
+    fetchCandles: async (_m, s, e) => {
+      if (e === first.time || e === second.time) {
+        lookbacks.push([Math.round((s + 5 * 60_000 - b[0].t) / DAY), Math.round((e - b[0].t) / DAY)]);
+        if (e === first.time) throw new Error('down');
+      }
+      return { candles: b.filter((k) => k.t >= s && k.t <= e), feed: 'test', resolution: '15m', proxy: false };
+    },
+  });
+  assert.deepEqual(lookbacks, [[12, 20], [16, 24]]);
+  assert.deepEqual(a.scorecard.follower.random.lookback, { asked: 2, missing: 1 });
+});

@@ -170,26 +170,26 @@ async function withLookback(sorted, used, rows, opts) {
     }
     return Math.min(at, b);
   };
-  // Plan first, in time order, so a lookback fetched for one call counts as cover for the next.
-  const jobs = [];
+  // One market at a time, in time order, so each call sees what earlier fetches really brought:
+  // a failed fetch leaves its days uncovered for the next call to fetch. Markets run in parallel.
+  const out = used.slice();
+  let asked = 0;
+  let missing = 0;
+  const bySymbol = new Map();
   sorted.forEach((call, i) => {
-    if (!use[i]) return;
+    if (use[i]) bySymbol.set(call.market.symbol, [...(bySymbol.get(call.market.symbol) ?? []), i]);
+  });
+  const one = async (i) => {
+    const call = sorted[i];
     const list = starts.get(call.market.symbol) ?? [];
     const from = call.time - lookbackMs;
     if (lookbackMs - covered(list, from, call.time) < DAY) return;
     // Fetch from the first start time nothing covers yet: what comes before it is already
     // there, and fetching it again would also count those moments twice.
     const gapFrom = firstGap(list, from, call.time);
-    jobs.push({ i, call, from: gapFrom });
-    list.push({ from: gapFrom, to: call.time });
-    starts.set(call.market.symbol, list);
-  });
-  if (!jobs.length) return none;
-  const out = used.slice();
-  let missing = 0;
-  await opts.pool(jobs.map(({ i, call, from }) => async () => {
+    asked++;
     try {
-      const w = await fetch(call.market, from - 5 * MIN, call.time);
+      const w = await fetch(call.market, gapFrom - 5 * MIN, call.time);
       // Another source (Binance's PAXG for gold when Yahoo's futures failed, say) would not
       // join the call's own prices without a jump, so it is left out.
       if (w.feed !== rows[i].feed.name || Boolean(w.proxy) !== Boolean(rows[i].feed.proxy)) throw new Error('other source');
@@ -197,11 +197,17 @@ async function withLookback(sorted, used, rows, opts) {
       const before = shiftCandles(w.candles ?? [], basis).filter((k) => k.t + k.d <= used[i][0].t);
       if (!before.length) throw new Error('no prices');
       out[i] = [...before, ...used[i]];
+      list.push({ from: before[0].t, to: call.time });
+      starts.set(call.market.symbol, list);
     } catch {
       missing++; // fewer random moments, nothing else
     }
+  };
+  await opts.pool([...bySymbol.values()].map((ids) => async () => {
+    for (const i of ids) await one(i);
   }), opts.concurrency ?? 4);
-  return { candles: out, asked: jobs.length, missing };
+  if (!asked) return none;
+  return { candles: out, asked, missing };
 }
 
 /** SHA-256 over the parsed calls, so anyone can check a report was built from the same input. */
