@@ -41,6 +41,7 @@ const BINANCE_MAP: Record<string, string> = {
   PEPEUSD: 'PEPEUSDT',
   SHIBUSD: 'SHIBUSDT',
   WIFUSD: 'WIFUSDT',
+  XNOUSD: 'XNOUSDT',
 };
 
 interface BinanceTicker {
@@ -125,6 +126,7 @@ const COINCAP_MAP: Record<string, string> = {
   PEPEUSD: 'pepe',
   SHIBUSD: 'shiba-inu',
   WIFUSD: 'dogwifhat',
+  XNOUSD: 'nano',
 };
 
 interface CoinCapAsset {
@@ -215,6 +217,7 @@ const KRAKEN_MAP: Record<string, string> = {
   AABORUSD: 'AAVEUSD',
   PEPEUSD: 'PEPEUSD',
   SHIBUSD: 'SHIBUSD',
+  XNOUSD: 'NANOUSD',
 };
 
 interface KrakenTicker {
@@ -326,6 +329,7 @@ const CC_MAP: Record<string, string> = {
   PEPEUSD: 'PEPE',
   SHIBUSD: 'SHIB',
   WIFUSD: 'WIF',
+  XNOUSD: 'XNO',
 };
 
 interface CCHistoEntry {

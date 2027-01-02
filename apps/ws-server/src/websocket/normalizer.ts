@@ -32,6 +32,7 @@ const TC_TO_BINANCE: Record<string, string> = {
   PEPEUSD: 'pepeusdt',
   SHIBUSD: 'shibusdt',
   WIFUSD: 'wifusdt',
+  XNOUSD: 'xnousdt',
 };
 
 const BINANCE_TO_TC: Record<string, string> = Object.fromEntries(

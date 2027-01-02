@@ -225,6 +225,13 @@ export const SYMBOLS: Record<string, SymbolConfig> = {
     basePrice: 2.50,
     volatility: 0.065,
   },
+  XNOUSD: {
+    symbol: 'XNOUSD',
+    name: 'Nano / US Dollar',
+    pip: 0.00001,
+    basePrice: 0.21,
+    volatility: 0.050,
+  },
   EURUSD: {
     symbol: 'EURUSD',
     name: 'Euro / US Dollar',
@@ -292,6 +299,7 @@ export function getSymbolCategory(symbol: string): SymbolCategory {
     'UNIUSD', 'LTCUSD', 'BCHUSD', 'NEARUSD', 'APTUSD', 'ARBUSD',
     'OPUSD', 'FILUSD', 'INJUSD', 'SUIUSD', 'SEIUSD', 'TIAUSD',
     'RENDERUSD', 'FETUSD', 'AAVEUSD', 'PEPEUSD', 'SHIBUSD', 'WIFUSD',
+    'XNOUSD',
   ];
   const s = symbol.toUpperCase();
   if (metals.includes(s)) return 'metals';

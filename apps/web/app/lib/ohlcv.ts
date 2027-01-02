@@ -66,6 +66,7 @@ export const BINANCE_SYMBOLS: Record<string, string> = {
   AAVEUSD: 'AAVEUSDT',
   PEPEUSD: 'PEPEUSDT',
   SHIBUSD: 'SHIBUSDT',
+  XNOUSD: 'XNOUSDT',
 };
 
 // Timeframe → Binance interval mapping
